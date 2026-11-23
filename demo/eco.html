@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ponta Solta · A imagem repetida</title>
+  <link rel="stylesheet" href="visual.css">
+  <style>
+    #ponta-solta-eco { width: min(720px, calc(100% - 32px)); margin: 40px auto; display: grid; gap: 22px; }
+    #ponta-solta-eco a { color: var(--mint); width: fit-content; }
+    #ponta-solta-eco h1 { font-size: clamp(32px, 6vw, 60px); line-height: 1.08; margin: 0; }
+    #ponta-solta-eco fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    #ponta-solta-eco legend { font-weight: 650; margin-bottom: 10px; }
+    #ponta-solta-eco .viz-row { display: grid; gap: 8px; }
+    #ponta-solta-eco button { padding: 12px 14px; text-align: left; border-radius: 8px; background: var(--panel); color: var(--cream); }
+    #ponta-solta-eco button[aria-pressed="true"] { background: var(--mint); color: var(--ink); }
+    #ponta-solta-eco button:disabled { cursor: default; }
+    #ponta-solta-eco .card { background: var(--panel); border-left: 3px solid var(--teal); border-radius: 6px; padding: 16px; }
+    #ponta-solta-eco [data-verdict] { color: var(--mint); margin-bottom: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<section id="ponta-solta-eco" aria-labelledby="ponta-solta-titulo">
+  <a href="./">Voltar para a chamada</a>
+  <h1 id="ponta-solta-titulo">A imagem repetida</h1>
+  <p>Durante a entrevista, sua imagem acena de novo. Lia pergunta o que aconteceu.</p>
+
+  <fieldset>
+    <legend>O que você diz à Lia?</legend>
+    <div class="viz-row" data-choices="claim">
+      <button class="btn" type="button" data-claim="delay" aria-pressed="false">A câmera tem dois segundos de atraso</button>
+      <button class="btn" type="button" data-claim="replay" aria-pressed="false">A chamada está repetindo meu primeiro aceno</button>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>O que a câmera mostra quando você levanta dois dedos?</legend>
+    <div class="viz-row" data-choices="evidence">
+      <button class="btn" type="button" data-evidence="delay" aria-pressed="false" disabled>A cópia levanta dois dedos após 2 s</button>
+      <button class="btn" type="button" data-evidence="replay" aria-pressed="false" disabled>A cópia repete o aceno de abertura após 5 s</button>
+      <button class="btn" type="button" data-evidence="unknown" aria-pressed="false" disabled>A câmera corta durante o gesto</button>
+    </div>
+  </fieldset>
+
+  <div class="card" aria-live="polite" aria-atomic="true">
+    <p class="text-small text-muted" data-verdict>Lia · Entrevistadora</p>
+    <p data-line>“Sua imagem acabou de acenar outra vez. Você viu?”</p>
+  </div>
+</section>
+
+
+<script>
+(() => {
+  const root = document.getElementById('ponta-solta-eco');
+  const claimButtons = Array.from(root.querySelectorAll('[data-claim]'));
+  const evidenceButtons = Array.from(root.querySelectorAll('[data-evidence]'));
+  const verdict = root.querySelector('[data-verdict]');
+  const line = root.querySelector('[data-line]');
+
+  const cases = {
+    delay: {
+      question: 'Se forem dois segundos, eu devo ver seu próximo gesto inteiro logo depois. Pode levantar dois dedos?',
+      delay: 'Vi os dois dedos aparecerem dois segundos depois. Isso bate com o atraso que você descreveu. O primeiro aceno também apareceu com esse intervalo?',
+      replay: 'Você levantou dois dedos, mas a imagem repetiu o primeiro aceno cinco segundos depois. Como um atraso fixo explicaria essa troca de gesto?'
+    },
+    replay: {
+      question: 'Se a chamada estiver repetindo o primeiro aceno, mudar o gesto ajuda a conferir. Pode levantar dois dedos?',
+      delay: 'A imagem mostrou os dois dedos que você acabou de levantar. Esse gesto é novo. O que ainda indica que o primeiro aceno era uma repetição?',
+      replay: 'Vi o primeiro aceno de novo enquanto você mostrava dois dedos. Isso bate com a sua versão. Tem outro gesto de antes que a imagem poderia repetir?'
+    }
+  };
+
+  let claim = null;
+  let evidence = null;
+
+  function render() {
+    for (const button of claimButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.claim === claim));
+    }
+    for (const button of evidenceButtons) {
+      button.disabled = claim === null;
+      button.setAttribute('aria-pressed', String(button.dataset.evidence === evidence));
+    }
+
+    verdict.textContent = 'Lia · Entrevistadora';
+    if (claim === null) {
+      line.textContent = '“Sua imagem acabou de acenar outra vez. Você viu?”';
+    } else if (evidence === null) {
+      line.textContent = `“${cases[claim].question}”`;
+    } else if (evidence === 'unknown') {
+      verdict.textContent = 'Lia · Checagem inconclusiva';
+      line.textContent = '“A imagem cortou no meio. Vamos tentar de novo quando ela voltar?”';
+    } else {
+      verdict.textContent = claim === evidence ? 'Lia · Versão sustentada' : 'Lia · Versão questionada';
+      line.textContent = `“${cases[claim][evidence]}”`;
+    }
+  }
+
+  for (const button of claimButtons) {
+    button.addEventListener('click', () => {
+      claim = button.dataset.claim;
+      evidence = null;
+      render();
+    });
+  }
+  for (const button of evidenceButtons) {
+    button.addEventListener('click', () => {
+      evidence = button.dataset.evidence;
+      render();
+    });
+  }
+
+  render();
+})();
+</script>
+
+</body>
+</html>

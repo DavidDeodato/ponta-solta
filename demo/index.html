@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ponta Solta · Sala de entrevista</title><link rel="stylesheet" href="visual.css"></head>
+<body>
+<main id="lobby"><div class="intro">
+<img class="brand" src="../identidade-visual/logo-imagem-dupla.png" alt="Ponta Solta">
+<small>ENTREVISTA DE EMPREGO</small><h1>Sua câmera<br>tá ligada.</h1>
+<p>A vaga depende de como você explica o que aparece na chamada.</p>
+<button id="enter">Entrar na entrevista ↗</button><aside id="notice" role="status">Ao entrar, permita o uso da webcam.</aside>
+</div></main>
+<main id="call" hidden>
+<header><div class="wordmark"><img src="../identidade-visual/logo-imagem-dupla.png" alt="Ponta Solta"><span>Sala de entrevista</span></div><div class="meeting-status"><i></i> Em chamada <b id="elapsed">00:00</b></div></header>
+<div class="feeds">
+<figure class="interviewer"><img id="lia" src="assets/lia.webp" alt="Lia, entrevistadora de óculos e blazer verde, em seu escritório"><figcaption><i class="sound">▥</i> Lia <span>Entrevistadora</span></figcaption></figure>
+<figure class="self"><video muted autoplay playsinline></video><canvas id="actors" aria-label="Anomalia tridimensional na webcam"></canvas><canvas id="echo" width="320" height="240" hidden></canvas><div class="simulation">SIMULAÇÃO</div><figcaption>Você</figcaption><div class="index" id="species"></div></figure>
+</div>
+<section class="dialogue"><small>LIA</small><p id="line" aria-live="polite"></p></section>
+<footer><div class="participant-count"><b>2</b> participantes</div><nav aria-label="Controles da chamada">
+<button id="pause" title="Pausar a troca de cenas" aria-pressed="false"><b>Ⅱ</b><span>Pausar troca</span></button>
+<button id="next" title="Mostrar a próxima cena"><b>›</b><span>Próxima</span></button>
+<button id="photo" title="Salvar imagem da chamada"><b>▣</b><span>Salvar foto</span></button>
+<button id="gesture" title="Testar o efeito de cópia"><b>≈</b><span>Testar eco</span></button>
+<button id="leave" class="hang" aria-label="Sair da chamada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13c5-6 15-6 20 0l-2 4-4-2v-2c-2-.9-6-.9-8 0v2l-4 2z"/></svg><span>Sair</span></button>
+</nav><div class="meter" aria-label="Desconfiança baixa"><small>DESCONFIANÇA</small><div><i></i><i></i><i></i><i></i><i></i></div></div></footer>
+</main>
+<script src="assets/pico.js"></script><script src="assets/segmentation/selfie_segmentation.js"></script><script type="module" src="demo.js"></script>
+</body></html>
