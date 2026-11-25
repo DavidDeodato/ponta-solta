@@ -2,7 +2,9 @@
 
 Você está numa entrevista de emprego por vídeo quando um portal abre atrás de você. A Lia pergunta se aquela parede sempre deu para outro lugar. O que você responder pode voltar mais tarde, quando ela tiver como conferir sua história.
 
-Ponta Solta é um jogo de navegador desenvolvido para o módulo de Experiências Imersivas do Inteli. A webcam coloca o jogador dentro da cena. O objetivo é conseguir a vaga sustentando as próprias explicações ao longo da chamada.
+Ponta Solta é um jogo desenvolvido para o módulo de Experiências Imersivas do Inteli. A webcam coloca o jogador dentro da cena. O objetivo é conseguir a vaga sustentando as próprias explicações ao longo da chamada.
+
+A [apresentação do projeto](documentacao/apresentacao.pdf) reúne a proposta, as regras da entrevista e os dois protótipos.
 
 ## Como rodar
 
@@ -24,5 +26,6 @@ O [modo portal](http://127.0.0.1:8734/demo/?cena=portal) começa com a troca aut
 
 - **Cena com webcam.** Portal, caneca e três criaturas em Three.js. O recorte da pessoa permite que o portal fique atrás do jogador. O eco e as falas da Lia são roteirizados. A câmera é processada no navegador.
 - **Checagem de uma explicação.** No [teste do eco](http://127.0.0.1:8734/demo/eco.html), escolha o que dizer à Lia e depois o que aparece na imagem. A resposta muda conforme o resultado da checagem. Esse teste usa opções prontas e abre sem webcam.
+- **Antes da chamada.** No [protótipo do quarto](http://127.0.0.1:8734/prototipos/quarto/), ande até o computador e aperte **E** para abrir a entrevista. O botão **Voltar ao quarto** encerra a chamada. Os detalhes da versão para PC estão no [guia do quarto](prototipos/quarto/README.md).
 
-O [design da partida](documentacao/jogo.md) detalha a progressão, a suspeita e como as duas partes do protótipo se encaixam. Conversa por voz e entrevista completa seguem em desenvolvimento.
+O [design da partida](documentacao/jogo.md) detalha a progressão, a suspeita e como os protótipos se encaixam. Conversa por voz e entrevista completa seguem em desenvolvimento.

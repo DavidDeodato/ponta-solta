@@ -30,6 +30,7 @@ Na partida completa, a Lia pode retomar uma afirmação de outra rodada. A propo
 - [Chamada](../demo/index.html) e [controles](../demo/demo.js). A interface exibe a câmera espelhada, as falas de Lia e os controles da demonstração.
 - [Criaturas](../demo/creatures.js) e [efeitos da sala](../demo/room-events.js). A cena de Three.js é composta sobre a webcam. A posição do rosto orienta as criaturas. O recorte de pessoas permite que o portal seja ocultado pelo corpo do jogador.
 - [Teste de checagem](../demo/eco.html). Duas explicações combinadas com três observações mostram como a mesma evidência pode mudar a próxima pergunta.
+- [Antes da chamada](../prototipos/quarto/README.md). O jogador começa no quarto e entra na entrevista pelo computador. A prévia no navegador abre a mesma chamada da demo. A versão para PC está em teste.
 
 Three.js é distribuído sob a licença [MIT](../demo/assets/three-LICENSE.txt). O rastreamento facial usa o classificador [pico](../demo/assets/cascade-LICENSE.txt). O recorte de pessoas usa [MediaPipe Selfie Segmentation](../demo/assets/segmentation/LICENSE.txt).
 

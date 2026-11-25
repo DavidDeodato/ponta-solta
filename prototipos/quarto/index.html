@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ponta Solta · Antes da chamada</title>
+<style>
+:root{color-scheme:dark;font:16px "Segoe UI",sans-serif;background:#142424;color:#ffe9c7}
+*{box-sizing:border-box}body{margin:0;overflow:hidden}canvas{display:block;width:100vw;height:100svh}
+header{position:fixed;top:20px;left:24px;pointer-events:none;text-shadow:0 2px 12px #000}
+small{color:#bce7d3;font:700 12px Consolas,monospace;letter-spacing:.14em}h1{margin:5px 0;font-size:clamp(24px,5vw,43px);letter-spacing:-.045em}
+footer{position:fixed;inset:auto 0 25px;display:grid;justify-items:center;gap:10px;pointer-events:none}#hint{font:600 14px Segoe UI,Arial;background:#142524e8;padding:10px 16px;border-radius:90px}
+button{font:700 15px Segoe UI,Arial;cursor:pointer;border:0;border-radius:999px;padding:10px 18px;background:#f4d9ac;color:#202522;pointer-events:auto}button:focus-visible{outline:3px solid #97e7c8}#enter[hidden],#call[hidden]{display:none}
+#call{position:fixed;inset:0;background:#101b1b;display:grid;grid-template-rows:auto 1fr;z-index:4}
+#call nav{padding:9px 18px;display:flex;align-items:center;justify-content:space-between}iframe{border:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<header><small>PONTA SOLTA</small><h1>Antes da chamada</h1></header>
+<footer><button id="enter" hidden>Entrar na entrevista [E]</button><div id="hint">WASD ou setas · Vá até o computador</div></footer>
+<section id="call" hidden><nav><small>ENTREVISTA</small><button id="back">Voltar ao quarto</button></nav><iframe title="Ponta Solta — entrevista" allow="camera"></iframe></section>
+<script type="module" src="room.js"></script>
+</body>
+</html>
