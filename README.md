@@ -4,7 +4,7 @@ Ponta Solta é um jogo de investigação desenvolvido para o módulo de Experiê
 
 **Entrega atual:** [Sprint 02 — abertura e Café da Estação](documentacao/sprint-02/README.md). A documentação reúne o protótipo, as referências, as capturas e os resultados dos testes.
 
-![O salão do Café da Estação com a cadeira e o rapaz que aparecem na lembrança](documentacao/sprint-02/evidencias/depois.jpg)
+[![Tela inicial de Ponta Solta com a cidade e a opção Iniciar jogo](documentacao/sprint-02/evidencias/menu.jpg)](documentacao/sprint-02/README.md)
 
 ## Como jogar
 

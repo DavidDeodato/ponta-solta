@@ -1,5 +1,7 @@
 # Sprint 02 — A investigação pelas memórias
 
+[Apresentação da sprint](apresentacao.html). Para projetar os slides com os GIFs, abra [a apresentação no servidor local](http://127.0.0.1:8734/documentacao/sprint-02/apresentacao.html) e selecione **Apresentar**.
+
 ## Da entrevista ao Café da Estação
 
 Na primeira versão, o jogador reagia a ocorrências estranhas durante uma entrevista de emprego. O retorno da apresentação apontou dois problemas: a entrevista dava pouco motivo para sustentar a improvisação e a troca de ocorrências mantinha a mesma tarefa a cada rodada. Na versão atual, cada lembrança pode esconder uma relação que o jogador precisa testar. Corrigir essa relação libera uma ação no cenário e muda o que ele consegue investigar em seguida. [Proposta anterior](../apresentacao.pdf)
@@ -31,7 +33,7 @@ O jogador fixa a janela no encosto. Ao repetir o instante em que a cadeira arras
 
 *Figura 3. Comparação no momento em que o rapaz levanta. Captura da reconstrução.*
 
-[Ver a sequência até o recibo](evidencias/ate-o-recibo.gif). A gravação usa o comando de demonstração para voltar ao arrasto.
+[Ver a comparação no instante da escolha](evidencias/depois.jpg). Na [sequência até o recibo](evidencias/ate-o-recibo.gif), o comando de demonstração retorna ao arrasto.
 
 ## Testes e ajustes
 
@@ -39,7 +41,7 @@ O jogador fixa a janela no encosto. Ao repetir o instante em que a cadeira arras
 
 Os pontos da mão são calculados no navegador e usados para posicionar as luvas na cena. A palma fixa a janela. Uma pinça deslocada lateralmente muda o instante e duas pinças aproximam ou afastam a imagem.
 
-Em uma sessão com webcam física, o zoom chegou a **220%** enquanto a cena permanecia em **0,5 s**. Em outro trecho da mesma sessão, uma pinça avançou a lembrança de **0,5 s a 1,6 s**. Esses valores vêm da interface na gravação. A sessão demonstra os comandos nas condições registradas. Taxa de acerto, perdas de rastreamento e desempenho em outras condições exigem sessões adicionais.
+Em uma sessão com webcam física, o zoom chegou a **220%** enquanto a cena permanecia em **0,5 s**. Em outro trecho da mesma sessão, uma pinça avançou a lembrança de **0,0 s a 1,9 s** com o zoom em **100%**. Os valores foram lidos na interface durante a gravação. Taxa de acerto, perdas de rastreamento e desempenho em outras condições exigem sessões adicionais.
 
 ![As duas luvas virtuais afastam-se enquanto a interface marca zoom de 220 por cento](evidencias/zoom.jpg)
 
@@ -51,17 +53,17 @@ Em uma sessão com webcam física, o zoom chegou a **220%** enquanto a cena perm
 
 ### Separação dos gestos e janela fixa
 
-Na troca do zoom para a linha do tempo, soltar uma pinça podia deixar a outra comandar a cena. A versão atual aguarda a liberação das duas. Um ensaio com pontos de mão controlados verifica essa transição e permite repetir a liberação parcial. Também foi corrigida a instrução que reaparecia ao clicar fora do recorte com a hipótese já aberta. [Teste automatizado dos gestos](../../prototipos/cafe-memoria/testar-gestos.py)
+Na troca do zoom para a linha do tempo, soltar uma pinça podia deixar a outra comandar a cena. A versão atual aguarda a liberação das duas. Um ensaio com pontos de mão controlados verifica essa transição e a perda temporária da mão no quadro. Também foi corrigida a instrução que reaparecia ao clicar fora do recorte com a hipótese já aberta. [Teste automatizado dos gestos](../../prototipos/cafe-memoria/testar-gestos.py)
 
 [Ver a falha de instrução](evidencias/falha-instrucao.gif) · [Ver a instrução corrigida](evidencias/instrucao-corrigida.jpg)
 
 ### Busca de um instante pela voz
 
-A Central pode receber um pedido para retornar a um trecho, como o momento em que a cadeira arrasta. O ensaio da interface verificou o salto até **1,1 s** com microfone virtual e respostas de transcrição e interpretação controladas. Em separado, a transcrição e a interpretação foram exercitadas pelo serviço. O tempo entre uma fala espontânea e a mudança na cena ainda precisa ser medido.
+A Central pode receber um pedido para retornar a um trecho, como o momento em que a cadeira arrasta. O ensaio da interface verificou o salto até **1,1 s** com microfone virtual e respostas de transcrição e interpretação controladas. Em separado, a transcrição e a interpretação foram exercitadas pelo serviço. O tempo entre uma fala espontânea e a mudança na cena ainda precisa ser medido. [Tela do ensaio](evidencias/voz-quadro.jpg) · [Verificador do serviço](../../prototipos/cafe-memoria/central/verificar.py)
 
 ### Resultado da escolha
 
-O ensaio automatizado percorre a exploração, abre a reconstrução, fixa a janela com o mouse e testa as duas respostas sobre o casaco. A hipótese incorreta mantém a investigação aberta. A correta permite voltar ao salão e obter o recibo. [Roteiro do teste](../../prototipos/cafe-memoria/verificar.py)
+O ensaio automatizado percorre a exploração, abre a reconstrução, fixa a janela com o mouse e testa as duas respostas sobre o casaco. A hipótese incorreta mantém a investigação aberta. A correta permite voltar ao salão e obter o recibo. Os testes de navegador passaram no Chrome em 30/11. [Roteiro do teste](../../prototipos/cafe-memoria/verificar.py)
 
 ## Referências e direção visual
 

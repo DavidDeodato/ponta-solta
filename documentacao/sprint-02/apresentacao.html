@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Ponta Solta</title><style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#110e16;color:#f8eddf;font-family:Bahnschrift,'Segoe UI',Arial,sans-serif}body{overflow:hidden}button{font:inherit;cursor:pointer}button:focus-visible,video:focus-visible{outline:3px solid #ff8c76;outline-offset:3px}[hidden]{display:none!important}.stage{width:100vw;height:100dvh;display:grid;place-items:center}.slide{position:relative;width:min(100vw,177.7778dvh);height:min(100dvh,56.25vw);container-type:inline-size;background:#241c2d;display:none;overflow:hidden}.slide.active{display:block}.paper{background:#ffecbb;color:#271d30}.hero{display:block;width:100%;height:100%;object-fit:cover}.page{height:100%;padding:3.3cqw 4.4cqw 4cqw}.page h1{font-weight:770;color:#ffe7ad;letter-spacing:-.035em;font-size:4.45cqw;line-height:1.05;margin:0 0 2.5cqw}.paper h1{color:#291f32}.pair,.teststep{display:grid;grid-template-columns:1fr 1fr;gap:3.4cqw;align-items:start}.copy p,.pivot p,.refs p{font-size:2.16cqw;line-height:1.28;margin:0 0 1.9cqw}.copy p.eyebrow{color:#ffa48d;font-size:1.08cqw;letter-spacing:.085em;font-weight:750;text-transform:uppercase;margin:1.3cqw 0 .55cqw}.copy p.eyebrow:first-child{margin-top:0}.paper .eyebrow{color:#754775!important}img,video{max-width:100%;display:block}figure{margin:0;min-width:0}figcaption{font-size:1.38cqw;line-height:1.28;margin-top:.8cqw;color:#e5cdeb}.paper figcaption{color:#563b5e}figcaption strong{color:inherit}blockquote{font-size:2.65cqw;font-weight:720;color:#ffe7ad;border-left:.25cqw solid #f58170;margin:1.3cqw 0 2cqw;padding-left:1.2cqw}.split img{width:100%;height:19cqw;object-fit:cover}.pivot p{font-size:2cqw;margin:1.2cqw 0 0}.pivot b{display:block}.plot{grid-template-columns:1.03fr 1fr}.plot img{width:100%;height:34cqw;object-fit:cover;object-position:center}.refs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2.5cqw}.refs>div{border-top:.24cqw solid #fc8c76;padding-top:1.4cqw}.refs h2,.fails h2{font-size:2.65cqw;line-height:1.05;margin:0 0 1.5cqw;color:#ffdda2}.refs p{font-size:1.95cqw}.refs .take{border-top:1px solid #795b78;padding-top:1cqw;color:#e1c7e9}.test .page h1{margin-bottom:1.25cqw}#tabs{display:flex;gap:.5cqw;margin-bottom:1.3cqw}#tabs button{background:transparent;border:1px solid #8c7592;color:#392741;font-size:1.22cqw;font-weight:650;padding:.46cqw .9cqw;border-radius:3px}#tabs button[aria-pressed=true]{background:#3e2b46;color:#fff0dd}.teststep,.testpair{grid-template-columns:1.53fr 1fr;gap:2.8cqw}.teststep figure img{width:100%;height:29.5cqw;object-fit:contain;background:#231c29}.teststep .copy p{font-size:1.95cqw}.testpair video{width:100%;background:#130f18;max-height:31.5cqw}.testpair .copy p{font-size:1.85cqw}.testpair blockquote{font-size:2.4cqw;margin-top:0}.fails{gap:2.25cqw}.fails h2{font-size:2.12cqw;color:#513851}.fails img{width:100%;height:22cqw;object-fit:contain;background:#251e2f}.fails figcaption{font-size:1.65cqw}.controls{position:fixed;right:1vw;bottom:.7vh;display:flex;gap:4px;align-items:center;padding:3px 5px;background:#21182ce6;border:1px solid #907f9873;color:#ffeab4;z-index:5;border-radius:5px;opacity:.42;transition:opacity .15s}.controls:hover,.controls:focus-within{opacity:1}.controls button{color:inherit;background:transparent;border:0;padding:0 .46em;font-size:clamp(14px,1.15vw,19px)}.controls span{font-size:clamp(10px,.8vw,13px);font-variant-numeric:tabular-nums}.controls button[disabled]{opacity:.25}.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.mechanics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8cqw}.mechanics article{min-width:0;border-top:.23cqw solid #fc907a;padding-top:.85cqw}.mechanics img{width:100%;height:14.3cqw;object-fit:cover}.mechanics h2{font-size:2.35cqw;line-height:1.05;letter-spacing:-.025em;color:#ffe7ad;margin:1.25cqw 0 .75cqw}.mechanics p{font-size:1.72cqw;line-height:1.31;margin:0;color:#f5e9de}.studygrid{display:grid;grid-template-columns:1.94fr 1fr;gap:2.2cqw;align-items:start}.studygrid img{width:100%;object-fit:contain}.studygrid .sketch{height:32.1cqw;background:#261d2b}.studygrid .real{height:18.9cqw;object-fit:cover}.studygrid p{font-size:2.05cqw;line-height:1.28;margin:1.2cqw 0 0}.studygrid figcaption{font-size:1.5cqw;margin-top:.75cqw}.studies .page h1{margin-bottom:1.85cqw}.scope .page h1{margin-bottom:.55cqw}.scopeintro{font-size:1.9cqw;margin:0 0 1.6cqw;color:#604966}.scopecards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw}.scopecards article{min-width:0;border-top:.22cqw solid #805476;padding-top:.65cqw}.scopecards img{width:100%;height:13.5cqw;object-fit:cover}.scopecards h2{font-size:2.15cqw;line-height:1.08;margin:1cqw 0 .6cqw}.scopecards p{font-size:1.68cqw;line-height:1.26;margin:0}.scopefoot{background:#38263c;color:#ffedcc;font-size:1.6cqw;line-height:1.25;padding:1.05cqw 1.35cqw;margin:1.9cqw 0 0}.scopefoot b{color:#ffcf99}.gestures .testpair{grid-template-columns:1.95fr 1fr;gap:2.6cqw}.gestures figure img{width:100%;max-height:36cqw;object-fit:contain;background:#140f1b}.gestures .copy p{font-size:1.95cqw}.gestures .copy .eyebrow{font-size:1.24cqw}.gestures .page h1{margin-bottom:1.25cqw}#gesture-tabs{display:flex;gap:.55cqw;margin-bottom:1.1cqw}#gesture-tabs button{color:#ebd6ed;background:transparent;border:1px solid #956fa2;border-radius:3px;padding:.42cqw .85cqw;font-size:1.25cqw;font-weight:680}#gesture-tabs [aria-pressed=true]{color:#241a2c;background:#ffe6b1;border-color:#ffe6b1}
+.controls{opacity:1;gap:6px;padding:5px 7px}
+.controls #full{border:1px solid #c9a77c;border-radius:4px;background:#ffe6b5;color:#281831;font-size:clamp(12px,1.08vw,16px);font-weight:750;padding:.24em .6em;white-space:nowrap}
+.presenting .controls{opacity:.45}
+.presenting .controls:hover,.presenting .controls:focus-within{opacity:1}
+#full-status{position:fixed;right:12px;bottom:50px;max-width:min(80vw,400px);z-index:6;background:#241a30;color:#ffe7bb;border:1px solid #af87b4;padding:8px 12px;border-radius:4px;font-size:14px}
+.mechanism h1{margin-bottom:.7cqw}.mechanics-intro,.mechanics-note{font-size:1.65cqw;color:#e7cdea;margin:0 0 1.65cqw}.mechanics-note{margin:1.65cqw 0 0}.gesture-fixes{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.65cqw}.gesture-fixes h2{font-size:1.95cqw;min-height:4.3cqw}.gesture-fixes img{height:18cqw}.gesture-fixes figcaption{font-size:1.5cqw}</style><main class="stage"><section aria-label="Ponta Solta, tela inicial" class="slide cover"><img alt="Tela inicial do jogo Ponta Solta com a cidade, o título e o menu Iniciar jogo." class="hero" draggable="false" src="evidencias/menu.jpg"/></section><section aria-label="Por que mudei o jogo" class="slide paper"><div class="page"><h1>Por que mudei o jogo</h1><div class="pair split"><div class="copy"><p class="eyebrow">Na primeira versão</p><p>Você precisava convencer uma entrevistadora de que as coisas estranhas na sua webcam tinham explicação.</p><p class="eyebrow">O que ouvi</p><p>A conversa e o improviso chamaram atenção. Faltava um motivo para querer aquela vaga ou jogar outra entrevista.</p></div><div class="pivot"><img alt="Primeiro protótipo, a entrevista." class="" draggable="false" src="evidencias/entrevista-conceito.jpg"/><p><b>Agora você investiga seu próprio dia.</b> Você revisita o que aconteceu e confere o que lembra. Cada pista muda a próxima pergunta.</p></div></div></div></section><section aria-label="O que peguei de cada jogo" class="slide"><div class="page"><h1>O que peguei de cada jogo</h1><div class="refs"><div><h2>Her Story</h2><p>Você monta uma história procurando trechos de depoimentos.</p><p class="take">Usei um áudio incompleto para abrir a investigação e dar um motivo para buscar a próxima lembrança.</p></div><div><h2>IMMORTALITY</h2><p>Um detalhe que chama atenção em uma imagem leva a outro trecho.</p><p class="take">No café, você escolhe o encosto e segue a mesma faixa amarela enquanto o rapaz levanta.</p></div><div><h2>Before Your Eyes</h2><p>A webcam detecta suas piscadas e muda o momento que você vê.</p><p class="take">Peguei a ideia de usar a webcam como controle. A palma escolhe o detalhe e as pinças mudam o tempo e o zoom.</p></div></div></div></section><section aria-label="Moodboard do jogo" class="slide cover"><img alt="Moodboard do jogo" class="hero" src="evidencias/moodboard-jogo.jpg" style="object-fit:contain"/></section><section aria-label="Você acorda no hospital" class="slide"><div class="page"><h1>Você acorda no hospital</h1><div class="pair plot"><div class="copy"><p>Encontraram você ferido num ponto de ônibus. Você tenta descobrir quem te feriu e quem chamou o socorro.</p><blockquote>“Acho que o cara do café veio atrás de mim.”</blockquote><p>Foi o áudio que você mandou à sua irmã. A Central usa os sons e imagens que restaram para remontar o café. No café, eu começo com uma dúvida. Quando o rapaz se levanta, o que acontece com o casaco?</p></div><img alt="Conceito visual da cena do hospital." class="" draggable="false" src="evidencias/hospital.jpg"/></div></div></section><section aria-label="O que entreguei nesta sprint" class="slide paper scope"><div class="page"><h1>O que entreguei nesta sprint</h1><p class="scopeintro">Do hospital ao recibo, com a primeira lembrança jogável.</p><div class="scopecards"><article><img alt="Abertura" src="evidencias/hospital.jpg"/><h2>Abertura</h2><p>Acordar no hospital, ouvir o último áudio e entrar na primeira lembrança.</p></article><article><img alt="Fase 1 · Café da Estação" src="evidencias/cafe-3d.jpg"/><h2>Fase 1 · Café da Estação</h2><p>Explore o café em 3D, abra a reconstrução e investigue o casaco.</p></article><article><img alt="Duas luvas ampliam a lembrança no café" src="evidencias/zoom.jpg"/><h2>Controles na reconstrução</h2><p>Luvas na cena. A palma fixa a janela e as pinças controlam tempo e zoom.</p></article></div><p class="scopefoot"><b>Até onde dá para jogar:</b> corrigir a cena e examinar o recibo no bolso do casaco.</p></div></section><section aria-label="Moodboard da cafeteria" class="slide cover"><img alt="Moodboard da cafeteria" class="hero" src="evidencias/moodboard-cafe.jpg" style="object-fit:contain"/></section><section aria-label="Como se joga" class="slide mechanism" id="como-se-joga"><div class="page"><h1>Como se joga</h1><p class="mechanics-intro">Ande pelo café em 3D. Na reconstrução, use suas mãos pra examinar a mesma lembrança.</p><div class="mechanics"><article><img alt="Explore em 3D no protótipo do café" src="evidencias/cafe-3d.jpg"/><h2>Explore o café</h2><p>Explore com as setas ou WASD e abra a reconstrução.</p></article><article><img alt="Janela do fragmento original fixada no encosto" src="evidencias/janela-fixada.jpg"/><h2>Marque o detalhe</h2><p>Segure a palma sobre o encosto pra fixar a janela do original.</p></article><article><img alt="Duas pinças ampliam a cena e destacam o casaco" src="evidencias/zoom.jpg"/><h2>Mexa na lembrança</h2><p>Arraste uma pinça pros lados pra mudar o tempo. Com duas, afaste ou junte as mãos pra ajustar o zoom.</p></article><article><img alt="Corrija e siga no protótipo do café" src="evidencias/examinar-bolso.jpg"/><h2>Compare e corrija</h2><p>Dentro da janela, veja o original. Fora, a montagem. Corrija a cena e examine o bolso.</p></article></div><p class="mechanics-note">Você também pode pedir à Central pra voltar a um acontecimento, como o barulho da cadeira.</p></div></section><section aria-label="Mãos na lembrança" class="slide gestures" id="gestos">
+<div class="page"><h1>Mãos na lembrança</h1>
+<div aria-label="Registros do teste" id="gesture-tabs" role="group">
+<button aria-pressed="true" data-gesture-media="animacao">GIF do teste</button>
+<button aria-pressed="false" data-gesture-media="zoom">Zoom</button>
+<button aria-pressed="false" data-gesture-media="tempo">Tempo</button></div>
+<div class="pair testpair">
+<div>
+<figure data-gesture-proof="animacao"><img alt="Teste gravado na webcam com pinças controlando a lembrança no café." src="evidencias/gestos.gif"/><figcaption>Gravação com webcam física. Prévia da câmera recortada.</figcaption></figure>
+<figure data-gesture-proof="zoom" hidden=""><img alt="Duas pinças na webcam com o café ampliado." src="evidencias/zoom.jpg"/><figcaption>Duas pinças aproximaram a cena até 220% no mesmo instante.</figcaption></figure>
+<figure data-gesture-proof="tempo" hidden=""><img alt="Uma pinça na webcam controla o instante da lembrança." src="evidencias/tempo.jpg"/><figcaption>Uma pinça levou a lembrança a 1,6 s.</figcaption></figure>
+</div>
+<div class="copy"><p class="eyebrow">Escolher o instante</p><p>Arrastei com uma pinça até o rapaz começar a levantar.</p>
+<p class="eyebrow">Examinar o detalhe</p><p>Afastei as duas pinças pra ampliar a faixa no mesmo instante.</p>
+<p class="eyebrow">O que apareceu no teste</p><p>Uma pinça avançou a lembrança de 0,0 s a 1,9 s. Em outro trecho, duas pinças levaram o zoom a 220% com o tempo em 0,5 s.</p></div>
+</div></div></section><section aria-label="O casaco ficou com quem?" class="slide paper test"><div class="page"><h1>O casaco ficou com quem?</h1><div aria-label="Partes do teste" id="tabs" role="group"><button aria-pressed="true" data-step="0">O casaco</button><button aria-pressed="false" data-step="1">Explorar o café</button><button aria-pressed="false" data-step="2">Até o recibo</button><button aria-pressed="false" data-step="3">Webcam física</button><button aria-pressed="false" data-step="4">Abertura da história</button></div><div id="evidence"><div class="teststep"><figure><img alt="O rapaz levanta enquanto a faixa permanece visível na janela do encosto." class="" draggable="false" src="evidencias/casaco.gif"/><figcaption><strong>Mesmo enquadramento.</strong> Repetição do movimento no jogo.</figcaption></figure><div class="copy"><p class="eyebrow">O que testei</p><p>A janela fica fixa no encosto enquanto se revê o momento em que o rapaz levanta. A pinça ou o controle de reprodução percorrem o trecho.</p><p class="eyebrow">O que aconteceu</p><p>Na montagem, a faixa acompanha o rapaz. No fragmento fixado no encosto, ela fica na cadeira.</p></div></div><div class="teststep" hidden=""><figure><img alt="Percurso jogável do café até a cadeira." class="" draggable="false" src="evidencias/exploracao.gif"/><figcaption><strong>Percurso gravado.</strong> Exploração em 3D.</figcaption></figure><div class="copy"><p class="eyebrow">O que testei</p><p>Andei pelo café até a cadeira para abrir a lembrança no lugar da pista.</p><p class="eyebrow">O que aconteceu</p><p>Ao chegar à cadeira, consegui entrar na reconstrução e investigar a faixa amarela.</p></div></div><div class="teststep" hidden=""><figure><img alt="Gravação do rastreio, da janela e da escolha até o bolso." class="" draggable="false" src="evidencias/ate-o-recibo.gif"/><figcaption><strong>Ensaio guiado.</strong> Foto em câmera virtual e comando por botão.</figcaption></figure><div class="copy"><p class="eyebrow">O que testei</p><p>O rastreio consegue fixar a área que quero comparar? E o que muda quando escolho a cadeira?</p><p class="eyebrow">O que aconteceu</p><p>A palma fixou a janela. Escolher a cadeira corrigiu a cena e liberou o bolso do casaco.</p></div></div><div class="teststep" hidden=""><figure><img alt="Hipótese aberta após fixar a janela com a palma. Prévia da webcam recortada." class="" draggable="false" src="evidencias/janela-fixada.jpg"/><figcaption><strong>Captura do meu notebook.</strong> Webcam frontal do Alienware m15 R6.</figcaption></figure><div class="copy"><p class="eyebrow">O que testei</p><p>Repeti o gesto na webcam do notebook e marquei o encosto com a mão.</p><p class="eyebrow">O que aconteceu</p><p>O círculo acompanhou minha mão. A janela apareceu fixada a 3,8 s e a pergunta ficou aberta a 4,0 s.</p></div></div><div class="teststep" hidden=""><figure><img alt="Abertura do jogo. Você acorda no hospital, reencontra a mensagem que mandou à sua irmã e volta ao Café da Estação." data-src="evidencias/abertura.gif" draggable="false" id="story-opening"/><figcaption>Abertura do jogo · 20 segundos</figcaption></figure><div class="copy"><p class="eyebrow">O último áudio</p><p>“Mano, acho que o cara do café veio atrás de mim. Depois eu te ligo.”</p><p class="eyebrow">A primeira pista</p><p>Você encontra a mensagem no hospital. Para descobrir o que aconteceu antes de gravá-la, entra na reconstrução do café.</p></div></div></div></div></section><section aria-label="Como a voz ajuda na investigação?" class="slide"><div class="page"><h1>Como a voz ajuda na investigação?</h1><div class="pair testpair"><figure><img alt="O café no instante indicado pelo arrasto da cadeira" src="evidencias/voz-quadro.jpg"/><figcaption>Ensaio da navegação até o arrasto da cadeira.</figcaption></figure><div class="copy"><blockquote>“Volta até a cadeira fazer barulho.”</blockquote><p class="eyebrow">Ir a um acontecimento</p><p>O arrasto identifica onde voltar. No ensaio da interface, a cena retornou a 1,1 s e a Central respondeu em voz alta.</p><p class="eyebrow">Quando falta uma pista</p><p>Em teste separado da interpretação, o pedido sobre um copo quebrando foi identificado como um evento ausente.</p></div></div></div></section><section aria-label="O que falhou e como ajustei" class="slide paper" id="ajustes-maos"><div class="page"><h1>O que falhou e como ajustei</h1>
+<div class="pair fails">
+<div><h2>A mão sai do quadro</h2><figure><img alt="Cena pronta, sem luvas, enquanto as mãos estão fora do quadro" src="evidencias/fora-do-quadro.jpg"/><figcaption>Quando a câmera perde a mão, a luva some e a cena mantém o instante e o zoom. No teste, o rastreio voltou quando a mão reapareceu.</figcaption></figure></div>
+<div><h2>Soltei só uma pinça no zoom</h2><figure><img alt="Na gravação real, a interface pede para soltar as duas pinças antes de trocar de gesto" src="evidencias/soltura-parcial.jpg"/><figcaption>Uma mão ficou em pinça. A cena manteve o ajuste e pediu pra soltar as duas antes de voltar ao controle do tempo.</figcaption></figure></div>
+</div></div></section><section aria-label="Os próximos testes" class="slide"><div class="page"><h1>Os próximos testes</h1><div class="pair plot"><div class="copy"><p class="eyebrow">Com quem nunca jogou</p><p>Vou observar se duas pessoas descobrem como usar as pinças e se a comparação ajuda a explicar onde ficou o casaco.</p><p class="eyebrow">Com a webcam</p><p>Vou testar o rastreio em outras iluminações e quando uma mão passa na frente da outra.</p><blockquote>Com o café ajustado, o recibo no bolso leva à próxima pergunta. De quem era a jaqueta?</blockquote></div><img alt="Referência visual para o Café da Estação." class="" draggable="false" src="evidencias/conceito-cafe.jpg"/></div></div></section></main><nav aria-label="Controles da apresentação" class="controls">
+<button aria-label="Anterior" id="prev" title="Slide anterior (←)">‹</button>
+<span aria-live="polite" id="page"></span>
+<button aria-label="Próximo" id="next" title="Próximo slide (→)">›</button>
+<button aria-pressed="false" id="full" title="Apresentar em tela cheia (F)">⛶ Apresentar</button>
+</nav>
+<p hidden="" id="full-status" role="status"></p>
+<script>
+const slides = [...document.querySelectorAll(".slide")];
+const testTabs = [...document.querySelectorAll("#tabs button")];
+const tests = [...document.querySelectorAll("#evidence .teststep")];
+const gestureTabs = [...document.querySelectorAll("[data-gesture-media]")];
+const gestureProof = [...document.querySelectorAll("[data-gesture-proof]")];
+const story = document.getElementById("story-opening");
+const previous = document.getElementById("prev");
+const next = document.getElementById("next");
+const full = document.getElementById("full");
+const status = document.getElementById("full-status");
+const positions = ["casaco","explorar","recibo","webcam","historia"];
+let current = 0;
+
+function selectTest(index) {
+  tests.forEach((step, i) => step.hidden = i !== index);
+  testTabs.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  if (tests[index].contains(story)) story.src = story.dataset.src;
+  else story.removeAttribute("src");
+}
+
+function selectGesture(index) {
+  const key = gestureTabs[index].dataset.gestureMedia;
+  gestureTabs.forEach((tab,i) => tab.setAttribute("aria-pressed",String(i === index)));
+  gestureProof.forEach(figure => figure.hidden = figure.dataset.gestureProof !== key);
+}
+
+function show(index) {
+  const target = Math.max(0,Math.min(slides.length-1,index));
+  if (target !== current) slides[current].querySelectorAll("video").forEach(video => video.pause());
+  current = target;
+  slides.forEach((slide,i) => {
+    slide.classList.toggle("active",i === current);
+    slide.setAttribute("aria-hidden",String(i !== current));
+  });
+  document.getElementById("page").textContent = (current+1)+" / "+slides.length;
+  document.title = slides[current].getAttribute("aria-label")+" · Ponta Solta";
+  previous.disabled = current === 0;
+  next.disabled = current === slides.length-1;
+}
+
+function bindTabs(buttons, select) {
+  buttons.forEach((button,index) => {
+    button.addEventListener("click",() => select(index));
+    button.addEventListener("keydown",event => {
+      if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const target = (index+(event.key==="ArrowRight"?1:-1)+buttons.length)%buttons.length;
+      select(target);
+      buttons[target].focus();
+    });
+  });
+}
+
+function updateMode(active) {
+  document.body.classList.toggle("presenting",active);
+  full.setAttribute("aria-pressed",String(active));
+  full.textContent = active ? "Sair da apresentação" : "⛶ Apresentar";
+  if (!active) status.hidden = true;
+}
+
+async function togglePresentation() {
+  if (document.fullscreenElement) {await document.exitFullscreen();return;}
+  if (document.body.classList.contains("presenting")) {updateMode(false);return;}
+  try {
+    await document.documentElement.requestFullscreen();
+  } catch {
+    updateMode(true);
+    status.textContent = "O navegador limitou a tela cheia. Use F11 no Chrome ou no Edge.";
+    status.hidden = false;
+    setTimeout(() => status.hidden = true,6500);
+  }
+}
+
+function openLinkedSlide() {
+  const hash = location.hash.slice(1);
+  const direct = slides.findIndex(slide => slide.id && slide.id===hash);
+  const tab = positions.indexOf(hash);
+  if (direct >= 0) show(direct);
+  else if (hash === "cafe" || tab >= 0) {
+    show(slides.findIndex(slide => slide.querySelector("#tabs")));
+    selectTest(Math.max(tab,0));
+  } else {
+    selectTest(0);
+    show(0);
+  }
+}
+
+bindTabs(testTabs,selectTest);
+bindTabs(gestureTabs,selectGesture);
+previous.onclick = () => show(current-1);
+next.onclick = () => show(current+1);
+full.onclick = togglePresentation;
+document.addEventListener("fullscreenchange",() => updateMode(Boolean(document.fullscreenElement)));
+window.addEventListener("hashchange",openLinkedSlide);
+window.addEventListener("keydown",event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key==="Escape" && !document.fullscreenElement) {updateMode(false);return;}
+  if (event.key.toLowerCase()==="f") {event.preventDefault();togglePresentation();return;}
+  if (event.target.matches?.("video,input,textarea,select")) return;
+  if (event.code==="Space" && event.target.matches?.("button,a")) return;
+  const moves = {ArrowRight:current+1,ArrowLeft:current-1,PageDown:current+1,
+    PageUp:current-1,Home:0,End:slides.length-1," ":current+1};
+  if (!(event.key in moves)) return;
+  event.preventDefault();
+  show(moves[event.key]);
+});
+openLinkedSlide();
+</script></html>
