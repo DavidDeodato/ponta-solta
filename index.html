@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100e19">
+  <title>Ponta Solta</title>
+  <link rel="icon" href="./titulo/arte/icone.png">
+  <link rel="preload" as="image" href="./titulo/arte/cidade.png">
+  <link rel="stylesheet" href="./titulo/menu.css">
+</head>
+<body>
+  <main class="title-screen" id="stage">
+    <div class="world" aria-hidden="true">
+      <div class="plate city"></div><div class="plate exposure"></div>
+      <div class="plate alternate"></div><div class="shade"></div>
+      <canvas id="dust"></canvas>
+    </div>
+    <header><img class="sigil" src="./titulo/arte/icone.png" alt="Símbolo de Ponta Solta"><button class="sound" id="sound" type="button" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>Som desligado</span></button></header>
+    <section class="menu" aria-label="Menu principal">
+      <h1 aria-label="Ponta Solta"><span data-ink="PONTA">PONTA</span><span data-ink="SOLTA">SOLTA</span></h1>
+      <nav aria-label="Jogo">
+        <a class="entry primary" href="./prototipos/abertura-memoria/index.html?origem=titulo" id="play"><span>Iniciar jogo</span><i aria-hidden="true">↗</i></a>
+        <button class="entry" id="controls" type="button">Controles</button>
+        <button class="entry" id="settings" type="button">Configurações</button>
+      </nav>
+    </section>
+    <button id="inspect" class="inspect" aria-label="Segure para revelar outra lembrança da rua"><span class="reticle" aria-hidden="true"></span><span class="inspect-label">Segure para reconstruir</span></button>
+    <footer><span class="keyboard-hint"><kbd>↑</kbd><kbd>↓</kbd> escolher <kbd>Enter</kbd> selecionar</span><span class="hold-hint"><kbd>Espaço</kbd> investigar a imagem</span></footer>
+    <p class="sr" aria-live="polite" id="feedback"></p>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <section><button class="close" aria-label="Fechar" id="close" type="button">×</button><h2 id="panel-title"></h2>
+      <div id="control-list"><dl>
+        <dt>Explorar o café</dt><dd>WASD ou setas para andar. Arraste para olhar.</dd>
+        <dt>Comparar lembranças</dt><dd>Na reconstrução, mantenha a mão sobre um detalhe para fixar o recorte. Também funciona com clique ou toque.</dd>
+        <dt>Controlar o tempo</dt><dd>Use o microfone ou os controles da cena para pausar, repetir e avançar.</dd>
+      </dl></div>
+      <div id="setting-list">
+        <label>Som do menu <input type="checkbox" id="audio-check"></label>
+        <label>Reduzir movimento <input type="checkbox" id="motion-check"></label>
+        <button type="button" id="fullscreen">Alternar tela cheia</button>
+      </div>
+    </section>
+  </dialog>
+  <script src="./titulo/menu.js"></script>
+</body></html>

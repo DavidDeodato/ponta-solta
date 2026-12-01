@@ -1,31 +1,26 @@
 # Ponta Solta
 
-Você está numa entrevista de emprego por vídeo quando um portal abre atrás de você. A Lia pergunta se aquela parede sempre deu para outro lugar. O que você responder pode voltar mais tarde, quando ela tiver como conferir sua história.
+Ponta Solta é um jogo de investigação desenvolvido para o módulo de Experiências Imersivas do Inteli. Após acordar no hospital com lacunas na memória, o protagonista refaz o caminho que percorreu naquele dia. No Café da Estação, a Central monta uma versão do que aconteceu. Ao comparar essa montagem com trechos preservados da lembrança, o jogador pode corrigir a cena e recuperar uma pista.
 
-Ponta Solta é um jogo desenvolvido para o módulo de Experiências Imersivas do Inteli. A webcam coloca o jogador dentro da cena. O objetivo é conseguir a vaga sustentando as próprias explicações ao longo da chamada.
+**Entrega atual:** [Sprint 02 — abertura e Café da Estação](documentacao/sprint-02/README.md). A documentação reúne o protótipo, as referências, as capturas e os resultados dos testes.
 
-A [apresentação do projeto](documentacao/apresentacao.pdf) reúne a proposta, as regras da entrevista e os dois protótipos.
+![O salão do Café da Estação com a cadeira e o rapaz que aparecem na lembrança](documentacao/sprint-02/evidencias/depois.jpg)
 
-## Como rodar
+## Como jogar
 
-Com Python 3 instalado, execute na raiz do repositório:
+Na raiz do repositório, inicie um servidor local com Python 3.
 
 ```sh
 python -m http.server 8734 --bind 127.0.0.1
 ```
 
-1. Abra [a demo](http://127.0.0.1:8734/demo/) no Chrome ou no Edge com WebGL.
-2. Clique em **Entrar na entrevista** e permita o uso da webcam.
-3. Observe o portal, a caneca e as criaturas se alternarem a cada cinco segundos. **Próxima** avança a cena e **Pausar troca** dá tempo para observar o efeito.
-4. Clique em **Testar eco**, acene e abaixe a mão. Uma cópia da imagem repete o gesto gravado.
-5. Use **Salvar foto** para baixar um PNG da cena ou **Sair** para encerrar a chamada e desligar a câmera.
+1. Abra [o menu do jogo](http://127.0.0.1:8734/) no Chrome ou Edge com WebGL e selecione **Iniciar jogo**. A abertura leva ao café. Também é possível [abrir o café diretamente](http://127.0.0.1:8734/prototipos/cafe-memoria/).
+2. Explore com **WASD** ou as setas. Arraste a cena para olhar ao redor. Selecione **Abrir reconstrução** para investigar a lembrança.
+3. Marque o encosto com um clique ou ative a webcam e sustente a palma sobre o ponto. Use a linha do tempo para rever o trecho. Com a câmera, uma pinça arrasta o tempo e duas ajustam o zoom. Solte as duas antes de voltar ao controle do tempo.
+4. Compare a faixa amarela na montagem e no fragmento original. Registre a hipótese, volte ao 3D e examine o bolso do casaco.
 
-O [modo portal](http://127.0.0.1:8734/demo/?cena=portal) começa com a troca automática pausada. Clique no seu quadro para reposicionar o portal ou colocar a caneca sobre a mesa.
+A câmera é opcional. A reconstrução tem controles de reprodução e zoom na interface. O [guia da sprint](documentacao/sprint-02/README.md#reproduzir-os-testes) descreve o modo de apresentação e os ensaios com a Central.
 
-## O que dá para testar
+## Histórico
 
-- **Cena com webcam.** Portal, caneca e três criaturas em Three.js. O recorte da pessoa permite que o portal fique atrás do jogador. O eco e as falas da Lia são roteirizados. A câmera é processada no navegador.
-- **Checagem de uma explicação.** No [teste do eco](http://127.0.0.1:8734/demo/eco.html), escolha o que dizer à Lia e depois o que aparece na imagem. A resposta muda conforme o resultado da checagem. Esse teste usa opções prontas e abre sem webcam.
-- **Antes da chamada.** No [protótipo do quarto](http://127.0.0.1:8734/prototipos/quarto/), ande até o computador e aperte **E** para abrir a entrevista. O botão **Voltar ao quarto** encerra a chamada. Os detalhes da versão para PC estão no [guia do quarto](prototipos/quarto/README.md).
-
-O [design da partida](documentacao/jogo.md) detalha a progressão, a suspeita e como os protótipos se encaixam. Conversa por voz e entrevista completa seguem em desenvolvimento.
+A [proposta de entrevista por vídeo](documentacao/apresentacao.pdf) e o [protótipo do quarto](prototipos/quarto/README.md) registram a primeira etapa do projeto.

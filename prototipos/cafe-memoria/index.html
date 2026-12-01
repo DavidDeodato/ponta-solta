@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171321"><link rel="icon" href="../../titulo/arte/icone.png">
+  <title>Ponta Solta · Café da Estação</title><link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="explorar" data-corrected="false">
+<main class="room" id="room" aria-label="Café da Estação em três dimensões">
+  <div class="stage" id="stage">
+  <canvas id="world" tabindex="0" aria-label="Cenário. Na reconstrução, clique ou use as setas e Enter para prender a janela."></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <canvas id="sceneGloves" aria-hidden="true"></canvas>
+  <svg id="zoomGuide" aria-hidden="true" hidden><line></line><circle r="8"></circle><circle r="8"></circle></svg>
+  <div id="lens" hidden><span>Original · fixado</span><i></i></div><div id="hand" hidden></div>
+  <div id="target" hidden aria-hidden="true">+</div>
+  <div id="chairCue" hidden aria-hidden="true"><i></i><span>Encosto</span></div>
+  <header class="hud">
+    <div class="chapter"><a href="../../index.html" title="Menu principal" aria-label="Menu principal"><img src="../../titulo/arte/icone.png" alt=""></a><div><small id="mode">Exploração 3D</small><h1>Café da Estação</h1></div></div>
+    <div class="objective"><small>Objetivo</small><span id="objective">Descubra o que chamou sua atenção no café.</span></div>
+  </header>
+  <div id="sources" class="sources" hidden><small>Origem da montagem</small><p id="sourceText"></p><button id="closeSources" aria-label="Fechar origem">×</button></div>
+  <div class="central-caption" id="caption">
+    <div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+    <div><small>Central</small><p id="status" role="status"></p></div>
+  </div>
+  <div id="choice" class="choice" hidden>
+    <small>Testar hipótese</small><strong>Onde ficou o casaco?</strong>
+    <div><button id="worn">Com o rapaz</button><button id="chair">Na cadeira</button></div>
+  </div>
+  <div id="outcome" class="outcome" hidden><small>Lembrança recuperada</small><h2>O casaco era seu?</h2><p id="note"></p><a href="../../index.html">Voltar ao menu ↗</a></div>
+  </div>
+  <aside id="workstation" aria-label="Sua câmera e comandos da Central" hidden>
+    <div class="rail-title"><small>CENTRAL DE MEMÓRIA</small><h2>Sua câmera</h2></div>
+    <div class="camera-feed" id="cameraFeed">
+      <video id="selfie" muted playsinline></video><canvas id="person" aria-hidden="true"></canvas>
+      <div id="cameraIdle">Sua imagem aparece aqui</div>
+    </div>
+    <div class="camera-controls"><span id="device">Câmera desligada</span><button id="camera">Ativar webcam</button><a class="tracking-link" href="rastreio.html">Testar rastreio da mão ↗</a></div>
+    <div class="operation">
+      <small id="guideStep">GESTO</small><strong id="guideText">Mova a palma para mirar no café.</strong><button id="markChair" hidden>Marcar o encosto com um clique</button>
+      <div class="memory-gestures">
+        <small>CONTROLE DA LEMBRANÇA</small>
+        <p>Junte polegar e indicador. Solte pra manter o ajuste.</p>
+        <dl><dt>1 pinça</dt><dd>Arraste pros lados pra voltar ou avançar.</dd><dt>2 pinças</dt><dd>Separe as mãos pra aproximar. Junte pra afastar.</dd></dl>
+        <div class="gesture-controls">
+          <span id="gestureState">Mostre a mão para explorar</span>
+          <div class="zoom-controls" role="group" aria-label="Zoom da lembrança">
+            <button id="zoomOut" aria-label="Afastar" disabled>−</button>
+            <button id="zoomReset" aria-label="Voltar a 100 por cento" title="Voltar a 100%">100%</button>
+            <button id="zoomIn" aria-label="Aproximar">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="voice-section"><small>COMANDO DE VOZ</small><p>“Volta até a cadeira fazer barulho.”</p><button id="voice" title="Falar uma pergunta">Microfone</button><button id="example" hidden>Usar a frase acima</button></div>
+    <div class="command-log" id="commandLog" hidden><small id="commandLabel">VOCÊ</small><p id="lastCommand"></p></div>
+  </aside>
+  <div class="bottom">
+    <div class="explore-tools">
+      <div class="move-pad" aria-label="Caminhar"><button data-key="w" aria-label="Andar para frente">↑</button><button data-key="s" aria-label="Andar para trás">↓</button></div>
+      <span id="hints">WASD ou setas para andar · arraste para olhar</span>
+      <button class="major" id="open">Abrir reconstrução <b>↗</b></button><button class="major" id="pocket" hidden>Examinar o bolso <b>↗</b></button>
+    </div>
+    <section id="investigate" aria-label="Ferramentas de reconstrução" hidden>
+      <div class="transport" id="timeline" hidden>
+        <button id="play" aria-label="Reproduzir trecho">▶</button>
+        <div class="time-track"><input type="range" id="scrub" min="0" max="4" step=".01" value="0" aria-label="Instante da lembrança"><span class="mark drag">Arrasto</span><span class="mark rise">Levanta</span></div>
+        <output id="clock">0,0 s</output><button id="rewind" title="Voltar ao arrasto da cadeira">↶ <span>Arrasto</span></button>
+      </div>
+      <nav class="actions" aria-label="Controles da Central">
+        <button id="isolate" aria-pressed="false">Isolar original</button><button id="why">Ver origem</button>
+        <button id="ask" aria-expanded="false" aria-controls="console">Perguntar</button><button id="return">Voltar ao 3D ↗</button>
+        <button id="recordGif" hidden>Gravar GIF</button>
+      </nav>
+      <form id="console" class="console" hidden>
+        <label for="request">Pergunte à Central</label>
+        <div><input type="text" id="request" maxlength="320" autocomplete="off" placeholder="Por que você colocou a faixa nele?"><button type="submit" id="send">Enviar</button></div>
+        <small id="service">Verificando conexão…</small>
+      </form>
+    </section>
+  </div>
+  <div class="record-status" id="recordStatus" hidden><span id="recordMessage" role="status"></span><button id="finishGif" hidden>Salvar GIF</button></div>
+</main>
+<script type="module" src="./main.js"></script>
+</body></html>

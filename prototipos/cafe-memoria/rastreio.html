@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ponta Solta · Rastreio da mão</title>
+  <link rel="stylesheet" href="rastreio.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="kicker">Ponta Solta</p><h1>Rastreio da mão</h1></div>
+      <a href="./">Voltar ao café ↗</a>
+    </header>
+    <div class="workbench">
+      <section class="comparison" aria-label="Comparação entre webcam e luvas">
+        <div>
+          <h2>Sua mão na webcam</h2>
+          <div class="preview">
+            <video id="feed" autoplay muted playsinline></video>
+            <canvas id="skeleton" aria-hidden="true"></canvas>
+            <p id="idle">Ative a webcam para ver as articulações.</p>
+            <p class="badge" id="tracking" role="status">Sem câmera</p>
+          </div>
+        </div>
+        <div>
+          <h2>Luvas 3D</h2>
+          <div class="preview glove-preview" id="glovePreview">
+            <canvas id="gloves" aria-label="Luvas 3D que repetem a pose da mão"></canvas>
+            <p id="gloveIdle">A luva aparece quando a mão entra no quadro.</p>
+            <p class="badge" id="gloveStatus" hidden></p>
+          </div>
+        </div>
+      </section>
+      <aside aria-label="Medições">
+        <button id="camera">Ativar webcam</button>
+        <section class="metrics">
+          <div><span id="joints">0</span><small> de 21 pontos no quadro</small></div>
+          <div><span id="rate">—</span><small> quadros analisados por segundo</small></div>
+        </section>
+        <section class="trial">
+          <h2>Teste de 10 segundos</h2>
+          <p>Mostre uma mão inteira. Mova pros lados, abra e feche os dedos e gire o punho, mantendo a mão no quadro.</p>
+          <button class="secondary" id="start" disabled>Medir 10 segundos</button>
+          <progress id="progress" max="10" value="0" aria-label="Tempo do teste"></progress>
+          <div id="summary" aria-live="polite">A medição conta quadros sem mão e pontos fora da imagem.</div>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="rastreio.js"></script>
+</body>
+</html>

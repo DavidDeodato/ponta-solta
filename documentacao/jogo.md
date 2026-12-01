@@ -1,5 +1,7 @@
 # Design da partida
 
+Esta página registra a proposta inicial da entrevista. O jogo atual está descrito na [Sprint 02 — A investigação pelas memórias](sprint-02/README.md).
+
 ## A entrevista
 
 A última etapa para conseguir a vaga acontece numa videochamada. Lia faz uma pergunta sobre o trabalho. Quando algo estranho aparece na câmera, o jogador precisa decidir o que dizer e se quer demonstrar o que acabou de afirmar.
