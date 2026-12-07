@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ponta Solta · Café da Estação</title>
+  <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="vitrine.css">
+  <script defer src="slides.js"></script>
+  <script defer src="vitrine.js"></script>
+</head>
+<body>
+<main id="projecao" aria-label="Apresentação da Sprint 03">
+ <article id="quadro">
+  <section class="slide capa" id="inicio" aria-labelledby="t1">
+   <div class="arte-capa"><img src="media/menu-jogo.png" alt="Arte da tela inicial de Ponta Solta, com a fachada do café e o personagem saindo pela rua."></div>
+   <div class="capa-texto"><p class="chamada">Experiências imersivas / Sprint 03</p><h1 id="t1">Ponta<br>Solta</h1><div class="linha"></div><h2>Café da Estação</h2><p>As peças e os sons da primeira memória jogável.</p></div>
+  </section>
+  <section class="slide pagina" id="planta" aria-labelledby="t2">
+   <header><span class="chamada">Mapa de assets</span><h2 id="t2">Onde começa a investigação?</h2></header>
+   <div class="divisao-planta">
+    <button class="planta-recorte" data-ampliar="../../../prototipos/cafe-memoria/planta-assets.svg" data-legenda="Planta completa do Café da Estação" aria-label="Ampliar a planta completa">
+      <svg viewBox="38 144 651 620" role="img" aria-label="Planta do café. Da entrada, o jogador vê a mesa do rapaz à frente e o balcão ao fundo."><image href="../../../prototipos/cafe-memoria/planta-assets.svg" width="1440" height="810"/></svg>
+    </button>
+    <div class="lista-lugares">
+     <div><b>1</b><div><h3>Entrada</h3><p>Da porta dá para ver o balcão e a mesa do rapaz.</p></div></div>
+     <div><b>2</b><div><h3>Mesa do rapaz</h3><p>O encosto, o rapaz e a faixa amarela ficam no mesmo campo de visão.</p></div></div>
+     <div><b>3</b><div><h3>Mesas laterais</h3><p>Uma cliente lê. Na outra mesa, o pedido já chegou.</p></div></div>
+     <div><b>4</b><div><h3>Balcão</h3><p>A vitrine, a máquina e as xícaras situam a cena.</p></div></div>
+    </div>
+   </div>
+  </section>
+  <section class="slide pagina papel" id="pecas" aria-labelledby="t3">
+   <header><span class="chamada">Modelos em detalhe</span><h2 id="t3">As três peças que viram pista</h2></header>
+   <div class="pecas">
+     <figure><button data-abrir-modelo="cadeira" aria-label="Explorar a cadeira em 3D"><img src="media/cadeira.png" alt="Cadeira com encosto de madeira e estrutura escura"><span>Explorar em 3D ↗</span></button><figcaption><h3>A cadeira</h3><p>O encosto é a região que você marca antes de repetir a cena.</p></figcaption></figure>
+     <figure><button data-abrir-modelo="casaco" aria-label="Explorar o casaco em 3D"><img src="media/casaco.png" alt="Casaco escuro com faixa amarela e bolso"><span>Explorar em 3D ↗</span></button><figcaption><h3>O casaco</h3><p>A faixa continua visível quando o rapaz se levanta. Para onde ela vai?</p></figcaption></figure>
+     <figure><button data-abrir-modelo="comprovante" aria-label="Explorar o comprovante em 3D"><img src="media/comprovante.png" alt="Comprovante de papel com o nome Café da Estação"><span>Explorar em 3D ↗</span></button><figcaption><h3>O comprovante</h3><p>Depois de corrigir a lembrança, você encontra o papel no bolso.</p></figcaption></figure>
+   </div>
+  </section>
+  <section class="slide pagina vitrine" id="salao" aria-labelledby="t4">
+   <header><span class="chamada">Café da Estação / Modelos 3D</span><h2 id="t4">Por dentro do café</h2></header>
+   <div class="v-layout">
+    <div class="v-frame">
+     <div class="v-stage">
+      <canvas id="v-canvas" tabindex="0" aria-label="Modelo 3D interativo. Arraste para girar e use a roda para aproximar."></canvas>
+      <img id="v-poster" src="media/mesa/livro.jpg" alt="">
+      <div id="v-modos" class="v-switch" role="group" aria-label="Visualização"><button data-modo="peca" aria-pressed="true">Peça isolada</button><button data-modo="cena" aria-pressed="false">Ver na cena</button><button data-modo="referencia" aria-pressed="false" hidden>Referência</button></div>
+      <span id="v-aviso" role="status" hidden></span>
+      <div class="v-actions"><button id="v-wide" hidden>Visão do salão</button><button id="v-play" hidden>Rever movimento</button><button id="v-menos" title="Afastar" aria-label="Afastar">−</button><button id="v-mais" title="Aproximar" aria-label="Aproximar">+</button><button id="v-reset" title="Reenquadrar" aria-label="Reenquadrar">⟲</button></div>
+     </div>
+     <div class="v-caption" aria-live="polite"><div><span class="v-place" id="v-local">Mesa da janela</span><h3 id="v-nome">Livro aberto</h3><p id="v-descricao">A leitora segura o livro aberto enquanto o rapaz se levanta.</p></div></div>
+    </div>
+    <aside class="v-library" aria-label="Catálogo de modelos">
+     <div class="v-cats" role="group" aria-label="Categorias"><button data-cat="mesa" aria-pressed="true">Mesas</button><button data-cat="pistas" aria-pressed="false">Pistas</button><button data-cat="pessoas" aria-pressed="false">Pessoas</button></div>
+     <div id="v-itens" class="v-itens" role="group" aria-label="Escolha uma peça"></div>
+    </aside>
+   </div>
+   <div class="v-foot"><span id="v-instrucao">Arraste para girar · Role para aproximar</span></div>
+  </section>
+  <section class="slide pagina som" id="sons" aria-labelledby="t5">
+   <header><span class="chamada">Mapa de sons</span><h2 id="t5">O que você ouve no café?</h2></header>
+   <div class="mapa-sons">
+    <div><h3>Sons diegéticos</h3><p>Vêm de um lugar na cena.</p>
+     <div class="amostras" id="mundo"></div>
+    </div>
+    <div><h3>Sons não diegéticos</h3><p>A interface responde às suas ações.</p>
+     <div class="amostras" id="interface"></div>
+     <aside class="voz-central" aria-label="Voz na história"><strong>Voz da Central</strong><br>Vem do equipamento de reconstrução no presente da história.</aside>
+     <div class="escuta-cena"><h3>Ouça no contexto</h3><div class="amostras" id="contexto-audio"></div></div>
+    </div>
+   </div>
+   <div class="rodape-som"><span id="audio-estado" role="status">Selecione um som para ouvir.</span><a class="atalho" href="../../../prototipos/cafe-memoria/audio/index.html" target="_blank" rel="noopener">Ouvir as amostras ↗</a></div>
+  </section>
+  <section class="slide pagina" id="roteiro-cafe" aria-labelledby="t-roteiro-cafe">
+   <header>
+    <span class="chamada">Café da Estação</span>
+    <h2 id="t-roteiro-cafe">O roteiro da investigação</h2>
+    <p class="objetivo-cafe">Descobrir se o rapaz levou o casaco quando se levantou.</p>
+   </header>
+   <ol class="etapas-cafe">
+    <li><span class="etapa-local">No salão</span><h3>Encontre a mesa</h3><p>Explore em terceira pessoa e localize a cadeira do rapaz.</p></li>
+    <li><span class="etapa-local">Na reconstrução</span><h3>Reveja a cena</h3><p>Fixe o encosto com a palma. Volte ao arrasto pela voz ou percorra o trecho com a pinça.</p></li>
+    <li><span class="etapa-local">Na reconstrução</span><h3>Teste sua hipótese</h3><p>Siga a faixa antes e depois de ele levantar. Escolha onde o casaco ficou no fragmento.</p></li>
+    <li><span class="etapa-local">De volta ao salão</span><h3>Examine o bolso</h3><p>Com o casaco recuperado no encosto, abra o bolso e encontre o comprovante.</p></li>
+   </ol>
+   <p class="desfecho-cafe">Ao pegar o comprovante, você lembra que saiu do café vestindo aquela jaqueta.</p>
+  </section>
+  <section class="slide pagina papel" id="investigacao" aria-labelledby="t6">
+   <header><span class="chamada">Primeira memória jogável</span><h2 id="t6">Exploração e gestos no café</h2></header>
+   <div class="investigar">
+    <figure class="cena" data-cafe-demo>
+     <img alt="">
+     <figcaption>
+      <button type="button" data-cafe-clip="media/cafe-exploracao-david.gif" data-alt="Jogador em terceira pessoa anda pelo café e se aproxima da mesa do rapaz." aria-pressed="true">Exploração em terceira pessoa</button>
+      <button type="button" data-cafe-clip="media/cafe-janela-animada.gif" data-alt="Janela de comparação mostra o casaco no encosto enquanto o rapaz se levanta." aria-pressed="false">Comparação do fragmento</button>
+     </figcaption>
+    </figure>
+    <ol>
+     <li><h3>Encontre a mesa</h3><p>Ande pelo salão e procure onde o rapaz estava sentado.</p></li>
+     <li><h3>Marque o encosto</h3><p>A palma fixa uma janela que mostra o fragmento preservado.</p></li>
+     <li><h3>Percorra a lembrança</h3><p>Uma pinça move o tempo. Duas pinças aproximam o detalhe.</p></li>
+    </ol>
+   </div>
+  </section>
+  <section class="slide pagina" id="comando" aria-labelledby="t7">
+   <header><span class="chamada">Investigação do casaco</span><h2 id="t7">Voltar ao arrasto da cadeira</h2></header>
+   <div class="investigar">
+    <figure class="cena" data-cafe-demo>
+     <img alt="">
+     <figcaption>
+      <button type="button" data-cafe-clip="media/cafe-arrasto-comando.gif" data-alt="A Central executa o pedido para voltar ao arrasto. O relógio recua e o trecho recomeça." aria-pressed="true">Rever o comando</button>
+      <button type="button" data-cafe-clip="media/cafe-comprovante-jogavel.png" data-alt="O jogador abre o bolso do casaco e recupera o comprovante do Café da Estação." aria-pressed="false">Ver o comprovante</button>
+     </figcaption>
+    </figure>
+    <ol>
+     <li><h3>Peça pra voltar</h3><p>“Volta até o barulho da cadeira.” A Central rebobina a cena e repete o trecho.</p></li>
+     <li><h3>Compare a faixa</h3><p>Na montagem ela vai com o rapaz. No fragmento, fica no encosto.</p></li>
+     <li><h3>Abra o bolso</h3><p>Corrija a posição do casaco e volte ao salão pra pegar o comprovante.</p></li>
+    </ol>
+   </div>
+  </section>
+  <section class="slide pagina fechamento" id="proximo" aria-labelledby="t8">
+   <div class="imagem-final"><img src="../../../titulo/arte/hospital.png" alt="Quarto do hospital na abertura do jogo"></div>
+   <div class="texto-final"><span class="chamada">Próximo teste</span><h2 id="t8">A pista se sustenta sozinha?</h2><p>Quero ver se quem joga pela primeira vez ouve a cadeira, encontra a faixa e consegue explicar por que o casaco ficou ali.</p><p class="fim">A história segue com uma pergunta. De quem era o casaco que você vestiu ao sair?</p><a class="atalho" href="../../../prototipos/abertura-memoria/index.html" target="_blank" rel="noopener">Jogar desde o hospital ↗</a></div>
+  </section>
+ </article>
+</main>
+<nav aria-label="Controles da apresentação"><span class="marca">Ponta Solta</span><span id="contador" aria-live="polite"></span><div><button id="voltar" title="Slide anterior (←)" aria-label="Slide anterior">←</button><button id="avancar" title="Próximo slide (→)" aria-label="Próximo slide">→</button><button id="notas" title="Roteiro (N)" aria-expanded="false">Roteiro</button><button id="tela" title="Alternar tela cheia (F)">Tela cheia</button></div></nav>
+<dialog id="detalhe"><button class="fechar" aria-label="Fechar imagem">×</button><img alt=""><p></p></dialog>
+<aside id="roteiro" hidden><button class="fechar" aria-label="Fechar roteiro">×</button><span class="chamada" id="tempo"></span><p id="fala"></p></aside>
+</body></html>

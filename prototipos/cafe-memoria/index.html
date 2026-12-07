@@ -17,7 +17,7 @@
   <div id="chairCue" hidden aria-hidden="true"><i></i><span>Encosto</span></div>
   <header class="hud">
     <div class="chapter"><a href="../../index.html" title="Menu principal" aria-label="Menu principal"><img src="../../titulo/arte/icone.png" alt=""></a><div><small id="mode">Exploração 3D</small><h1>Café da Estação</h1></div></div>
-    <div class="objective"><small>Objetivo</small><span id="objective">Descubra o que chamou sua atenção no café.</span></div>
+    <div class="objective"><small>Objetivo</small><span id="objective">Descubra o que chamou sua atenção no café.</span><a class="vr-link" href="vr.html">Explorar em VR ↗</a></div>
   </header>
   <div id="sources" class="sources" hidden><small>Origem da montagem</small><p id="sourceText"></p><button id="closeSources" aria-label="Fechar origem">×</button></div>
   <div class="central-caption" id="caption">
@@ -28,7 +28,10 @@
     <small>Testar hipótese</small><strong>Onde ficou o casaco?</strong>
     <div><button id="worn">Com o rapaz</button><button id="chair">Na cadeira</button></div>
   </div>
-  <div id="outcome" class="outcome" hidden><small>Lembrança recuperada</small><h2>O casaco era seu?</h2><p id="note"></p><a href="../../index.html">Voltar ao menu ↗</a></div>
+  <div id="outcome" class="outcome" hidden>
+    <canvas id="receipt-print" role="img" aria-label="Comprovante do Café da Estação, retirado do bolso"></canvas>
+    <div><small>Lembrança recuperada</small><h2>O casaco era seu?</h2><p id="note"></p><a href="../../index.html">Voltar ao menu ↗</a></div>
+  </div>
   </div>
   <aside id="workstation" aria-label="Sua câmera e comandos da Central" hidden>
     <div class="rail-title"><small>CENTRAL DE MEMÓRIA</small><h2>Sua câmera</h2></div>
@@ -60,6 +63,7 @@
     <div class="explore-tools">
       <div class="move-pad" aria-label="Caminhar"><button data-key="w" aria-label="Andar para frente">↑</button><button data-key="s" aria-label="Andar para trás">↓</button></div>
       <span id="hints">WASD ou setas para andar · arraste para olhar</span>
+      <button id="recordExplore" hidden>Gravar exploração</button>
       <button class="major" id="open">Abrir reconstrução <b>↗</b></button><button class="major" id="pocket" hidden>Examinar o bolso <b>↗</b></button>
     </div>
     <section id="investigate" aria-label="Ferramentas de reconstrução" hidden>
@@ -82,5 +86,9 @@
   </div>
   <div class="record-status" id="recordStatus" hidden><span id="recordMessage" role="status"></span><button id="finishGif" hidden>Salvar GIF</button></div>
 </main>
+<script defer src="./personagens/protagonista.js"></script>
+<script defer src="./personagens/leitora.js"></script>
+<script defer src="./personagens/cliente.js"></script>
+<script defer src="./personagens/barista.js"></script>
 <script type="module" src="./main.js"></script>
 </body></html>

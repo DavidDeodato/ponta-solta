@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mapa sonoro do café · Ponta Solta</title>
+  <link rel="stylesheet" href="escuta.css">
+  <script defer src="escuta.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top"><span>PONTA SOLTA</span><a href="../index.html">Voltar ao café ↗</a></header>
+    <h1>Mapa sonoro do café</h1>
+    <p class="intro">O arrasto da cadeira marca o instante em que o rapaz começa a levantar. O jogador volta até esse som para conferir o casaco.</p>
+    <section class="sessao" aria-label="Reprodução de áudio">
+      <div class="mix">
+        <div class="cover" aria-hidden="true"></div>
+        <div><p class="rotulo">MIX DE REFERÊNCIA · ESTÉREO · 9 S</p><h2>Ouça a cena</h2><p>Mesas e balcão ao fundo. A cadeira raspa em <strong>1,20 s</strong>.</p></div>
+        <button type="button" data-src="revisao-salao/cafe-completo.wav" data-nome="Mix do café" aria-label="Ouvir mix do café">▶ Ouvir mix</button>
+      </div>
+      <div class="player"><span id="agora" aria-live="polite">Mix do café</span><audio id="player" controls preload="metadata" src="revisao-salao/cafe-completo.wav" aria-label="Reprodutor do mapa sonoro"></audio></div>
+    </section>
+    <div class="grupos">
+      <section aria-labelledby="ambiente">
+        <p class="rotulo">DIEGÉTICOS</p><h2 id="ambiente">Dentro do salão</h2><p class="resumo">A posição das fontes acompanha o espaço do café.</p>
+        <button class="faixa" type="button" data-src="revisao-salao/mesas-do-centro.wav"><span>Conversas nas mesas<small>Lanchonete do centro de São Paulo. É o salão que você ouve na mixagem.</small></span></button>
+        <button class="faixa" type="button" data-src="revisao-salao/padaria-paulista.wav"><span>Salão mais cheio<small>Variação de ambiente gravada na padaria Bella Paulista.</small></span></button>
+        <button class="faixa" type="button" data-id="rua"><span>Rua pela vidraça<small>Trânsito abafado do lado de fora.</small></span></button>
+        <button class="faixa" type="button" data-id="maquina"><span>Máquina de espresso<small>Bomba e vapor no balcão.</small></span></button>
+        <button class="faixa" type="button" data-id="louca"><span>Louça<small>A xícara toca o pires no balcão.</small></span></button>
+      </section>
+      <section aria-labelledby="pista">
+        <p class="rotulo">DIEGÉTICOS</p><h2 id="pista">A pista e o bolso</h2><p class="resumo">São ações que você escuta dentro da lembrança.</p>
+        <button class="faixa destaque" type="button" data-id="arrasto"><span>Arrasto da cadeira<small>O rapaz começa a levantar, em 1,20 s.</small></span></button>
+        <button class="faixa" type="button" data-id="passos"><span>Passos do rapaz<small>Duas pisadas de tênis na cerâmica quando ele se afasta da mesa.</small></span></button>
+        <button class="faixa" type="button" data-id="tecido"><span>Bolso do casaco<small>O tecido roça ao ser examinado.</small></span></button>
+        <button class="faixa" type="button" data-id="papel"><span>Comprovante<small>O papel se desdobra fora do bolso.</small></span></button>
+      </section>
+      <section class="interface" aria-labelledby="sinais">
+        <p class="rotulo">NÃO DIEGÉTICOS</p><h2 id="sinais">Sinais de interface</h2><p class="resumo">Ficam no centro da escuta enquanto você vira a cabeça.</p>
+        <button class="faixa" type="button" data-id="janela"><span>Janela fixada<small>A área marcada ficou presa à cena.</small></span></button>
+        <button class="faixa" type="button" data-id="retorno"><span>Voltar na memória<small>O trecho selecionado vai recomeçar.</small></span></button>
+        <button class="faixa" type="button" data-id="correcao"><span>Correção aceita<small>O bolso está liberado para inspeção.</small></span></button>
+      </section>
+    </div>
+    <button class="faixa" type="button" data-src="../../abertura-memoria/audio/recado.mp3"><span>Recado para a irmã<small>No hospital, o jogador reouve a mensagem que enviou depois de sair do café. Ela dá início à investigação.</small></span></button>
+    <footer><strong>Voz da Central</strong><span>Quando a voz está ativa, o jogador ouve a resposta pelo equipamento de reconstrução. A resposta também aparece em texto.</span></footer>
+    <p class="resumo">Gravações do salão por <a href="https://freesound.org/people/missionariojose/sounds/268635/">missionariojose</a> e <a href="https://freesound.org/people/felix.blume/sounds/422097/">Félix Blume</a>. Passos de tênis em piso de cerâmica por <a href="https://freesound.org/people/sturmankin/sounds/272157/">sturmankin</a>. As três gravações estão sob <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</p>
+  </main>
+</body>
+</html>

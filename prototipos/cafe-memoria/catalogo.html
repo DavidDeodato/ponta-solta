@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ponta Solta · Assets do Café da Estação</title>
+  <link rel="icon" href="../../titulo/arte/icone.png">
+  <link rel="stylesheet" href="catalogo.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="marca">PONTA SOLTA</p>
+      <h1>Café da Estação</h1>
+    </div>
+    <div class="atalhos">
+      <button id="planta" aria-expanded="false">Ver planta</button>
+      <a href="index.html">Abrir o café ↗</a>
+    </div>
+  </header>
+  <main>
+    <nav aria-label="Modelos do café">
+      <h2>Assets</h2>
+      <div id="modelos"></div>
+    </nav>
+    <section class="palco" aria-label="Visualização 3D">
+      <canvas id="modelo" aria-label="Modelo em três dimensões"></canvas>
+      <div id="mapa" hidden><img src="planta-assets.svg" alt="Planta do salão com as mesas, o balcão, a cadeira da pista e a entrada"></div>
+      <div class="acoes">
+        <p id="controle">Arraste para girar · Scroll para aproximar</p>
+        <button id="rever" hidden>Reproduzir movimento</button>
+      </div>
+    </section>
+    <aside aria-live="polite">
+      <p id="local"></p>
+      <h2 id="nome">Carregando…</h2>
+      <p id="funcao"></p>
+    </aside>
+  </main>
+  <script defer src="./personagens/protagonista.js"></script>
+<script defer src="./personagens/leitora.js"></script>
+<script defer src="./personagens/cliente.js"></script>
+<script defer src="./personagens/barista.js"></script>
+<script type="module" src="./catalogo.js"></script>
+</body>
+</html>

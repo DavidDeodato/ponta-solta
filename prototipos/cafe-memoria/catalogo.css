@@ -1,0 +1,26 @@
+:root{color-scheme:dark;--fundo:#1b1426;--painel:#251b32;--creme:#ffe8ba;--lilas:#d4bdf7;--coral:#ff876e}
+*{box-sizing:border-box}
+body{margin:0;color:var(--creme);background:var(--fundo);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;padding:1.15rem clamp(1rem,4vw,3.8rem);border-bottom:1px solid #634e76}
+.marca,#local{color:var(--coral);font:700 .75rem/1.4 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;margin:0}
+h1{font-size:clamp(1.55rem,4vw,3.15rem);line-height:1.05;letter-spacing:-.045em;margin:.25rem 0 0}
+h2{margin:.3rem 0 .8rem;line-height:1.12}
+main{display:grid;grid-template-columns:minmax(13rem,18rem) minmax(0,1fr);grid-template-areas:"nav palco" "nav detalhe";min-height:calc(100svh - 105px)}
+nav{grid-area:nav;background:var(--painel);padding:1.2rem;min-width:0}
+.palco{grid-area:palco;position:relative;height:clamp(320px,62vh,760px);background:#382c48;min-width:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#mapa{position:absolute;inset:0;background:#21192b;padding:.75rem}
+#mapa img{width:100%;height:100%;object-fit:contain}
+.acoes{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:.5rem;inset:auto 1rem .8rem}
+.acoes p{margin:0;padding:.4rem .65rem;background:#21192bea;color:var(--lilas);font-size:.8rem;border-radius:.24rem}
+aside{grid-area:detalhe;padding:1rem 1.35rem;background:#2c2038}
+aside p:last-child{margin-bottom:0}
+#modelos{display:grid;gap:.35rem}
+button,.atalhos a{color:var(--creme);background:#362743;border:1px solid #655276;border-radius:.35rem;padding:.55rem .75rem;cursor:pointer;font:inherit;text-decoration:none}
+#modelos button{text-align:left}
+button:hover,.atalhos a:hover{border-color:var(--lilas)}
+button[aria-pressed=true]{background:var(--creme);border-color:var(--creme);color:#241a2b}
+.atalhos{display:flex;gap:.45rem;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:700px){header{align-items:flex-start;flex-wrap:wrap}main{grid-template-columns:1fr;grid-template-areas:"nav" "palco" "detalhe"}nav{padding:.7rem}nav h2{display:none}#modelos{display:flex;flex-wrap:wrap}.palco{height:49svh}}

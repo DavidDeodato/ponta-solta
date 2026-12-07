@@ -1,0 +1,35 @@
+:root{color-scheme:dark;--bg:#1a1423;--panel:#2d2237;--cream:#fff0cf;--pale:#d8c7d6;--line:#524358;--yellow:#ffce77;--violet:#c7adff;--accent:#ff805f;font-family:Bahnschrift,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--cream);background:var(--bg)}
+main{max-width:1200px;margin:auto;padding:25px clamp(18px,4vw,56px) 32px}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:13px}
+.top span,h1,h2{font-family:Impact,"Arial Narrow",sans-serif;letter-spacing:.015em;font-weight:400}
+.top span{color:var(--yellow);font-size:22px;transform:skew(-4deg)}
+a{color:var(--pale);font-size:14px;text-decoration-thickness:1px;text-underline-offset:.28em}
+h1{margin:23px 0 5px;text-transform:uppercase;font-size:clamp(37px,5.7vw,68px);line-height:.97;color:var(--cream)}
+h2{font-size:clamp(24px,2.5vw,35px);line-height:1.05;margin:4px 0}
+p{margin:0}
+.intro{font-size:clamp(15px,1.4vw,19px);max-width:760px;line-height:1.4;color:var(--pale);margin:11px 0 20px}
+.sessao{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--yellow)}
+.mix{display:grid;grid-template-columns:minmax(100px,22%) 1fr auto;align-items:center;gap:20px;padding-right:20px}
+.cover{align-self:stretch;min-height:116px;background:linear-gradient(90deg,transparent 75%,var(--panel)),url('../../../documentacao/sprint-03/apresentacao/media/menu-jogo.png') center 57%/cover}
+.rotulo{color:var(--yellow);font:700 10px/1.4 Consolas,monospace;letter-spacing:.13em}
+.mix h2{font-size:32px}.mix p:last-child{color:var(--pale);line-height:1.4;font-size:15px}.mix strong{color:var(--yellow)}
+button{cursor:pointer;color:inherit;font:inherit}
+.mix button{background:var(--yellow);color:var(--bg);padding:12px 18px;border:0;font-weight:bold;border-radius:3px}
+.player{display:flex;align-items:center;gap:18px;padding:8px 18px;background:#211a28;border-top:1px solid var(--line)}
+#agora{min-width:155px;font:600 12px/1.2 Consolas,monospace;overflow-wrap:anywhere}
+audio{height:33px;width:100%}
+.grupos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px;margin-top:24px}
+.grupos>section{border-top:3px solid var(--yellow);padding-top:10px}
+.grupos>section:nth-child(2){border-color:var(--accent)}.grupos>section:nth-child(2) .rotulo{color:var(--accent)}
+.grupos>section:nth-child(3){border-color:var(--violet)}.interface .rotulo{color:var(--violet)}
+.resumo{color:var(--pale);font-size:14px;line-height:1.35;min-height:40px;margin:7px 0}
+.faixa{display:flex;align-items:center;gap:11px;text-align:left;border:0;border-top:1px solid var(--line);padding:11px 7px 11px 4px;width:100%;background:transparent;min-height:56px}
+.faixa::before{content:'▶';font-size:11px;border:1px solid #73627a;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;flex:none;color:var(--pale)}
+.faixa span{font-weight:650;font-size:16px}.faixa small{display:block;color:var(--pale);font-weight:400;font-size:13px;line-height:1.3;margin-top:3px}
+.faixa.destaque span{color:var(--yellow)}.faixa:hover,.faixa[aria-pressed=true]{background:#372b40}
+button:focus-visible,a:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+footer{display:flex;gap:18px;margin-top:20px;border-top:1px solid var(--line);padding-top:14px;color:var(--pale);font-size:14px;line-height:1.4}footer strong{white-space:nowrap;color:var(--violet)}
+@media(max-width:780px){.grupos{gap:13px}.mix{gap:12px}.mix .cover{min-height:125px}.grupos h2{font-size:25px}.resumo{min-height:57px}}
+@media(max-width:620px){main{padding:16px}.mix{grid-template-columns:1fr auto;padding:15px}.cover{display:none}.player{align-items:flex-start;flex-direction:column;gap:7px}.grupos{grid-template-columns:1fr}.resumo{min-height:0}.grupos section{padding-top:12px}.faixa{min-height:52px}footer{display:block}footer strong{display:block;margin-bottom:5px}}

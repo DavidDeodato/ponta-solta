@@ -120,3 +120,24 @@ body[data-mode=reconstruir] .choice{top:93px;right:23px}
   #workstation button{padding:6px;font-size:11px}.operation strong,.voice-section p,.command-log p{font-size:13px}
   body[data-mode=reconstruir] .bottom{position:relative;inset:auto;order:3;height:auto;padding:8px 12px}
 }
+.vr-link { display: block; width: fit-content; margin-top: .35rem; color: var(--cream, #ffe3aa); font-size: .75rem; pointer-events: auto; }
+body[data-mode="reconstruir"] .vr-link { display: none; }
+
+.outcome {
+  display: grid;
+  grid-template-columns: minmax(68px, 110px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 28px);
+  width: min(530px, 94vw);
+}
+#receipt-print {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(-6deg);
+  box-shadow: 4px 6px 0 #15101b;
+}
+@media (max-width: 480px) {
+  .outcome { grid-template-columns: 68px minmax(0, 1fr); padding: 15px; }
+  .outcome h2 { font-size: 24px; }
+}

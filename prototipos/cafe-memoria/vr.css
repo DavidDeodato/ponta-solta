@@ -1,0 +1,20 @@
+:root {
+  color-scheme: dark;
+  color: #ffe9bc;
+  background: #20182b;
+  font-family: "Instrument Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+header { position: fixed; inset: 0 0 auto; padding: 1.25rem 1.6rem 2.4rem; background: linear-gradient(#1e162af5, transparent); pointer-events: none; }
+.brand { margin: 0 0 .3rem; font: 700 .78rem ui-monospace, monospace; letter-spacing: .14em; color: #d9b7ff; }
+h1 { font-size: clamp(1.7rem, 4vw, 3.15rem); margin: 0; line-height: 1; letter-spacing: -.05em; }
+.help { margin: .65rem 0; }
+#status { font-size: .8rem; margin: .55rem 0 0; }
+button { pointer-events: auto; border: 1px solid #817093; border-radius: .25rem; padding: .65rem .9rem; color: inherit; background: #261d35; font: inherit; cursor: pointer; }
+.primary { background: #ff816d; color: #241728; border-color: transparent; font-weight: 750; }
+button:disabled { opacity: .55; cursor: default; }
+button[aria-pressed="true"] { border-color: #ffe9bc; background: #563d6b; }
+nav { position: fixed; bottom: 0; inset-inline: 0; display: flex; flex-wrap: wrap; gap: .45rem; padding: 1.4rem; background: linear-gradient(transparent,#1e162af5); }
+@media (max-width: 600px) { header, nav { padding-inline: .75rem; } .help { font-size: .85rem; } }

@@ -1,9 +1,9 @@
 (() => {
   "use strict";
   const scenes = [
-    { start: 0, end: 6.5, place: "Hospital", speaker: "Você", line: "Acordei no hospital. A última coisa que lembro é do café da manhã." },
+    { start: 0, end: 6.5, place: "Hospital", speaker: "Você", line: "Acordei no hospital sem lembrar daquele dia. Minha irmã guardou o último áudio que mandei." },
     { start: 6.5, end: 13.5, place: "Mensagem de voz", speaker: "Seu último áudio", line: "“Mano, acho que o cara do café veio atrás de mim. Depois eu te ligo.”" },
-    { start: 13.5, end: 20, place: "O café", speaker: "Central", line: "Eu consegui reconstruir o café. Quer voltar até lá?" }
+    { start: 13.5, end: 20, place: "O café", speaker: "Central", line: "Consegui reconstruir o salão. A mesa onde o rapaz estava é um bom lugar pra começar." }
   ];
   const duration = scenes[scenes.length - 1].end;
   const voiceStart = 7;
@@ -13,6 +13,9 @@
   const playPause = document.getElementById("playpause");
   const ending = document.querySelector(".ending");
   const enter = document.getElementById("enter");
+  const listen = document.getElementById("listen");
+  const replay = document.getElementById("replay");
+  const reviewCaption = document.getElementById("review-caption");
   const clock = document.getElementById("time");
   const sound = document.getElementById("sound");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -41,6 +44,7 @@
   });
 
   function syncVoice() {
+    if (elapsed >= duration) return;
     const timeInAudio = elapsed - voiceStart;
     const inClip = timeInAudio >= 0 && timeInAudio < (voice.duration || 4.88);
     if (!playing || !soundOn || !inClip) {
@@ -70,6 +74,7 @@
       document.getElementById("place").textContent = scene.place;
       document.getElementById("speaker").textContent = scene.speaker;
       document.getElementById("line").textContent = scene.line;
+      listen.hidden = current !== 0;
     }
     const offset = (elapsed - scene.start) / (scene.end - scene.start);
     const scale = 1.025 + offset * 0.052;
@@ -80,6 +85,12 @@
       button.style.setProperty("--played", Math.min(1, Math.max(0, progress)));
     });
     player.dataset.state = ended ? "ended" : playing ? "playing" : started ? "paused" : "ready";
+    if (ended && ending.hidden) {
+      voice.pause();
+      voice.currentTime = 0;
+      reviewCaption.hidden = true;
+      replay.textContent = "▶ Reouvir meu recado";
+    }
     ending.hidden = !ended;
     playPause.textContent = playing ? "Pausar" : "Continuar";
     clock.textContent = "00:" + String(Math.floor(elapsed)).padStart(2, "0") + " / 00:20";
@@ -121,17 +132,44 @@
     soundOn = soundBlocked ? true : !soundOn;
     soundBlocked = false;
     voice.muted = !soundOn;
+    if (!soundOn && !ending.hidden) voice.pause();
     sound.textContent = soundOn ? "Som ligado" : "Som desligado";
     sound.setAttribute("aria-pressed", String(soundOn));
     syncVoice();
   }
 
   document.getElementById("start").addEventListener("click", play);
+  listen.addEventListener("click", () => {
+    if (!soundOn || soundBlocked) toggleSound();
+    elapsed = voiceStart;
+    play();
+  });
+  replay.addEventListener("click", () => {
+    if (!voice.paused) {
+      voice.pause();
+      return;
+    }
+    if (!soundOn || soundBlocked) toggleSound();
+    if (voice.ended) voice.currentTime = 0;
+    reviewCaption.textContent = scenes[1].line;
+    reviewCaption.hidden = false;
+    voice.play().catch(() => { replay.textContent = "Tentar ouvir de novo"; });
+  });
+  voice.addEventListener("play", () => { if (!ending.hidden) replay.textContent = "Ⅱ Pausar recado"; });
+  voice.addEventListener("pause", () => {
+    if (!ending.hidden) replay.textContent = voice.ended ? "▶ Reouvir meu recado" : "▶ Continuar recado";
+  });
+  voice.addEventListener("ended", () => { if (!ending.hidden) replay.textContent = "▶ Reouvir meu recado"; });
   playPause.addEventListener("click", () => playing ? pause() : play());
   document.getElementById("next").addEventListener("click", () => jump(sceneIndex + 1));
   document.getElementById("rewind").addEventListener("click", () => jump(0));
   sound.addEventListener("click", toggleSound);
-  document.addEventListener("visibilitychange", () => { if (document.hidden && playing) pause(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (playing) pause();
+      else voice.pause();
+    }
+  });
   document.addEventListener("keydown", event => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
     if (event.code === "Space" && !event.target.closest("a,button")) {

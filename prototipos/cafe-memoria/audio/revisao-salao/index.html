@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>O som do salão · Ponta Solta</title>
+<style>
+:root{color-scheme:dark;--fundo:#1c1623;--claro:#fff0cb;--letra:#d9cbd8;--linha:#514055;--amarelo:#ffce7b;font-family:Bahnschrift,Arial,sans-serif}*{box-sizing:border-box}body{background:var(--fundo);color:var(--claro);margin:0}main{max-width:960px;margin:auto;padding:clamp(20px,4vw,46px)}header{border-bottom:1px solid var(--linha);color:var(--amarelo);font:italic 22px Impact,sans-serif;padding-bottom:12px}h1,h2{font-family:Impact,"Arial Narrow",sans-serif;font-weight:400}h1{font-size:clamp(38px,6vw,62px);text-transform:uppercase;margin:20px 0 5px}h2{font-size:27px;margin:7px 0}p{color:var(--letra);line-height:1.45;margin:0 0 12px}.pares{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:19px 0}.grupo{padding:15px;background:#2e2336;border-top:3px solid var(--amarelo)}.grupo:nth-child(2){border-color:#cbb0ff}label{display:block;font-size:14px;font-weight:650;margin:13px 0 5px}audio{width:100%;height:37px}.antigo{border-top:1px solid var(--linha);padding-top:10px}.antigo audio{max-width:430px}a{color:var(--amarelo)}footer{margin-top:20px;font-size:13px;color:var(--letra)}small{font:650 11px/1.4 Consolas,monospace;letter-spacing:.08em;color:var(--amarelo)}@media(max-width:600px){.pares{grid-template-columns:1fr;gap:12px}}
+</style></head><body><main><header>PONTA SOLTA</header>
+<h1>O som do salão</h1><p><a href="../index.html">Ouvir os sons do café ↗</a></p><p>Escute as duas gravações no mesmo volume. No teste com a cadeira, o arrasto começa em <strong>1,20 s</strong>.</p>
+<div class="pares">
+<section class="grupo"><small>OPÇÃO A · SÃO PAULO</small><h2>Mesas do centro</h2><p>Gravação de uma lanchonete de esquina no centro da cidade.</p>
+<label for="a">Só o salão · loop de 18 s</label><audio id="a" controls loop preload="metadata" src="mesas-do-centro.wav"></audio>
+<label for="a2">Com o arrasto · 7,5 s</label><audio id="a2" controls preload="metadata" src="mesas-do-centro-com-cadeira.wav"></audio>
+<p><a href="https://freesound.org/people/missionariojose/sounds/268635/">Gravação de missionariojose</a></p></section>
+<section class="grupo"><small>OPÇÃO B · SÃO PAULO</small><h2>Padaria Bella Paulista</h2><p>Conversa de várias mesas numa padaria movimentada perto da meia-noite.</p>
+<label for="b">Só o salão · loop de 18 s</label><audio id="b" controls loop preload="metadata" src="padaria-paulista.wav"></audio>
+<label for="b2">Com o arrasto · 7,5 s</label><audio id="b2" controls preload="metadata" src="padaria-paulista-com-cadeira.wav"></audio>
+<p><a href="https://freesound.org/people/felix.blume/sounds/422097/">Gravação de Félix Blume</a></p></section></div>
+<section class="antigo"><h2>Versão atual do jogo</h2><audio controls preload="metadata" aria-label="Som anterior do salão" src="../clipes/salao.wav"></audio></section>
+<footer>As duas gravações de campo foram publicadas sob <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. Cada recorte recebeu uma emenda de 1,2 s e filtragem leve. Os dois testes usam a mesma cadeira e o mesmo ganho para o ambiente.</footer></main>
+<script>const players=[...document.querySelectorAll('audio')];for(const current of players)current.addEventListener('play',()=>{for(const other of players)if(other!==current)other.pause()});</script>
+</body></html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ponta Solta · Café em VR</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vr.css">
+</head>
+<body>
+  <canvas id="cafe" aria-label="Salão 3D do Café da Estação"></canvas>
+  <header>
+    <p class="brand">PONTA SOLTA</p>
+    <h1>Café da Estação</h1>
+    <p class="help">No Quest, aponte para um círculo no chão e aperte o gatilho.</p>
+    <button id="enter" class="primary" disabled>Entrar em VR ↗</button>
+    <p id="status" role="status">Carregando o salão…</p>
+  </header>
+  <nav aria-label="Pontos de exploração">
+    <button data-spot="0" aria-pressed="true">Entrada</button>
+    <button data-spot="1" aria-pressed="false">Mesas</button>
+    <button data-spot="2" aria-pressed="false">Cadeira</button>
+    <button id="replay">Rever o rapaz</button>
+  </nav>
+  <script defer src="./personagens/protagonista.js"></script>
+<script defer src="./personagens/leitora.js"></script>
+<script defer src="./personagens/cliente.js"></script>
+<script defer src="./personagens/barista.js"></script>
+<script type="module" src="vr.js"></script>
+</body>
+</html>

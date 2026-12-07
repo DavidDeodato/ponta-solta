@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" role="img" aria-labelledby="titulo descricao">
+  <title id="titulo">Café da Estação — planta de assets</title>
+  <desc id="descricao">Vista de cima do cenário de 12,2 por 11,3 metros. A entrada leva à mesa do rapaz e ao encosto onde fica o casaco. As mesas laterais e o balcão ficam fora da área da pista.</desc>
+  <defs>
+    <pattern id="piso" width="64" height="64" patternUnits="userSpaceOnUse" x="74" y="158">
+      <path d="M0 0h32v32H0zm32 32h32v32H32z" fill="#7659be" opacity=".12"/>
+      <path d="m16 4 12 12-12 12L4 16zm32 32 12 12-12 12-12-12z" fill="#d9b7ff" opacity=".07"/>
+    </pattern>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0l10 5-10 5z" fill="#c3a7f3"/>
+    </marker>
+    <g id="mesa">
+      <circle r="30.5" fill="#754f78" stroke="#b98ac2" stroke-width="2"/>
+      <circle r="26" fill="none" stroke="#bd8baf" stroke-opacity=".38"/>
+      <circle cx="-7" cy="4" r="5.5" fill="#f2ddbd"/>
+      <path d="M-2 2q5 0 3 4l-3 1" fill="none" stroke="#f2ddbd" stroke-width="2"/>
+      <path d="m4-8 11-3 3 10-11 3z" fill="#e5b7a3"/>
+    </g>
+    <g id="assento">
+      <rect x="-14" y="-12" width="28" height="24" rx="4" fill="#5c3b66" stroke="#a477a4" stroke-width="1.5"/>
+      <path d="M-15 8h30" stroke="#b3829a" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="cliente">
+      <path d="M-9 4q9 9 18 0" stroke="#e59a91" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cy="-3" r="5" fill="#e8c79f"/>
+    </g>
+    <style>
+      text { font-family: "Barlow", "Segoe UI", sans-serif; }
+      .heading { fill: #ffe9bc; font-size: 52px; font-weight: 800; letter-spacing: -1.8px; }
+      .kicker { fill: #c9adee; font: 700 15px "IBM Plex Mono", Consolas, monospace; letter-spacing: 3px; }
+      .tag { fill: #ebd8f6; font-size: 16px; font-weight: 650; }
+      .measure { fill: #ba9ed4; font: 650 15px "IBM Plex Mono", Consolas, monospace; }
+      .index { fill: #2b1b36; font-size: 17px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+      .title { fill: #ffe9bc; font-size: 27px; font-weight: 750; }
+      .body { fill: #d7c3e2; font-size: 19px; }
+      .foot { fill: #b9a3ce; font-size: 15px; }
+    </style>
+  </defs>
+
+  <rect width="1440" height="810" fill="#21182d"/>
+  <path d="M0 0h1440v7H0z" fill="#ff806f"/>
+  <text x="74" y="55" class="kicker">PONTA SOLTA / MAPA DE ASSETS</text>
+  <text x="74" y="115" class="heading">Café da Estação</text>
+
+  <g aria-label="Planta do salão">
+    <rect x="74" y="158" width="610" height="565" rx="5" fill="#30223c"/>
+    <rect x="74" y="158" width="610" height="565" fill="url(#piso)" stroke="#a88cba" stroke-width="2"/>
+    <path d="M84 164h290" stroke="#d8b8fa" stroke-width="10" stroke-linecap="round"/>
+    <path d="M100 164h258" stroke="#453352" stroke-width="1.5" stroke-dasharray="18 5"/>
+    <rect x="107" y="177" width="224" height="28" rx="6" fill="#754e6d" stroke="#b385a5" stroke-width="1.5"/>
+    <text x="92" y="229" class="tag">Janela e banco</text>
+
+    <g aria-label="Balcão, vitrine e máquina">
+      <rect x="383" y="193" width="230" height="59" rx="5" fill="#7659be" stroke="#ceb2f4" stroke-width="2"/>
+      <rect x="386" y="201" width="80" height="39" rx="3" fill="#bc9ee6" opacity=".75"/>
+      <path d="M398 212h55m-55 16h55" stroke="#f9ddb5" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 5"/>
+      <rect x="490" y="202" width="47" height="32" rx="5" fill="#f18277"/>
+      <path d="M503 232v6m18-6v6" stroke="#482c49" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="561" cy="220" r="9" fill="#4b335b"/>
+      <text x="493" y="280" class="tag">Balcão</text>
+      <circle cx="614" cy="247" r="15" fill="#c7a9f4"/>
+      <text x="614" y="247" class="index">4</text>
+    </g>
+    <g aria-label="Mesas laterais">
+      <use href="#mesa" x="205" y="263"/>
+      <use href="#assento" transform="translate(204 303)"/>
+      <use href="#cliente" x="204" y="303"/>
+      <use href="#mesa" x="298" y="257"/>
+      <use href="#assento" transform="translate(298 302)"/>
+      <use href="#mesa" x="201" y="415"/>
+      <use href="#assento" transform="translate(165 420) rotate(90)"/>
+      <use href="#assento" transform="translate(206 458)"/>
+      <use href="#mesa" x="574" y="359"/>
+      <use href="#assento" transform="translate(546 398) rotate(-23)"/>
+      <use href="#cliente" transform="translate(546 398) rotate(23)"/>
+      <use href="#assento" transform="translate(606 371) rotate(-90)"/>
+      <text x="493" y="418" class="tag">Mesas laterais</text>
+      <circle cx="234" cy="300" r="15" fill="#c7a9f4"/>
+      <text x="234" y="300" class="index">3</text>
+      <circle cx="605" cy="397" r="15" fill="#c7a9f4"/>
+      <text x="605" y="397" class="index">3</text>
+    </g>
+
+    <g aria-label="Mesa do rapaz e encosto">
+      <rect x="337" y="276" width="94" height="130" rx="20" fill="#ff806f" fill-opacity=".11" stroke="#ff806f" stroke-opacity=".65" stroke-width="1.5"/>
+      <use href="#mesa" x="383" y="310"/>
+      <use href="#assento" transform="translate(379 360)"/>
+      <path d="M368 375l3-6h17l3 6-1 6h-21z" fill="#21182d" stroke="#ff806f" stroke-width="2"/>
+      <path d="M369 374h21" stroke="#ffc76b" stroke-width="3"/>
+      <path d="M368 360q11-9 22 0" stroke="#f2d3a9" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="379" cy="352" r="5.5" fill="#f2d3a9"/>
+      <circle cx="430" cy="374" r="15" fill="#ff9582"/>
+      <text x="430" y="374" class="index">2</text>
+      <text x="446" y="345" class="tag" fill="#ffac98">Mesa do rapaz</text>
+      <path d="M444 350l-28 8" fill="none" stroke="#ffac98" stroke-opacity=".8"/>
+    </g>
+
+    <g aria-label="Percurso sugerido do jogador">
+      <path d="M326 612c5-82 85-92 94-156l2-40" fill="none" stroke="#c3a7f3" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 9" marker-end="url(#seta)"/>
+      <circle cx="326.5" cy="627.5" r="16" fill="#c7a9f4"/>
+      <text x="326.5" y="627.5" class="index">1</text>
+      <text x="351" y="632" class="tag">Entrada do jogador</text>
+      <path d="M326 655l-12 16h24z" fill="#c7a9f4" stroke="#c7a9f4" stroke-linejoin="round" stroke-width="3"/>
+    </g>
+
+    <g aria-label="Dimensões do salão">
+      <path d="M74 740v12m0-6h610m0-6v12M56 158h12m-6 0v565m-6 0h12" fill="none" stroke="#987bad" stroke-width="1.5"/>
+      <rect x="333" y="732" width="92" height="28" rx="4" fill="#21182d"/>
+      <text x="379" y="752" text-anchor="middle" class="measure">12,2 m</text>
+      <path d="M54 395h18v92H54z" fill="#21182d"/>
+      <text x="63" y="440" text-anchor="middle" class="measure" transform="rotate(-90 63 440)">11,3 m</text>
+    </g>
+  </g>
+
+  <path d="M723 158v565" stroke="#684f78" stroke-width="1"/>
+  <g aria-label="Legenda">
+    <text x="766" y="183" class="kicker">PEÇAS DA INVESTIGAÇÃO</text>
+    <rect x="758" y="204" width="604" height="155" rx="13" fill="#392640" stroke="#b56979"/>
+    <rect x="758" y="204" width="5" height="155" rx="2" fill="#ff806f"/>
+    <circle cx="794" cy="240" r="15" fill="#ff9582"/>
+    <text x="794" y="240" class="index">2</text>
+    <text x="823" y="249" class="title">Cadeira, rapaz e casaco</text>
+    <text x="783" y="286" class="body">A faixa amarela vincula a pista ao encosto.</text>
+    <text x="783" y="314" class="body">O rapaz levanta no replay. O bolso guarda o comprovante.</text>
+    <text x="783" y="339" class="foot">Comparação no mesmo instante, no mesmo lugar.</text>
+
+    <text x="766" y="405" class="kicker">ASSETS DO SALÃO</text>
+    <circle cx="782" cy="446" r="15" fill="#c7a9f4"/>
+    <text x="782" y="446" class="index">1</text>
+    <text x="813" y="453" class="title">Entrada do jogador</text>
+    <text x="813" y="482" class="body">Primeiro ponto de observação e início da exploração.</text>
+
+    <path d="M766 516h588" stroke="#44334e"/>
+    <circle cx="782" cy="553" r="15" fill="#c7a9f4"/>
+    <text x="782" y="553" class="index">3</text>
+    <text x="813" y="560" class="title">Mesas e clientes</text>
+    <text x="813" y="589" class="body">Cardápios, xícaras, pedidos e objetos pessoais.</text>
+
+    <path d="M766 623h588" stroke="#44334e"/>
+    <circle cx="782" cy="660" r="15" fill="#c7a9f4"/>
+    <text x="782" y="660" class="index">4</text>
+    <text x="813" y="667" class="title">Balcão</text>
+    <text x="813" y="696" class="body">Vitrine, pães, máquina de café e louças.</text>
+  </g>
+  <text x="766" y="751" class="foot">Vista superior baseada nas posições do protótipo. Traço pontilhado indica o percurso sugerido.</text>
+</svg>

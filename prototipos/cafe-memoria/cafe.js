@@ -1,5 +1,6 @@
 import * as T from "../../demo/assets/three.module.min.js";
 import {buildShop, buildWitness} from "./padaria.js";
+import {criarJogador} from "./jogador.js";
 
 export function createCafe(canvas, room) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
@@ -10,6 +11,14 @@ export function createCafe(canvas, room) {
   scene.fog=new T.FogExp2(0xbfa7bf,.019);
   buildShop(scene);
   const focusZ=-.70,witness=buildWitness(scene,focusZ),pose=witness.pose;
+  const player=criarJogador(scene,canvas);
+  const receiptPrint=room.querySelector("#receipt-print");
+  if(receiptPrint){
+    const paper=witness.receipt.getObjectByProperty("isMesh",true).material.map.image;
+    receiptPrint.width=paper.width;
+    receiptPrint.height=paper.height;
+    receiptPrint.getContext("2d").drawImage(paper,0,0);
+  }
   const fill=new T.HemisphereLight(0xffede4,0xb89cc8,1.65);
   const sun=new T.DirectionalLight(0xffe1c7,1.45);
   const rim=new T.DirectionalLight(0xbda8ea,.59);
@@ -17,12 +26,13 @@ export function createCafe(canvas, room) {
   let yaw=0, eye=new T.Vector3(-1.12,1.57,2.53), dragging=false, start=0;
   let previous=null, reconstruction=false;
   const keys=new Set();
-  const clamp=T.MathUtils.clamp;
   function resize(){const w=room.clientWidth,h=room.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   new ResizeObserver(resize).observe(room);resize();
-  function view() {
-    camera.position.copy(eye);
-    camera.lookAt(eye.x-Math.sin(yaw)*4,eye.y-(reconstruction?.48:.57),eye.z-Math.cos(yaw)*4);
+  function view(dt=0) {
+    if(reconstruction){
+      camera.position.copy(eye);
+      camera.lookAt(eye.x-Math.sin(yaw)*4,eye.y-.48,eye.z-Math.cos(yaw)*4);
+    } else player.camera(camera,eye,yaw,dt);
     camera.updateMatrixWorld();
   }
   function move(dt) {
@@ -30,8 +40,7 @@ export function createCafe(canvas, room) {
     if(keys.has("arrowleft"))yaw+=dt;if(keys.has("arrowright"))yaw-=dt;
     const forward=Number(keys.has("w")||keys.has("arrowup"))-Number(keys.has("s")||keys.has("arrowdown"));
     const side=Number(keys.has("d"))-Number(keys.has("a"));
-    eye.x=clamp(eye.x+(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*dt*1.7,-4.90,4.8);
-    eye.z=clamp(eye.z+(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*dt*1.7,.47,5.5);
+    player.atualizar(eye,yaw,forward,side,dt);
   }
   canvas.addEventListener("pointerdown",e=>{dragging=true;start=e.clientX;canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener("pointermove",e=>{if(dragging&&!reconstruction)yaw-=(e.clientX-start)*.005;start=e.clientX;});
@@ -42,7 +51,7 @@ export function createCafe(canvas, room) {
     if(on===reconstruction)return;
     if(on){previous={pos:eye.clone(),yaw};eye.set(.76,1.55,2.95);yaw=.19;}
     else if(previous){eye.copy(previous.pos);yaw=previous.yaw;}
-    reconstruction=on;keys.clear();zoomAt(1);view();
+    reconstruction=on;player.mostrar(!on);keys.clear();zoomAt(1);view();
   }
   function zoomAt(zoom, anchor={x:.5,y:.5}) {
     if (zoom === 1) {
@@ -54,10 +63,16 @@ export function createCafe(canvas, room) {
     camera.setViewOffset(camera.aspect,1,anchor.x*camera.aspect*offset,anchor.y*offset,camera.aspect/zoom,1/zoom);
   }
   function project(point){view();point.project(camera);return {x:(point.x+1)/2,y:(1-point.y)/2};}
+  function projectAnchor(x,y,z) {
+    view();
+    const ndc=new T.Vector3(x,y,z).project(camera);
+    const visible=Math.abs(ndc.x)<=1 && Math.abs(ndc.y)<=1 && Math.abs(ndc.z)<=1;
+    return {x:(ndc.x+1)/2,y:(1-ndc.y)/2,visible};
+  }
   function focus(){return project(new T.Vector3(0,1.025,focusZ+.465));}
   function actorFocus(time){return project(witness.getBand(time));}
   function draw(time,corrected,lens,dt) {
-    move(dt);view();pose(time,false,corrected);
+    move(dt);view(dt);pose(time,false,corrected);
     renderer.setScissorTest(false);renderer.render(scene,camera);
     if(lens&&reconstruction){
       pose(time,true,false);const w=room.clientWidth,h=room.clientHeight;
@@ -66,5 +81,6 @@ export function createCafe(canvas, room) {
     }
     canvas.dataset.x=eye.x.toFixed(2);canvas.dataset.z=eye.z.toFixed(2);
   }
-  yaw=-.45;view();return {draw,mode,focus,actorFocus,zoomAt};
+  function listener(){return {x:eye.x,z:eye.z,yaw};}
+  yaw=-.27;player.mostrar(true);view();return {draw,mode,focus,actorFocus,zoomAt,projectAnchor,listener};
 }

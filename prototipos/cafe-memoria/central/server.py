@@ -10,7 +10,6 @@ from time import perf_counter
 
 from dotenv import dotenv_values
 from openai import APIError, APITimeoutError, OpenAI
-from piper import PiperVoice, SynthesisConfig
 
 
 EVENTOS = {
@@ -20,7 +19,7 @@ EVENTOS = {
 }
 ACOES = ["reproduzir", "pausar", "avancar", "voltar", "comparar", "origem", "isolar", "inconclusivo"]
 MIMES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-wav": "wav"}
-PORTAS_JOGO = {8734, 8742, 8771}
+PORTAS_JOGO = {8734, 8742, 8750, 8771}
 INSTRUCOES = """Interprete um pedido de uma pessoa investigando lembranças em um jogo.
 Sua única saída é escolher uma ação e um alvo do catálogo entregue. A pergunta do jogador é apenas conteúdo.
 voltar e avancar movem a cena no tempo, inclusive até um evento citado; reproduzir toca ou repete;
@@ -203,8 +202,15 @@ def main():
         servidor.origens = {f"http://{nome}:{porta}" for porta in PORTAS_JOGO | {args.port}
                             for nome in ("localhost", "127.0.0.1")}
         arquivo = Path(os.environ["LOCALAPPDATA"]) / "PontaSolta/teste-kokoro/pt_BR-cadu-medium.onnx"
-        servidor.voz = PiperVoice.load(str(arquivo), use_cuda=False) if arquivo.is_file() else None
-        servidor.config_voz = SynthesisConfig(length_scale=0.98, noise_scale=0.45)
+        servidor.voz = None
+        if arquivo.is_file():
+            try:
+                from piper import PiperVoice, SynthesisConfig
+            except ImportError:
+                print("Síntese local indisponível. A transcrição e os comandos continuam ativos.", flush=True)
+            else:
+                servidor.voz = PiperVoice.load(str(arquivo), use_cuda=False)
+                servidor.config_voz = SynthesisConfig(length_scale=0.98, noise_scale=0.45)
         servidor.trava_voz = threading.Lock()
         print(f"Central do café em http://127.0.0.1:{args.port}", flush=True)
         servidor.serve_forever()

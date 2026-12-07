@@ -1,4 +1,8 @@
 import * as T from "../../demo/assets/three.module.min.js";
+import {criarCadeira, criarCasaco, criarComprovante} from "./pecas-cafe.js";
+import {criarPersonagemAnimado} from "./personagens-animados.js";
+import {povoarSalao} from "./salao-cafe.js";
+import {criarXicaraPires} from "./mesa-v2.js";
 
 const P={ink:"#211b30",deep:"#33243f",plum:"#4a3457",wine:"#784658",violet:"#7659be",lilac:"#bda8ea",pale:"#e3d5ef",cream:"#ffe3aa",paper:"#f1dec9",coral:"#ff604a",coralShade:"#b6484e",wood:"#a6544e",gold:"#ffcf35",skin:"#bc7259",skinLight:"#e5a37f"};
 const palettes=new Map(),box=new T.BoxGeometry(),unitCylinder=new T.CylinderGeometry(1,1,1,24),plane=new T.PlaneGeometry();
@@ -112,7 +116,8 @@ function cafeTable(p,x,z,angle=0){
   const g=group(p,x,0,z);g.rotation.y=angle;shadow(p,x,z,.83,.57);
   drum(g,P.ink,0,.055,0,.33,.07);drum(g,P.plum,0,.42,0,.075,.76);
   drum(g,P.ink,0,.795,0,.61,.081);drum(g,P.coralShade,0,.84,0,.61,.055);drum(g,"#d59485",0,.872,0,.58,.012);
-  mug(g,-.18,.88,.08,.9);block(g,P.paper,.21,1.02,-.10,.105,.22,.036).rotation.z=-.14;
+  const xicara=criarXicaraPires();xicara.position.set(-.18,.879,.08);g.add(xicara);
+  block(g,P.paper,.21,1.02,-.10,.105,.22,.036).rotation.z=-.14;
   block(g,P.deep,.21,.906,-.1,.15,.04,.087);
 }
 function bakery(p){
@@ -154,7 +159,7 @@ function plant(p,x,y,z,length,s=1){
 }
 function mergeStill(scene) {
   scene.updateMatrixWorld(true);const batches=new Map(),remove=[];
-  scene.traverse(m=>{if(!m.isMesh||m.material?.transparent)return;const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry;
+  scene.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.material?.transparent)return;const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry;
     const pos=g.getAttribute("position"),norm=g.getAttribute("normal"),uv=g.getAttribute("uv");
     if(!pos||!norm||!uv)return;
     const items=batches.get(m.material)||{p:[],n:[],u:[]};batches.set(m.material,items);
@@ -197,7 +202,8 @@ export function buildShop(scene) {
   cafeTable(p,-3.48,-2.64);cafeTable(p,-1.63,-2.76);stool(p,-3.5,-1.84,Math.PI);stool(p,-1.62,-1.85,Math.PI);
   cafeTable(p,-3.57,.40,.5);stool(p,-4.28,.50,-1.45);stool(p,-3.46,1.25,Math.PI);
   cafeTable(p,3.9,-.72);stool(p,3.34,.05,Math.PI*.83);stool(p,4.54,-.49,1.6);
-  stool(p,0,-.70,Math.PI);cafeTable(p,.075,-1.70);
+  cafeTable(p,.075,-1.70);
+  povoarSalao(p);
   for(const xx of [-3.73,-.72,3.65]){
     rod(p,P.ink,[xx,4.72,-1.63],[xx,3.36,-1.63],.016);
     const lampshade=mesh(p,new T.LatheGeometry([new T.Vector2(.045,0),new T.Vector2(.085,-.035),new T.Vector2(.14,-.07),new T.Vector2(.31,-.166),new T.Vector2(.36,-.204),new T.Vector2(.35,-.216)],20),P.plum,xx,3.36,-1.63);
@@ -210,78 +216,87 @@ export function buildShop(scene) {
   for(let i=0;i<4;i++)block(p,P.deep,-3.32+i*1.85,2.07,6.32,.075,2.82,.09);
   for(let i=0;i<3;i++)block(p,P.deep,-.51,.72+i*1.34,6.33,5.68,.064,.09);
   mergeStill(scene);
+  // Kept outside the static batch: the chair travels during the recorded scrape.
+  instalarCadeira(scene,-.70);
 }
 
-export function buildWitness(scene,focusZ){
-  const actor=group(scene,0,0,focusZ),body=group(actor),head=group(body,0,.72,0);
-  // The folded volumes have a broad back silhouette and a readable three-quarter profile.
-  const coat=group(scene),garment=[[-.36,.125],[-.31,.296],[-.14,.34],[.10,.35],[.31,.27],[.37,.12],[.315,-.25],[.24,-.35],[-.24,-.37],[-.34,-.24]];
-  cut(coat,P.ink,garment,-.14,.25,.018);
-  cut(coat,"#45354e",[[-.335,.14],[-.293,.28],[-.111,.32],[.05,.22],[.028,-.245],[-.21,-.36],[-.28,-.23]],.116,.012);
-  cut(coat,"#392940",[[.066,.22],[.143,.315],[.298,.24],[.339,.12],[.29,-.24],[.246,-.314],[.05,-.246]],.116,.012);
-  cut(coat,"#614960",[[-.30,.277],[-.14,.343],[.078,.346],[.165,.31],[.075,.221],[-.03,.237],[-.129,.284]],.132,.008);
-  cut(coat,"#806279",[[-.28,.28],[-.15,.322],[-.051,.303],[-.167,.295]],.145,.008);
-  const band=cut(coat,P.gold,[[-.341,.111],[-.18,.117],[.078,.119],[.327,.103],[.324,.027],[.079,.046],[-.178,.044],[-.335,.036]],.139,.009);
-  cut(coat,"#9c713e",[[.124,.114],[.143,.114],[.141,.044],[.124,.046]],.151,.003);
-  cut(coat,P.deep,[[-.18,-.07],[-.09,-.092],[-.238,-.21],[-.21,-.13]],.141,.004);
-  cut(coat,"#795c70",[[-.245,-.19],[-.19,-.13],[-.105,-.087],[-.218,-.166]],.147,.003);
-  cut(coat,P.deep,[[.114,-.13],[.25,-.06],[.288,-.097],[.145,-.176]],.141,.004);
-  cut(body,"#725d78",[[-.22,.03],[-.28,.44],[-.21,.61],[-.08,.67],[.11,.67],[.256,.60],[.28,.45],[.23,.02]],-.16,.30,.018);
-  cut(body,P.deep,[[-.205,.024],[-.22,.084],[.23,.075],[.231,.004]],.152,.012);
-  cut(body,P.skin,[[-.088,.59],[-.083,.809],[.08,.84],[.097,.634],[.045,.59]],-.072,.12,.008);
-  cut(body,P.plum,[[-.165,.655],[-.08,.70],[.055,.653],[.123,.708],[.218,.648],[.113,.566],[-.044,.572]],.10,.035);
-  const arms=[],forearms=[];
-  for(const side of [-1,1]){
-    const arm=group(body,side*.245,.56,-.01);arms.push(arm);
-    const s=group(arm);s.scale.x=side;
-    cut(s,"#4b3a56",[[-.06,.026],[.07,.025],[.136,-.042],[.156,-.239],[.087,-.308],[-.018,-.245],[-.07,-.12]],-.10,.19,.008);
-    cut(s,"#6a506c",[[.074,.006],[.133,-.053],[.151,-.21],[.106,-.153]],.096,.007);
-    cut(s,P.deep,[[-.019,-.224],[.09,-.288],[.157,-.243],[.163,-.28],[.10,-.33],[-.012,-.275]],.10,.012);
-    const lower=group(s,.10,-.282,.01);forearms.push(lower);
-    cut(lower,"#4e3b55",[[-.067,.012],[.057,.021],[.068,-.13],[.049,-.259],[-.048,-.254],[-.066,-.11]],-.065,.12,.008);
-    cut(lower,P.deep,[[-.047,-.231],[.052,-.241],[.045,-.278],[-.046,-.272]],.058,.01);
-    cut(lower,P.skinLight,[[-.036,-.270],[.045,-.274],[.065,-.298],[.065,-.335],[.042,-.362],[.004,-.38],[-.031,-.356],[-.048,-.315]],-.015,.084,.006);
-    cut(lower,P.skin,[[-.019,-.321],[.033,-.347],[.062,-.329],[.041,-.357],[.003,-.369]],.073,.003);
+const cadeiras = new WeakMap();
+function instalarCadeira(scene,focusZ) {
+  const chair=criarCadeira();
+  chair.position.z=focusZ;
+  chair.rotation.y=Math.PI;
+  const sombra=group(chair);
+  shadow(sombra,0,0,.47,.34);
+  scene.add(chair); cadeiras.set(scene,chair);
+  return chair;
+}
+
+export function buildWitness(scene,focusZ=-.70) {
+  const rig=criarPersonagemAnimado(globalThis.PersonagemCafe,{altura:1.73});
+  const actor=rig.root, chair=cadeiras.get(scene)||instalarCadeira(scene,focusZ);
+  actor.name="Rapaz da mesa";
+  const coat=criarCasaco(), receipt=criarComprovante();
+  receipt.position.set(.122,-.153,.134);
+  receipt.rotation.z=.15;
+  receipt.scale.setScalar(.80);
+  receipt.visible=false;
+  coat.add(receipt);scene.add(actor,coat);
+  const palm=new T.Vector3(), chairCoat=new T.Vector3(), carried=new T.Vector3();
+  const clothPosition=new T.Vector3(), clothScale=new T.Vector3(), grip=new T.Vector3();
+  const heldScale=new T.Vector3(.62,.83,.26), hungScale=new T.Vector3(.95,.88,.32);
+  const foldedScale=new T.Vector3(.50,.70,.24);
+  const qHang=new T.Quaternion().setFromEuler(new T.Euler(-.065,0,0));
+  const qCarry=new T.Quaternion(),clothRotation=new T.Quaternion();
+  let lastTime=NaN, motion;
+  function placeActor(time) {
+    if(time===lastTime)return;
+    motion=rig.posarInvestigacao(time);
+    actor.position.set(motion.x,0,focusZ+motion.z);
+    actor.rotation.y=motion.yaw;
+    chair.position.z=focusZ+motion.chair;
+    chairCoat.set(0,.958,chair.position.z+.399);
+    const slip=T.MathUtils.smoothstep(time,1.40,1.97);
+    const release=T.MathUtils.smoothstep(time,1.97,2.46);
+    const grab=T.MathUtils.smoothstep(time,.88,1.38)*(1-release);
+    // The cloth first slides along the outside of the rail, then folds around its
+    // left tip. A straight interpolation from rail to hand cuts through the wood.
+    clothPosition.copy(chairCoat);
+    clothPosition.x-=.55*slip;
+    clothPosition.y+=.075*slip;
+    clothScale.copy(hungScale).lerp(foldedScale,slip).lerp(heldScale,release);
+    qCarry.setFromEuler(new T.Euler(.035,-.28+.20*Math.sin(motion.yaw),-.13));
+    clothRotation.copy(qHang).slerp(qCarry,release);
+    if(grab>0) {
+      grip.set(-.425*(1-slip)-.07*slip,.190,.04).multiply(clothScale).applyQuaternion(clothRotation).add(clothPosition);
+      rig.segurar("esquerda",scene.localToWorld(grip),grab);
+    }
+    rig.pontoMao("esquerda",palm);
+    scene.worldToLocal(palm);
+    carried.set(palm.x-.026,palm.y-.210,palm.z+.036);
+    // Keep the folded garment outside the rail until its trailing sleeve clears it.
+    carried.x=Math.min(carried.x,-.525*(1-T.MathUtils.smoothstep(time,2.35,2.7)));
+    clothPosition.lerp(carried,release);
+    lastTime=time;
   }
-  cut(head,P.skin,[[-.112,.006],[-.146,.103],[-.132,.255],[-.058,.31],[.087,.31],[.17,.248],[.176,.184],[.228,.121],[.183,.113],[.182,.060],[.111,.012],[.058,-.012]],-.106,.18,.01);
-  cut(head,P.skinLight,[[.033,.262],[.116,.251],[.16,.217],[.155,.183],[.209,.128],[.16,.113],[.165,.078],[.096,.048],[.039,.094]],.081,.008);
-  cut(head,"#8b4e52",[[.127,.075],[.178,.079],[.171,.066],[.139,.061]],.093,.004);
-  cut(head,P.ink,[[.091,.194],[.151,.197],[.158,.183],[.111,.181]],.10,.005);
-  cut(head,P.deep,[[-.16,.24],[-.13,.324],[.03,.35],[.13,.306],[.174,.26],[.133,.245],[.150,.223],[.087,.238],[.052,.19],[.012,.207],[-.004,.153],[-.032,.183],[-.047,.117],[-.091,.101],[-.107,.055],[-.140,.084],[-.191,.065],[-.173,.133],[-.213,.143],[-.159,.179],[-.192,.196]],.084,.022);
-  cut(head,P.skinLight,[[-.025,.155],[.005,.17],[.027,.151],[.028,.118],[-.002,.087],[-.028,.108]],.115,.01);
-  cut(head,P.coralShade,[[-.014,.142],[.001,.15],[.013,.14],[.002,.119],[-.01,.117]],.127,.004);
-  cut(head,P.ink,[[-.172,.236],[-.193,.349],[-.121,.417],[.054,.432],[.137,.382],[.153,.295],[.114,.277],[-.008,.297],[-.118,.254]],-.134,.265,.008);
-  cut(head,P.violet,[[-.17,.242],[-.181,.34],[-.115,.40],[.052,.415],[.13,.372],[.14,.30],[.112,.282],[-.003,.298],[-.116,.265]],.141,.008);
-  cut(head,P.lilac,[[-.163,.337],[-.11,.391],[.043,.405],[-.008,.353],[-.116,.313]],.151,.005);
-  cut(head,"#8c71c7",[[-.112,.31],[-.005,.349],[.041,.405],[.11,.369],[.125,.309],[-.006,.301]],.153,.005);
-  cut(head,P.deep,[[.056,.310],[.127,.334],[.237,.34],[.287,.31],[.275,.291],[.151,.282],[.089,.27]],.153,.017);
-  cut(head,P.lilac,[[.057,.314],[.14,.34],[.226,.35],[.287,.317],[.206,.313],[.123,.294]],.174,.009);
-  const legs=[];
-  for(const side of [-1,1]){
-    const thigh=group(body,side*.135,-.005,-.010),shin=group(thigh,0,-.36,0),shoe=group(shin,0,-.305,0);
-    legs.push({thigh,shin,shoe});
-    cut(thigh,"#483a52",[[-.095,.018],[.094,.018],[.085,-.20],[.067,-.348],[.025,-.38],[-.067,-.345],[-.092,-.18]],-.084,.16,.011);
-    cut(shin,P.plum,[[-.071,0],[.075,0],[.072,-.175],[.064,-.29],[-.065,-.29],[-.073,-.16]],-.066,.135,.006);
-    cut(shin,"#7a6175",[[.048,-.04],[.063,-.037],[.055,-.242],[.040,-.242]],.079,.005);
-    block(shoe,P.paper,0,-.006,-.048,.160,.042,.27);
-    cut(shoe,P.ink,[[-.08,.008],[-.077,.074],[-.058,.116],[.024,.125],[.069,.075],[.088,.021],[.076,.007]],-.17,.238,.009);
-    for(let j=0;j<2;j++)block(shoe,P.lilac,0,.066,-.071-j*.035,.097,.012,.011);
+  function coatTransform(time,original) {
+    placeActor(time);
+    coat.position.copy(original?chairCoat:clothPosition);
+    coat.scale.copy(original?hungScale:clothScale);
+    coat.quaternion.copy(original?qHang:clothRotation);
   }
-  function positions(time){
-    const rise=T.MathUtils.smoothstep(time,1.20,2),step=T.MathUtils.smoothstep(time,2,3.6);
-    const hipY=.593+.17*rise,rot=step*.40;
-    return {rise,step,hipY,rot,x:-1.23*step,z:focusZ-.22*step};
+  function pose(time,original=false,corrected=false) {
+    coatTransform(time,original||corrected);
+    receipt.visible=corrected;
   }
-  function getBand(time){const a=positions(time),offset=.315-.095*a.rise;
-    return new T.Vector3(a.x+Math.sin(a.rot)*(offset+.15),a.hipY+.354+.078,a.z+Math.cos(a.rot)*(offset+.15));}
-  function pose(time,original,corrected){
-    const {rise,step,hipY,rot,x,z}=positions(time);actor.position.set(x,0,z);actor.rotation.y=rot;body.position.y=hipY;
-    head.rotation.y=-.08+step*.28;head.rotation.z=.035*Math.sin(time*1.3);
-    arms[1].rotation.x=.09*(1-rise);arms[1].rotation.z=.21*(1-rise);arms[0].rotation.x=.07;
-    forearms[1].rotation.z=-2.62*(1-rise)-.18*rise;forearms[0].rotation.z=-.34*(1-rise);
-    for(const [i,leg] of legs.entries()){const walk=Math.sin(step*6.28+i*Math.PI)*.29;leg.thigh.rotation.x=1.32*(1-rise)+walk;leg.shin.rotation.x=-1.35*(1-rise)-Math.max(0,walk)*.9;leg.shoe.rotation.x=-(leg.thigh.rotation.x+leg.shin.rotation.x);}
-    if(original||corrected){coat.position.set(0,.947,focusZ+.315);coat.rotation.y=0;}
-    else{const offset=.315-.095*rise;coat.position.set(x+Math.sin(rot)*offset,hipY+.354,z+Math.cos(rot)*offset);coat.rotation.y=rot;}
+  function getBand(time) {
+    const p=coat.position.clone(),q=coat.quaternion.clone(),s=coat.scale.clone();
+    const previousTime=lastTime;
+    coatTransform(time,false);
+    const band=coat.localToWorld(new T.Vector3(0,.075,.15));
+    if(Number.isFinite(previousTime))placeActor(previousTime);
+    coat.position.copy(p); coat.quaternion.copy(q); coat.scale.copy(s);
+    return band;
   }
-  return {pose,getBand};
+  pose(0);
+  return {actor,chair,coat,receipt,pose,getBand,ready:rig.ready};
 }
