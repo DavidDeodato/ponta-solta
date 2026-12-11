@@ -80,6 +80,31 @@ export function criarObjetos() {
     };
     lista.push(g);
   }
+  // ---- caderno do Téo (café). Mesmo quadro do jogo: plano XY, páginas para +Z, X largura, Y altura.
+  {
+    const g = new T.Group(); g.name = "caderno";
+    const capa = new T.Mesh(new T.BoxGeometry(.17, .22, .012), mat(0x5a2d3a, .8));
+    const frente = new T.Mesh(new T.PlaneGeometry(.15, .2), mat(0xf3d9a0, .9)); frente.position.z = .0065;
+    g.add(capa, frente);
+    g.userData.formas = [{ tipo: "caixa", centro: [0, 0, 0], meio: [.085, .11, .006], arredondado: .002 }];
+    g.userData.pegadas = {
+      lendo: pegadaPor([0, 0, 1], [0, 1, 0], [0, -.06, -.018], { base: "chapa", fechar: "punho" }),
+    };
+    lista.push(g);
+  }
+  // ---- lupa do fragmento (café). Aro no plano XY centrado na origem, cabo para -Y.
+  {
+    const g = new T.Group(); g.name = "lupa";
+    const aro = new T.Mesh(new T.TorusGeometry(.07, .011, 10, 32), mat(0x5ff2ff, .3));
+    const vidro = new T.Mesh(new T.CircleGeometry(.066, 28), new T.MeshStandardMaterial({ color: 0x5ff2ff, transparent: true, opacity: .25, side: T.DoubleSide }));
+    const cabo = new T.Mesh(new T.CylinderGeometry(.012, .014, .11, 10), mat(0x2b6f7a, .5)); cabo.position.y = -.125;
+    g.add(aro, vidro, cabo);
+    g.userData.formas = [{ tipo: "cilindro", centro: [0, -.125, 0], raio: .013, meiaAltura: .055, eixo: "y" }];
+    g.userData.pegadas = {
+      punho: pegadaPor([0, 0, 1], [1, 0, 0], [0, -.13, -.0175], { base: "cilindro", fechar: "punho" }),
+    };
+    lista.push(g);
+  }
   for (const g of lista) g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return lista;
 }

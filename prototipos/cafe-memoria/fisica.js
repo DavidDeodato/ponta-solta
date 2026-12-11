@@ -576,5 +576,6 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
   }
 
   varrer();
-  return { registrar, varrer, atualizar, cliquePC, soltarPC, segurando, reset, corpos };
+  function voltarCasa(obj) { const c = obj?.userData?.corpoFisica; if (!c || c.dono) return false; destacar(c, false); restaurar(c); return true; }
+  return { registrar, varrer, atualizar, cliquePC, soltarPC, segurando, reset, corpos, voltarCasa };
 }

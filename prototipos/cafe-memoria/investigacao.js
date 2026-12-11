@@ -6,6 +6,7 @@
 import * as T from "../../demo/assets/three.module.min.js";
 import { criarMaleta, criarComprovante } from "./pecas-cafe.js";
 import { criarSons, vibrar } from "./sons-memoria.js";
+import { PEGADAS, prepararObjetoLab } from "./pegadas-cafe.js";
 
 const OURO = "#ffc94a", CIANO = "#5ff2ff", LILAS = "#c79bff", TINTA = "#2a2140", PAPEL = "#f3e7cf";
 const DURACAO = 6.0;          // trecho lembrado (s)
@@ -114,7 +115,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   const v = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), q = new T.Quaternion();
   const maleta = witness.maleta, { tampa, fechos } = maleta.userData;
   const reciboDentro = witness.receipt;
-  const posMaleta = new T.Vector3(), posOriginal = new T.Vector3();
+  const posMaleta = new T.Vector3(), posOriginal = new T.Vector3(), posCarregada = new T.Vector3();
   const P = cena?.pistas ?? {};
 
   // ---------- Fita do Tempo (perto da mesa 4) ----------
@@ -165,7 +166,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   cabo.position.y = -.125;
   lupa.add(aro, vidro, cabo, aura(CIANO, .3));
   const BERCO = new T.Vector3(FITA.x1 + .12, FITA.y + .1, FITA.z);
-  lupa.position.copy(BERCO); scene.add(lupa);
+  lupa.position.copy(BERCO); scene.add(lupa); prepararObjetoLab(lupa, "lupa");
   // anel de progresso na lupa enquanto examina
   const anel = new T.Mesh(new T.RingGeometry(.075, .085, 32, 1, 0, .01), new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthTest: false, side: T.DoubleSide }));
   anel.renderOrder = 22; lupa.add(anel);
@@ -232,20 +233,33 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   }
 
   // ---------- CADERNO no pulso esquerdo (fecha longe dos olhos, abre perto) ----------
-  const livro = new T.Group(); livro.name = "Caderno do Téo"; rig.add(livro);
-  const capa = new T.Mesh(new T.BoxGeometry(.17, .012, .22), new T.MeshLambertMaterial({ color: "#5a2d3a" }));
+  const livro = new T.Group(); livro.name = "Caderno do Téo"; scene.add(livro);
+  const capa = new T.Mesh(new T.BoxGeometry(.17, .22, .012), new T.MeshLambertMaterial({ color: "#5a2d3a" }));
   const capaTitulo = painel(340, 440, .15, { semProfundidade: false });
   capaTitulo.desenhar((g, w, h) => {
     g.fillStyle = "#5a2d3a"; g.fillRect(0, 0, w, h); g.strokeStyle = "#e6b54a"; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28);
     g.fillStyle = "#f3d9a0"; g.textAlign = "center"; g.font = "italic bold 44px Georgia"; g.fillText("Caderno", w / 2, 170); g.fillText("do Téo", w / 2, 225);
-    g.font = "26px sans-serif"; g.fillText("levante para ler", w / 2, 380);
+    g.font = "26px sans-serif"; g.fillText("chegue perto para ler", w / 2, 380);
   });
-  capaTitulo.mesh.rotation.x = -Math.PI / 2; capaTitulo.mesh.position.y = .0065;
+  capaTitulo.mesh.position.z = .0065;
   capa.add(capaTitulo.mesh);
-  const luzNovidade = aura(OURO, .12, .0); luzNovidade.position.set(.06, .02, -.08); capa.add(luzNovidade);
+  const luzNovidade = aura(OURO, .12, .0); luzNovidade.position.set(.06, .08, .02); capa.add(luzNovidade);
   const paginas = painel(1400, 1000, .36);       // aberto: duas páginas lado a lado
   paginas.mesh.material.depthTest = false; paginas.mesh.renderOrder = 23;
   livro.add(capa, paginas.mesh);
+  prepararObjetoLab(livro, "caderno");
+  // Casas das ferramentas: lupa e caderno flutuam ao lado da fita. Ao pegar, fica uma sombra
+  // no lugar (dá para devolver ali); soltos longe, ficam flutuando onde foram deixados.
+  const CASA_LIVRO = new T.Vector3(FITA.x0 - .22, FITA.y + .22, FITA.z);
+  const parada = { livro: CASA_LIVRO.clone(), lupa: BERCO.clone() };
+  const matSombra = new T.MeshBasicMaterial({ color: LILAS, transparent: true, opacity: .22, depthWrite: false, blending: T.AdditiveBlending });
+  const sombraLivro = new T.Mesh(new T.BoxGeometry(.17, .22, .012), matSombra);
+  sombraLivro.add(new T.LineSegments(new T.EdgesGeometry(sombraLivro.geometry), new T.LineBasicMaterial({ color: LILAS, transparent: true, opacity: .7 })));
+  sombraLivro.position.copy(CASA_LIVRO);
+  const sombraLupa = new T.Mesh(new T.TorusGeometry(.07, .011, 8, 28), matSombra);
+  sombraLupa.position.copy(BERCO);
+  for (const m of [sombraLivro, sombraLupa]) { m.visible = false; m.raycast = () => {}; m.renderOrder = 6; scene.add(m); }
+  livro.position.copy(CASA_LIVRO);
   let abertura = 0;                               // 0 fechado · 1 aberto
   const botoesResp = [];                          // regiões clicáveis nas páginas (uv)
 
@@ -348,7 +362,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       placa4: s.has("comanda") ? "Mesa 4 + comanda da mesa 4: ele se chama Rafael." : "Mesa 4. A barista anota cada pedido numa comanda...",
       comanda: s.has("placa4") ? "Mesa 4 + comanda da mesa 4: ele se chama Rafael." : "Comanda da mesa 4. Qual é a mesa do rapaz?",
       comandaTeo: "Você pediu às 15:31. Guarde esse horário.",
-      cracha: nome ? "Rafael trabalha na manutenção da estação." : "Alguém da manutenção da estação. Será o rapaz da mesa 4?",
+      cracha: (nome ? "Rafael trabalha na manutenção da estação." : "Alguém da manutenção da estação, nome rasgado. Será o rapaz da mesa 4?") + " Saiu com tanta pressa que deixou cair isso... e eu montei ele levando a maleta com calma?",
       fala1: "O nome está numa comanda no balcão.",
       fala2: "\"Largou tudo na mesa\"... mas eu montei ele levando a maleta. Confira com a lupa.",
       voce: "Você pegou a maleta dele achando que era a sua. Elas são quase iguais.",
@@ -397,15 +411,24 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   function vibrarMao(lado, i, ms) { for (const h of maos()) if (h.side === lado && h.source) vibrar(h.source, i, ms); }
   function maos() { return hands?.estados?.() ?? []; }
 
+  function explicarLupa() {
+    if (estado.explicouLupa) return;
+    estado.explicouLupa = true;
+    anotar("Essa lupa mostra o fragmento ORIGINAL. Olhe através dela para algo da cena: se eu montei errado, você vê a verdade em ciano. A fita ao lado muda o momento.");
+  }
+  function chamarFita() {
+    if (estado.tocouFita) return;
+    estado.chamaFita = relogio + 4; sons.tique(); setTimeout(() => sons.tique(), 220);
+  }
   function comecar() {
     if (!estado.introAberta) return;
     estado.introAberta = false; cartao.mesh.visible = false; cartaoInfo = null;
     sons.destravar(); sons.ambiente(true); sons.tique();
     canvas.dataset.investigacao = "explorando";
-    anotar("Esta é a minha montagem do café. Algo nela está errado. Quem era o rapaz da mesa 4?");
+    anotar("Este é o seu caderno: pegue, solte onde quiser, ou devolva na sombra. Primeira pergunta: quem era o rapaz da mesa 4?");
   }
   mostrarCartao("CENTRAL · MEMÓRIA 1 · CAFÉ DA ESTAÇÃO",
-    "No áudio você disse: \"acho que o cara do café veio atrás de mim\". Esta é a lembrança que eu montei. Descubra quem ele era e por que te seguiria. Tudo pode ser pego (botão lateral). Poeira brilhante = tem informação. Levante a mão esquerda para ler seu caderno.",
+    "No áudio você disse: \"acho que o cara do café veio atrás de mim\". Montei essa lembrança com o que sobrou, mas algo nela não bate. Recriei duas ferramentas num formato que sua mente reconhece: um CADERNO, onde eu anoto o que você descobre, e uma LUPA, que mostra o fragmento original. Estão flutuando ao lado da fita do tempo.",
     { fixo: true, rodape: renderer.xr.isPresenting ? "Aperte qualquer botão para começar" : "Clique na tela para começar" });
 
   // ---------- Objetos com informação (exame = segurar perto) ----------
@@ -424,6 +447,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   // ---------- Falhas: alvos da lupa ----------
   const alvosLupa = () => [
     { id: "maleta", ponto: posOriginal, raio: .3 },
+    !estado.corrigido && estado.tempo > DIFERE && estado.tempo < TEO_PEGA && { id: "maleta", ponto: posCarregada, raio: .3 },
     cena?.pontos?.vulto && { id: "vulto", ponto: cena.pontos.vulto, raio: .5 },
     cena?.pontos?.relogio && { id: "relogio", ponto: cena.pontos.relogio, raio: .3 },
     P.placa4 && { id: "confere", ponto: P.placa4.getWorldPosition(new T.Vector3()), raio: .2 },
@@ -443,7 +467,8 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (t > .05 && t < comp) d = v3.addScaledVector(v2, -t).length() / Math.max(.3, t) * comp;  // distância no alvo
       v3.subVectors(a.ponto, L); const dist = v3.length(); v3.normalize();
       const ang = Math.acos(T.MathUtils.clamp(v.dot(v3), -1, 1));
-      if (ang < 1.2) d = Math.min(d, Math.tan(ang) * dist);   // só o que está na frente da lupa
+      const angAbs = Math.min(ang, Math.PI - ang);
+      if (angAbs < 1.2) d = Math.min(d, Math.tan(angAbs) * dist);   // só o que está na frente da lupa
       if (a.id === "confere") d += 10;    // falhas sempre têm prioridade sobre o "confere"
       if (d - (a.id === "confere" ? 10 : 0) < a.raio + .25 && d < dMelhor) { melhor = a; dMelhor = d; }
     }
@@ -456,11 +481,18 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   const PEGAVEIS = () => [
     { obj: alca, ponto: alca.position, raio: .12 },
     { obj: lupa, ponto: lupa.position, raio: .16 },
+    !estado.introAberta && { obj: livro, ponto: livro.position, raio: .2 },
     estado.aberta && !estado.reciboLido && { obj: recibo, ponto: reciboDentro.getWorldPosition(new T.Vector3()), raio: .14 },
     estado.fechos.every(Boolean) && !estado.aberta && { obj: tampa, ponto: pontoTampa(new T.Vector3()), raio: .16 },
   ].filter(Boolean);
   function soltarObjeto(obj, h) {
     estado.seguros.delete(obj); if (h) h.ocupada = false;
+    if (obj === lupa || obj === livro) {
+      h?.soltarObjeto?.(obj);
+      const nome = obj === lupa ? "lupa" : "livro", casa = obj === lupa ? BERCO : CASA_LIVRO;
+      if (obj.position.distanceTo(casa) < .35) { parada[nome].copy(casa); sons.tique(); }   // devolvido à sombra
+      else parada[nome].copy(obj.position);                                            // fica flutuando ali
+    }
     if (obj === recibo && !estado.reciboLido) { recibo.visible = false; reciboDentro.visible = true; estado.leituraRecibo = 0; }
     if (obj === recibo && estado.reciboLido) { recibo.visible = false; }
     sons.soltar();
@@ -477,7 +509,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       const apertou = h.closed && !era, soltou = !h.closed && era;
       const segurando = [...estado.seguros].find(([, m]) => m === h)?.[0];
       // respostas no caderno: tocar com a ponta do dedo da mão direita
-      if (h.side === "right" && abertura > .8 && botoesResp.length) {
+      if (estado.seguros.get(livro) !== h && abertura > .8 && botoesResp.length) {
         paginas.mesh.worldToLocal(v.copy(h.tip));
         const pw = paginas.mesh.geometry.parameters.width, ph = paginas.mesh.geometry.parameters.height;
         if (Math.abs(v.z) < .025) {
@@ -504,7 +536,10 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         if (melhor) {
           if (melhor.obj === recibo) { reciboDentro.visible = false; recibo.visible = true; }
           estado.seguros.set(melhor.obj, h); h.ocupada = true; sons.pegar(); vibrar(h.source, .5, 40);
+          if (melhor.obj === lupa) { h.segurarObjeto?.(lupa, PEGADAS.lupa); explicarLupa(); }
           if (melhor.obj === alca) { estado.loop = false; estado.tocouFita = true; }
+          if (melhor.obj === lupa) chamarFita();
+          if (melhor.obj === livro) { h.segurarObjeto?.(livro, PEGADAS.caderno); sons.tique(); }
         }
       }
       if (segurando && soltou) { soltarObjeto(segurando, h); continue; }
@@ -521,7 +556,12 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (Math.floor(novo * 4) !== Math.floor(estado.tempo * 4)) vibrar(h.source, .12, 12);
       estado.tempo = novo;
     } else if (obj === lupa) {
+      if (h.objetoNaMao?.() === lupa) return;   // a mão do lab já encaixa e move a lupa
       lupa.position.copy(h.midpoint).add(v.set(0, .04, -.1).applyQuaternion(h.quat)); lupa.quaternion.copy(h.quat);
+    } else if (obj === livro) {
+      if (h.objetoNaMao?.() === livro) return;
+      livro.position.copy(h.midpoint).add(v.set(0, .06, -.08).applyQuaternion(h.quat));
+      livro.quaternion.copy(h.quat).multiply(qAberto);
     } else if (obj === recibo) {
       recibo.position.copy(h.midpoint).add(v.set(0, .05, -.06).applyQuaternion(h.quat));
       recibo.quaternion.copy(h.quat).multiply(q.setFromEuler(new T.Euler(-1.1, 0, 0)));
@@ -537,21 +577,20 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   function posicionarCaderno(frame, space, dt) {
     let perto = false;
     if (renderer.xr.isPresenting && frame) {
-      if (livro.parent !== rig) rig.add(livro);
-      const esquerda = [...frame.session.inputSources].find(s => s.handedness === "left" && s.gripSpace);
-      const pose = esquerda && frame.getPose(esquerda.gripSpace, space);
-      livro.visible = !!pose && !estado.introAberta;
-      if (pose) {
-        const p = pose.transform.position, o = pose.transform.orientation;
-        q.set(o.x, o.y, o.z, o.w);
-        livro.position.set(p.x, p.y, p.z).add(v.set(.0, .05, .1).applyQuaternion(q));
-        livro.quaternion.copy(q).multiply(qAberto);
-        // abre quando o caderno está perto dos olhos e virado para eles
-        livro.getWorldPosition(v); v2.set(0, 0, 1).applyQuaternion(livro.getWorldQuaternion(new T.Quaternion()));
-        v3.subVectors(cabeca, v); const d = v3.length(); v3.normalize();
-        perto = d < .62 && v2.dot(v3) > .35;
-      }
+      if (livro.parent !== scene) { scene.add(livro); livro.position.copy(parada.livro); }
+      livro.visible = !estado.introAberta;
       livro.scale.setScalar(1);
+      const naMao = estado.seguros.has(livro);
+      if (!naMao) {
+        // flutua devagar e vira para você
+        livro.position.lerp(v.copy(parada.livro).setY(parada.livro.y + .012 * Math.sin(relogio * 1.6)), 1 - Math.exp(-6 * dt));
+        q.setFromRotationMatrix(new T.Matrix4().lookAt(cabeca, livro.position, new T.Vector3(0, 1, 0)));
+        livro.quaternion.slerp(q, 1 - Math.exp(-4 * dt));
+      }
+      // abre quando está perto dos olhos e virado para eles
+      v.copy(livro.position); v2.set(0, 0, 1).applyQuaternion(livro.quaternion);
+      v3.subVectors(cabeca, v); const d = v3.length(); v3.normalize();
+      perto = d < (naMao ? .75 : .95) && v2.dot(v3) > .2;
     } else if (!renderer.xr.isPresenting) {
       if (livro.parent !== camera) camera.add(livro);
       livro.position.set(-.21, -.12, -.42); livro.quaternion.identity();
@@ -563,7 +602,6 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     paginas.mesh.scale.set(abertura, abertura, 1);
     paginas.mesh.position.set(0, 0, .01);
     capa.visible = abertura < .9;
-    capa.rotation.x = Math.PI / 2;
     if (perto && estado.novidade && abertura > .9) { estado.novidade = false; desenharCaderno(); }
     luzNovidade.material.opacity = estado.novidade ? .5 + .4 * Math.sin(relogio * 6) : 0;
   }
@@ -599,9 +637,10 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     posOriginal.y += .06;
     witness.pose(estado.tempo, false, estado.corrigido);
     posMaleta.copy(estado.corrigido ? witness.naMesa : maleta.position); posMaleta.y += .06;
+    posCarregada.copy(maleta.position); posCarregada.y += .06;
     if (estado.aberta) estado.tampa = Math.max(estado.tampa, 1.9);
     tampa.rotation.x = -estado.tampa;
-    fechos.forEach((f, i) => { f.rotation.x = T.MathUtils.lerp(f.rotation.x, estado.fechos[i] ? -1.3 : 0, .3); });
+    fechos.forEach((f, i) => { f.rotation.x = T.MathUtils.lerp(f.rotation.x, estado.fechos[i] ? -1.3 : 0, 1 - Math.exp(-12 * dt)); });
     const verMaleta = alvo?.id === "maleta";
     fantasma.visible = verMaleta && (!estado.corrigido || estado.tempo > TEO_PEGA - .2);
     matFantasma.opacity = .4 + .2 * Math.sin(relogio * 6);
@@ -623,7 +662,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       estado.olhar.feito = true;
       if (alvo.id === "confere") { mostrarSelo("✓ confere", CIANO); sons.tique(); }
       else if (alvo.id === "maleta") {
-        if (estado.tempo < DIFERE) { mostrarSelo("✓ por enquanto", CIANO); anotar("Até aqui as duas versões batem. Avance a fita até ele levantar."); }
+        if (estado.tempo < DIFERE) { mostrarSelo("✓ por enquanto", CIANO); if (!estado.falhas.has("maleta")) anotar("Até aqui as duas versões batem. E depois que ele levanta?"); }
         else if (estado.tempo < TEO_PEGA) { if (!ganharFalha("maleta", posMaleta)) mostrarSelo("já anotado", CIANO); else mostrarSelo("FALHA!", CIANO); }
         else { if (!estado.falhas.has("maleta")) ganharFalha("maleta", posMaleta); ganharPista("voce", posMaleta); mostrarSelo("sou eu!", CIANO); }
       } else { if (ganharFalha(alvo.id, alvo.ponto)) mostrarSelo("FALHA!", CIANO); else mostrarSelo("já anotado", CIANO); }
@@ -633,7 +672,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     // PC: lupa e recibo presos à câmera
     if (estado.pc === lupa) { camera.localToWorld(lupa.position.set(0, -.02, -.32)); camera.getWorldQuaternion(lupa.quaternion); }
     if (estado.pc === recibo) { camera.localToWorld(recibo.position.set(.05, -.03, -.3)); camera.getWorldQuaternion(recibo.quaternion); recibo.rotateY(estado.versoPC ? Math.PI : 0); }
-    if (!lupaNaMao()) { lupa.position.lerp(BERCO, .15); lupa.quaternion.slerp(q.identity(), .15); lupa.position.y += .0005 * Math.sin(relogio * 2); }
+    if (!lupaNaMao()) { lupa.position.lerp(parada.lupa, .15); lupa.quaternion.slerp(q.identity(), .15); lupa.position.y += .0005 * Math.sin(relogio * 2); }
 
     // exame dos objetos com informação: segurar ~0.5 s
     for (const e of examinaveis) {
@@ -647,6 +686,11 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
           else if (!e.avisou) { e.avisou = true; voarAteCaderno(v, e.nada, "#bba"); sons.tique(); }
         }
       } else e.t = 0;
+      // pista perdida (jogada longe, caída atrás do balcão): volta ao lugar depois de um tempo
+      if (!e.casa) e.casa = v.clone();
+      const longe = !mao && v.distanceTo(e.casa) > .6;
+      e.fora = longe ? (e.fora || 0) + dt : 0;
+      if (e.fora > (e.id && !estado.pistas.has(e.id) ? 15 : 40) && fisica?.voltarCasa?.(e.obj)) { e.fora = 0; sons.tique(); }
     }
     poeiraMaleta.centro.copy(posMaleta); poeiraMaleta.alvo = estado.respondida && !estado.aberta ? .8 : 0; poeiraMaleta.atualizar(relogio, dt);
 
@@ -659,8 +703,10 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
 
     // barista: olha para você quando chega perto e fala o que sabe
     const baristaPos = cena?.pontos?.barista ?? new T.Vector3(4.3, 1.6, -4.25);
-    const pertoBarista = cabeca.distanceTo(baristaPos) < 2.8;
+    const pertoBarista = Math.hypot(cabeca.x - baristaPos.x, cabeca.z - baristaPos.z) < 3.5;
     cena?.barista?.olhar(pertoBarista ? cabeca : null);
+    if (pertoBarista && !estado.baristaViu) { sons.foco(); sons.tique(); }
+    estado.baristaViu = pertoBarista;
     if (pertoBarista && !estado.introAberta && relogio > estado.falouBarista) {
       estado.falouBarista = relogio + 9;
       if (!estado.pistas.has("comanda")) { cena?.barista?.falar("O rapaz da mesa 4? Sempre pede coado. O nome tá na comanda, ali no balcão.", 6); ganharPista("fala1", baristaPos); }
@@ -690,7 +736,9 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     atualizarVoos(dt);
 
     // marcadores de ferramenta (fita/lupa): aura dourada pulsando
-    alcaAura.material.opacity = estado.seguros.has(alca) || estado.arrastandoPC ? .9 : .3 + .2 * Math.sin(relogio * 4);
+    const chamando = relogio < estado.chamaFita;
+    alcaAura.material.opacity = estado.seguros.has(alca) || estado.arrastandoPC ? .9 : chamando ? .6 + .4 * Math.sin(relogio * 12) : .3 + .2 * Math.sin(relogio * 4);
+    alcaAura.scale.setScalar(chamando ? .32 : .22);
     posicionarAlca(); desenharPlacaFita();
 
     if (cartaoInfo) {
@@ -698,6 +746,13 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (!cartaoInfo.fixo) { cartaoInfo.resta -= dt; if (cartaoInfo.resta <= 0) { cartao.mesh.visible = false; cartaoInfo = null; } }
     }
     posicionarCaderno(frame, space, dt);
+    // sombras das ferramentas: aparecem quando a ferramenta saiu de casa
+    const xr = renderer.xr.isPresenting;
+    sombraLivro.visible = xr && !estado.introAberta && livro.position.distanceTo(CASA_LIVRO) > .15;
+    sombraLupa.visible = !estado.introAberta && lupa.position.distanceTo(BERCO) > .15;
+    matSombra.opacity = .14 + .1 * Math.sin(relogio * 3);
+    if (sombraLivro.visible) sombraLivro.lookAt(cabeca.x, sombraLivro.position.y, cabeca.z);
+    if (sombraLupa.visible) sombraLupa.lookAt(cabeca.x, sombraLupa.position.y, cabeca.z);
     canvas.dataset.tempoMemoria = estado.tempo.toFixed(2);
   }
 
@@ -710,7 +765,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     if (!s.has("cracha")) return { id: "cracha", alvo: pos(P.cracha), dica: "Ele saiu com pressa. Deixou cair alguma coisa perto da cadeira?" };
     if (!f.has("maleta")) return { id: null, alvo: lupa.position, dica: "A barista disse que ele largou tudo. Pegue a lupa e olhe a maleta depois que ele levanta." };
     if (!s.has("voce")) return { id: null, alvo: alca.position, dica: "Se a maleta ficou, quem a levou? Avance a fita até o fim e olhe a mesa pela lupa." };
-    if (!estado.respondida) return { id: null, alvo: null, dica: "Abra o caderno (mão esquerda perto dos olhos) e responda com o dedo." };
+    if (!estado.respondida) return { id: null, alvo: livro.position, dica: "Chegue perto do caderno e toque na resposta com o dedo." };
     if (!estado.aberta) return { id: null, alvo: posMaleta, dica: "Encoste nos dois fechos dourados da maleta e levante a tampa." };
     return { id: null, alvo: reciboDentro.getWorldPosition(new T.Vector3()), dica: "Pegue o recibo e vire para ler o verso." };
   }
@@ -757,7 +812,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       return "consumido";
     }
     if (sobe(alca)) { estado.arrastandoPC = true; estado.loop = false; estado.tocouFita = true; sons.pegar(); return "alca"; }
-    if (sobe(lupa)) { estado.pc = lupa; sons.pegar(); anotar("Lupa na mão: mire no centro da tela. Clique no vazio para soltar."); return "consumido"; }
+    if (sobe(lupa)) { estado.pc = lupa; sons.pegar(); chamarFita(); explicarLupa(); return "consumido"; }
     if (sobe(recibo)) { estado.versoPC = !estado.versoPC; sons.tique(); return "consumido"; }
     if (sobe(maleta)) {
       const i = estado.fechos.indexOf(false);

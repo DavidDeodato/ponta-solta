@@ -96,6 +96,8 @@ const POSES_OBJ = {
   copo: { pos: [0, 0, 0], rot: [0, 0, 0] },
   macaneta: { pos: [0, .16, 0], rot: [0, 0, 0] },
   caneta: { pos: [0, .1, 0], rot: [0, .5, 0] },
+  caderno: { pos: [0, .16, 0], rot: [-.35, 0, 0] },
+  lupa: { pos: [0, .2, 0], rot: [0, 0, 0] },
 };
 for (const o of objetos) {
   const p = POSES_OBJ[o.name];

@@ -97,6 +97,8 @@ function twoBone(first,second,tip,pivot,A,B,target,pole) {
   tip.quaternion.identity();
   return q2;
 }
+// Trajetória da raiz em posarInvestigacao (x, z relativos à cadeira; yaw; recuo da cadeira).
+export function trajetoInvestigacao(t) { return trajectory(clamp(t,0,4)); }
 function trajectory(t) {
   const prep=smooth(.73,1.24,t), chair=.22*smooth(1.15,1.78,t);
   const rise=smooth(1.40,2.33,t), turn=smooth(1.40,2.85,t);
@@ -190,7 +192,9 @@ export function criarPersonagemAnimado(dados=globalThis.PersonagemCafe,{altura=1
       arm(tag,vec(s*(phone?.046:.085),phone?.645:.633,phone?.188:.180));
     }
   }
-  function posarInvestigacao(tempo=0) {
+  // opcoes.maosLivres: sem o alcance/casaco embutidos na mão esquerda — os dois braços
+  // ficam soltos ao lado do corpo (quem usa segurar() controla o braço que pega algo).
+  function posarInvestigacao(tempo=0,opcoes={}) {
     const t=clamp(tempo,0,4), p=trajectory(t), held=smooth(1.47,2.07,t), walk=smooth(2.25,2.80,t);
     const bob=-.023*walk*Math.sin(Math.PI*(t-2.25)/.46)**2;
     let hipHeight=mix(.719,rest.coxaD.y*altura-.034,p.rise)+bob;
@@ -213,10 +217,11 @@ export function criarPersonagemAnimado(dados=globalThis.PersonagemCafe,{altura=1
       leg(tag,vec((dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/altura,
         .059+foot.lift/altura,(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/altura));
       const swing=Math.sin((t-2.25)*Math.PI/.46)*walk;
-      const reach=tag==="E" ? smooth(.98,1.63,t)*(1-smooth(1.85,2.54,t)) : 0;
+      const casaco=tag==="E" && !opcoes.maosLivres;
+      const reach=casaco ? smooth(.98,1.63,t)*(1-smooth(1.85,2.54,t)) : 0;
       arm(tag,vec(s*mix(.126,.164,held)+s*.055*reach,
-        mix(.587,tag==="E"?.546:.450,held)+.018*reach,
-        mix(.150,tag==="E"?.107:.021,held)-.248*reach+.052*s*swing));
+        mix(.587,casaco?.546:.450,held)+.018*reach,
+        mix(.150,casaco?.107:.021,held)-.248*reach+.052*s*swing));
     }
     return p;
   }
@@ -226,7 +231,7 @@ export function criarPersonagemAnimado(dados=globalThis.PersonagemCafe,{altura=1
     const goal=pontoMao(lado).lerp(alvoWorld,fator);
     // Aim the wrist, then account for the wrist-to-palm offset in the deformed rig.
     const wrist=bones["mao"+tag].getWorldPosition(vec());
-    for(let i=0;i<2;i++) {
+    for(let i=0;i<4;i++) {
       const desired=wrist.add(goal.clone().sub(pontoMao(lado)));
       const target=bones.peito.worldToLocal(desired.clone()).add(rest.peito);
       arm(tag,target);

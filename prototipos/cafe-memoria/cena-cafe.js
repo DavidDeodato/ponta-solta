@@ -107,9 +107,10 @@ function criarCracha() {
     c.fillStyle = "#9aa0ac"; c.fillRect(24, 132, 130, 160);           // foto
     c.fillStyle = "#6b7180"; c.beginPath(); c.arc(89, 192, 34, 0, 7); c.fill();
     c.fillRect(49, 236, 80, 56);
-    c.fillStyle = "#1d2433"; c.font = "bold 52px Arial"; c.fillText("RAFAEL S.", 176, 172, 310);
+    c.fillStyle = "#1d2433"; c.font = "bold 52px Arial"; c.fillText("R", 176, 172, 310);
     // nome riscado / raspado
     c.strokeStyle = "#20232b"; c.lineWidth = 9; c.lineCap = "round";
+    c.fillStyle = "#f2f0ea"; c.beginPath(); c.moveTo(215, 120); c.lineTo(500, 118); c.lineTo(490, 214); c.lineTo(205, 222); c.fill();   // pedaço rasgado
     for (let i = 0; i < 7; i++) {
       c.beginPath(); c.moveTo(170 + i * 3, 150 + i * 7); c.lineTo(486 - i * 5, 146 + i * 8 + (i % 2) * 10); c.stroke();
     }
@@ -357,7 +358,8 @@ export function criarCenaCafe(scene) {
 
   // Crachá caído debaixo da cadeira do Rafael.
   const cracha = criarCracha();
-  cracha.position.set(.10, .007, -.62);   // acima da sombra da cadeira (y≈.005) cracha.rotation.y = 2.6;
+  cracha.position.set(.10, .007, -.62);   // acima da sombra da cadeira (y≈.005)
+  cracha.rotation.y = 2.6;
 
   const relogio = criarRelogio();
   const vulto = criarVulto();
