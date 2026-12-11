@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sons da memória — teste</title>
+<style>
+  body { background:#1b1612; color:#eadbc4; font:15px system-ui, sans-serif; padding:24px; max-width:720px; }
+  h1 { font-weight:500; font-size:20px; }
+  button { background:#2b231c; color:#eadbc4; border:1px solid #6b5640; border-radius:8px; padding:10px 14px; margin:4px; cursor:pointer; }
+  button.on { border-color:#f2c46b; color:#f2c46b; }
+  .ciano { border-color:#5fd4e0; } .lilas { border-color:#b48cf0; } .ouro { border-color:#d9a94a; }
+  section { margin:16px 0; } label { display:block; margin:8px 0; }
+  input[type=range] { width:100%; }
+</style>
+</head>
+<body>
+<h1>Café da Estação — sons</h1>
+<p>Clique em qualquer botão (o primeiro clique destrava o áudio).</p>
+<section>
+  <button id="amb">ambiente: off</button>
+  <button id="lente" class="ciano">fragmento (lente): off</button>
+</section>
+<section>
+  <button class="ouro" data-s="foco">foco</button>
+  <button class="ouro" data-s="pegar">pegar</button>
+  <button class="ouro" data-s="soltar">soltar</button>
+  <button data-s="tique">tique</button>
+  <button class="lilas" data-s="glitch">glitch</button>
+  <button class="ciano" data-s="pista">pista</button>
+  <button data-s="central">central</button>
+  <button data-s="erro">erro</button>
+  <button class="ouro" data-s="concluir">concluir</button>
+</section>
+<section>
+  <label>rebobinar (velocidade, s/s): <span id="vv">0</span>
+    <input id="vel" type="range" min="-30" max="30" step="0.5" value="0"></label>
+  <button id="zero">soltar fita (0)</button>
+  <label>volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+</section>
+<script type="module">
+  import { criarSons } from './sons-memoria.js';
+  const sons = criarSons();
+  window.sons = sons;
+  // chamadas antes de destravar devem ser no-op
+  sons.foco(); sons.rebobinar(5); sons.volume(0.8);
+  document.addEventListener('pointerdown', () => sons.destravar(), { capture: true });
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => sons[b.dataset.s]('teste'));
+  let ambOn = false, lenteOn = false;
+  amb.onclick = () => { ambOn = !ambOn; sons.ambiente(ambOn); amb.textContent = 'ambiente: ' + (ambOn ? 'on' : 'off'); amb.classList.toggle('on', ambOn); };
+  lente.onclick = () => { lenteOn = !lenteOn; sons.fragmento(lenteOn); lente.textContent = 'fragmento (lente): ' + (lenteOn ? 'on' : 'off'); lente.classList.toggle('on', lenteOn); };
+  vol.oninput = () => sons.volume(+vol.value);
+  zero.onclick = () => { vel.value = 0; };
+  // rebobinar é chamado a cada frame, como no jogo
+  (function loop() { const v = +vel.value; vv.textContent = v; sons.rebobinar(v); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>

@@ -191,3 +191,44 @@ export function criarComprovante() {
   malha(recibo, verso, new THREE.MeshLambertMaterial({ color: "#dfc5a1", side: THREE.BackSide }), 0, 0, 0);
   return recibo;
 }
+
+// Maleta de couro com faixa amarela (substitui o casaco: peça rígida, fácil de animar e de abrir).
+// Origem no centro do fundo, deitada: x = largura, z = profundidade (frente = +z, onde fica a alça).
+function textoPasta() {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 340;
+  const g = c.getContext("2d");
+  g.fillStyle = "#e6cf9f"; g.fillRect(0, 0, 512, 340);
+  g.strokeStyle = "#8c6a45"; g.lineWidth = 6; g.strokeRect(14, 14, 484, 312);
+  g.fillStyle = "#4b3128"; g.textAlign = "center";
+  g.font = "bold 40px monospace"; g.fillText("ORDENS DE SERVIÇO", 256, 90);
+  g.font = "bold 34px monospace"; g.fillText("PORTÃO DE CARGA", 256, 150);
+  g.font = "26px monospace"; g.fillText("Manutenção · Estação", 256, 205);
+  g.fillStyle = "#a3322c"; g.font = "bold 46px monospace";
+  g.save(); g.translate(256, 275); g.rotate(-.08); g.fillText("VIA ORIGINAL", 0, 0); g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+export function criarMaleta() {
+  const maleta = new THREE.Group();
+  maleta.name = "Maleta com faixa amarela";
+  const couro = "#4a2f2a", couroClaro = "#5d3b33", ouro = "#e6b54a", amarelo = "#ffd04d";
+  caixa(maleta, couro, 0, .0275, 0, .44, .055, .32);
+  caixa(maleta, "#2b1b18", 0, .054, 0, .41, .004, .29);       // forro escuro
+  const tampa = new THREE.Group(); tampa.position.set(0, .055, -.16); maleta.add(tampa);
+  caixa(tampa, couroClaro, 0, .022, .16, .44, .044, .32);
+  caixa(tampa, amarelo, .12, .023, .16, .06, .047, .325);       // a faixa amarela
+  caixa(tampa, "#2b1b18", 0, -.001, .16, .41, .003, .29);       // forro da tampa
+  const fechos = [-.13, .13].map(x => {
+    const f = new THREE.Group(); f.position.set(x, .055, .161); maleta.add(f);
+    caixa(f, ouro, 0, 0, .004, .045, .03, .01);
+    return f;
+  });
+  const alca = malha(maleta, new THREE.TorusGeometry(.055, .011, 6, 14, Math.PI), "#2a1a17", 0, .05, .168);
+  alca.position.set(0, .03, .16); alca.rotation.set(Math.PI / 2, 0, 0);
+  // conteúdo: pasta com as ordens de serviço
+  const pasta = new THREE.Mesh(new THREE.BoxGeometry(.34, .01, .23),
+    [material("#d9bd86"), material("#d9bd86"), new THREE.MeshLambertMaterial({ map: textoPasta() }), material("#d9bd86"), material("#d9bd86"), material("#d9bd86")]);
+  pasta.position.set(-.02, .062, 0); pasta.rotation.y = .04; maleta.add(pasta);
+  maleta.userData = { tampa, fechos, alca, pasta };
+  return maleta;
+}

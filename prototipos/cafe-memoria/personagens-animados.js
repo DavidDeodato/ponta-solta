@@ -25,17 +25,11 @@ for (const [tag,s] of [["D",-1],["E",1]]) {
   joint("mao"+tag,"antebraco"+tag,s*.23,.461,-.020);
 }
 const ids = Object.fromEntries(tree.map(b => [b.name,b.index]));
-function preparar(dados) {
-  if(cache.has(dados)) return cache.get(dados);
-  const g = new T.BufferGeometry();
-  g.setAttribute("position",new T.BufferAttribute(dados.positions,3));
-  g.setAttribute("normal",new T.BufferAttribute(dados.normals,3));
-  g.setAttribute("uv",new T.BufferAttribute(dados.uvs,2));
-  g.setIndex(new T.BufferAttribute(dados.indices,1));
-  const count = dados.positions.length/3;
+export function calcularPesos(positions) {
+  const count = positions.length/3;
   const index = new Uint16Array(count*4), weights = new Float32Array(count*4);
   for(let i=0;i<count;i++) {
-    const x=dados.positions[i*3], y=dados.positions[i*3+1], ax=Math.abs(x);
+    const x=positions[i*3], y=positions[i*3+1], ax=Math.abs(x);
     const tag=x<0 ? "D" : "E";
     const boundary = y<.64 ? .15 : mix(.15,.102,smooth(.64,.75,y));
     const arm = smooth(boundary-.013,boundary+.013,ax)*(1-smooth(.740,.798,y))*smooth(.32,.355,y);
@@ -52,13 +46,28 @@ function preparar(dados) {
     const total=influences.reduce((sum,p)=>sum+p[1],0);
     influences.forEach(([bone,weight],j)=>{index[4*i+j]=bone;weights[4*i+j]=weight/total;});
   }
-  g.setAttribute("skinIndex",new T.Uint16BufferAttribute(index,4));
-  g.setAttribute("skinWeight",new T.Float32BufferAttribute(weights,4));
+  return {index,weights};
+}
+function preparar(dados) {
+  if(cache.has(dados)) return cache.get(dados);
+  const g = new T.BufferGeometry();
+  g.setAttribute("position",new T.BufferAttribute(dados.positions,3));
+  g.setAttribute("normal",new T.BufferAttribute(dados.normals,3));
+  g.setAttribute("uv",new T.BufferAttribute(dados.uvs,2));
+  g.setIndex(new T.BufferAttribute(dados.indices,1));
+  const {index,weights}=dados.ossos??calcularPesos(dados.positions);
+  g.setAttribute("skinIndex",new T.BufferAttribute(index,4));
+  g.setAttribute("skinWeight",new T.BufferAttribute(weights,4));
   const textures = new T.TextureLoader(), pending=[];
   function load(data,color=false) {
     if(!data) return null;
     let texture;
-    pending.push(new Promise((done,fail)=>{texture=textures.load(data,done,undefined,fail);}));
+    if(typeof data==="string") {
+      pending.push(new Promise((done,fail)=>{texture=textures.load(data,done,undefined,fail);}));
+    } else {
+      texture=new T.Texture(data);
+      texture.needsUpdate=true;
+    }
     texture.flipY=false;
     if(color) texture.colorSpace=T.SRGBColorSpace;
     return texture;

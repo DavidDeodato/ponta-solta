@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>Ponta Solta · Laboratório das mãos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#1b1430;color:#efe6ff;font:14px/1.35 Bahnschrift,"Barlow Condensed",system-ui,sans-serif;overflow:hidden}
+  canvas{display:block}
+  #painel{position:absolute;left:12px;top:12px;width:300px;max-height:calc(100% - 24px);overflow:auto;background:#2a1f48ee;border-left:3px solid #ff604a;padding:12px 14px;border-radius:6px}
+  h1{margin:0 0 2px;font-size:13px;letter-spacing:.16em;color:#ffb48f}
+  h2{margin:0 0 10px;font-size:24px;color:#ffe3aa}
+  h3{margin:14px 0 6px;font-size:12px;letter-spacing:.12em;color:#c9b6ff;text-transform:uppercase}
+  label{display:flex;align-items:center;gap:6px;margin:3px 0}
+  label span{width:64px;color:#c9b6ff}
+  input[type=range]{flex:1;accent-color:#ff604a}
+  select,button,textarea{font:inherit;background:#1b1430;color:#efe6ff;border:1px solid #4a3a72;border-radius:4px;padding:4px 6px}
+  button{background:#ff604a;border:0;color:#fff;cursor:pointer;padding:6px 10px;margin:2px 2px 2px 0}
+  button.sec{background:#4a3a72}
+  textarea{width:100%;height:110px;font:11px/1.3 Consolas,monospace;box-sizing:border-box}
+  output{width:44px;text-align:right;font:12px Consolas,monospace;color:#ffe3aa}
+  #dica{position:absolute;right:12px;bottom:10px;color:#9d8cc8;font-size:12px}
+  #ajuda{background:#1b1430;border-radius:5px;padding:8px;margin:8px 0;font-size:12px;line-height:1.55;color:#d9ccff}
+  kbd{background:#4a3a72;border-radius:3px;padding:0 4px;font:11px Consolas,monospace;color:#ffe3aa}
+</style>
+</head>
+<body>
+<div id="painel">
+  <h1>PONTA SOLTA</h1>
+  <h2>Laboratório das mãos</h2>
+  <h3>Modo</h3>
+  <select id="modo"><option value="pegada">Montar pegada</option><option value="poses">Ver poses</option></select>
+  <button id="anima" class="sec">▶ Animar pegada</button>
+  <label><input type="checkbox" id="facetado" checked> facetado (estilo do jogo)</label>
+  <label><input type="checkbox" id="esqueleto"> mostrar esqueleto</label>
+  <div id="blocoPoses" hidden>
+    <h3>Pose</h3>
+    <select id="pose"></select>
+  </div>
+  <div id="blocoPegada">
+    <h3>Objeto</h3>
+    <label><span>objeto</span><select id="objeto"></select></label>
+    <label><span>pegada</span><select id="pegada"></select></label>
+    <label><span>mão</span><select id="lado"><option value="right">direita</option><option value="left">esquerda</option></select></label>
+    <div id="juntaSel"></div>
+    <div id="atravessando" style="font-size:12px;color:#ffb48f"></div>
+    <div style="margin-top:6px">
+      <button id="nova" class="sec">+ nova pegada</button><button id="restaurar" class="sec">↺ padrão</button>
+    </div>
+    <div id="salvo" style="font-size:11px;color:#9d8cc8"></div>
+    <details><summary style="cursor:pointer;color:#c9b6ff;margin-top:10px">ajuste fino (sliders)</summary>
+    <h3>Pulso no objeto</h3>
+    <div id="sliders"></div>
+    <h3>Dedos</h3>
+    <label><span>início</span><select id="base"></select></label>
+    <label><span>limite</span><select id="fechar"></select></label>
+    <label><input type="checkbox" id="auto" checked> fechar até encostar</label>
+    <label><span>folga</span><input type="range" id="folga" min=".7" max="1.2" step=".01" value=".92"><output id="folgaV">.92</output></label>
+    <label><input type="checkbox" id="manual"> ajustar cada dedo à mão (vira <code>pose</code> fixa)</label>
+    <div id="dedosManual" hidden></div>
+    </details>
+    <h3>JSON da pegada (cole em <code>userData.pegadas</code>)</h3>
+    <textarea id="json" spellcheck="false"></textarea>
+    <button id="copiar">Copiar JSON</button><button id="aplicarJson" class="sec">Aplicar JSON</button><br><button id="exportar">Copiar TODAS as pegadas</button>
+  </div>
+</div>
+<div id="dica">arrastar fora da mão = girar câmera · roda = zoom · botão direito = deslocar a vista</div>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>

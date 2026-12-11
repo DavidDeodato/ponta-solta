@@ -1,19 +1,9 @@
 import * as T from "../../demo/assets/three.module.min.js";
 import {criarPersonagemAnimado} from "./personagens-animados.js";
+import {moverNoCafe} from "./percurso.js";
 
-// Table and chair centres from buildShop. The counter is wide with a free aisle in front.
-const mobilia = [
-  [-3.48,-2.64,.81],[-1.63,-2.76,.81],[-3.57,.40,.81],[3.90,-.72,.81],[.075,-1.70,.81],
-  [-3.5,-1.84,.46],[-1.62,-1.85,.46],[-4.28,.50,.46],[-3.46,1.25,.46],
-  [3.34,.05,.46],[4.54,-.49,.46],[0,-.55,.48],
-];
 const PI2 = Math.PI*2;
 const clamp=T.MathUtils.clamp;
-
-function passagemLivre(x,z) {
-  if(x>-.04 && z< -2.57)return false;
-  return mobilia.every(([cx,cz,r])=>(x-cx)**2+(z-cz)**2>r*r);
-}
 
 function roupaDoJogador(base) {
   const material=base.clone();
@@ -61,7 +51,7 @@ export function criarJogador(scene,canvas) {
   rig.mesh.material=roupaDoJogador(rig.mesh.material);
   group.add(sombraNoChao());
   scene.add(group);
-  const cameraPosition=new T.Vector3(), look=new T.Vector3();
+  const cameraPosition=new T.Vector3(), look=new T.Vector3(), destino=new T.Vector3();
   let facing, distance=0, blend=0, time=0;
   let cameraActive=false;
 
@@ -70,10 +60,9 @@ export function criarJogador(scene,canvas) {
     facing??=angle;
     const requested=Math.hypot(forward,side);
     const passo=1.50*dt/Math.max(1,requested);
-    const nextX=clamp(eye.x+(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*passo,-5.5,5.56);
-    const nextZ=clamp(eye.z+(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*passo,-3.48,5.72);
-    const x=passagemLivre(nextX,eye.z)?nextX:eye.x;
-    const z=passagemLivre(x,nextZ)?nextZ:eye.z;
+    moverNoCafe(eye.x, eye.z, (-Math.sin(yaw)*forward+Math.cos(yaw)*side)*passo,
+      (-Math.cos(yaw)*forward-Math.sin(yaw)*side)*passo, destino);
+    const {x, z}=destino;
     const dx=x-eye.x,dz=z-eye.z,andou=Math.hypot(dx,dz);
     if(andou>1e-5) {
       const delta=T.MathUtils.euclideanModulo(Math.atan2(dx,dz)-facing+Math.PI,PI2)-Math.PI;

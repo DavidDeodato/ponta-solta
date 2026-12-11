@@ -89,7 +89,7 @@ function poster(p,x,y,z){
     g.fillStyle="#ef7b68";g.beginPath();g.arc(148,180,96,0,Math.PI*2);g.fill();
     poly(g,[[60,210],[86,288],[198,288],[223,210]],"#e5d2d1");g.strokeStyle="#e5d2d1";g.lineWidth=14;g.beginPath();g.arc(209,229,29,-1.8,1.6);g.stroke();
     g.fillStyle="#fbdfc3";g.textAlign="center";g.font="bold 32px Georgia";g.fillText("COADO",144,68);g.font="15px Consolas";g.fillText("DA CASA",144,331);grain(g,w,h,8000,.18);});
-  face(p,t,x,y,z,.60,.84);
+  return face(p,t,x,y,z,.60,.84);
 }
 function shadow(p,x,z,w,d){const m=drum(p,"#998593",x,.004,z,w,.002,d);m.rotation.y=.07;}
 function stool(p,x,z,angle=0){
@@ -102,12 +102,12 @@ function stool(p,x,z,angle=0){
   shadow(p,x,z,.55,.40);return g;
 }
 function croissant(p,x,y,z,s=1,rot=0){
-  const g=group(p,x,y,z);g.scale.setScalar(s);g.rotation.y=rot;
+  const g=group(p,x,y,z);g.scale.setScalar(s);g.rotation.y=rot;g.userData.pegavel={material:"pao"};
   const pts=[[-.18,0,-.03],[-.12,.03,.035],[-.052,.055,.075],[.024,.06,.09],[.102,.035,.058],[.175,.006,-.007]];
   pts.forEach(([xx,yy,zz],i)=>{const r=1-Math.abs(i-2.45)/5;const flake=lump(g,i%2?"#cc8065":"#e6a179",xx,yy,zz,.082*r,.085*r,.115*r);flake.rotation.z=(i-2.5)*.17;});
 }
 function mug(p,x,y,z,s=1){
-  const g=group(p,x,y,z);g.scale.setScalar(s);
+  const g=group(p,x,y,z);g.scale.setScalar(s);g.userData.pegavel={material:"ceramica",quebravel:true};
   drum(g,P.pale,0,.012,0,.132,.019);drum(g,P.cream,0,.082,0,.09,.115);drum(g,P.wine,0,.142,0,.077,.003);
   const hoop=mesh(g,new T.TorusGeometry(.044,.012,5,12),P.cream,.091,.087,0);hoop.rotation.y=.20;
   drum(g,"#c58c71",-.009,.144,.002,.047,.002);
@@ -116,9 +116,10 @@ function cafeTable(p,x,z,angle=0){
   const g=group(p,x,0,z);g.rotation.y=angle;shadow(p,x,z,.83,.57);
   drum(g,P.ink,0,.055,0,.33,.07);drum(g,P.plum,0,.42,0,.075,.76);
   drum(g,P.ink,0,.795,0,.61,.081);drum(g,P.coralShade,0,.84,0,.61,.055);drum(g,"#d59485",0,.872,0,.58,.012);
-  const xicara=criarXicaraPires();xicara.position.set(-.18,.879,.08);g.add(xicara);
-  block(g,P.paper,.21,1.02,-.10,.105,.22,.036).rotation.z=-.14;
-  block(g,P.deep,.21,.906,-.1,.15,.04,.087);
+  const xicara=criarXicaraPires();xicara.position.set(-.18,.879,.08);g.add(xicara);xicara.userData.pegavel={material:"ceramica",quebravel:true,cafe:true};
+  const menu=group(g,.21,.886,-.1);menu.userData.pegavel={material:"papel"};
+  block(menu,P.paper,0,.134,0,.105,.22,.036).rotation.z=-.14;
+  block(menu,P.deep,0,.02,0,.15,.04,.087);
 }
 function bakery(p){
   block(p,P.plum,2.37,.58,-3.45,4.5,1.15,1.15);block(p,P.ink,2.37,1.15,-3.45,4.6,.07,1.21);
@@ -144,8 +145,9 @@ function bakery(p){
   for(const i of [-1,1]){drum(machine,P.lilac,i*.21,.35,.18,.083,.13);rod(machine,P.ink,[i*.21,.31,.21],[i*.21+.10,.29,.37],.024);mug(machine,i*.21+.012,.12,.20,.63);}
   const gauge=drum(machine,P.paper,0,.56,.25,.047,.01);gauge.rotation.x=Math.PI/2;
   for(let i=0;i<4;i++){mug(machine,-.29+i*.19,.68,-.04,.60);}
-  drum(p,P.deep,3.62,1.40,-3.42,.18,.34);drum(p,P.lilac,3.62,1.67,-3.42,.13,.21);drum(p,P.ink,3.62,1.79,-3.42,.15,.025);
-  for(let i=0;i<3;i++){drum(p,P.lilac,4.00,1.26+i*.075,-3.40,.12,.03);}
+  const pote=group(p,3.62,1.235,-3.42);pote.userData.pegavel={material:"vidro",quebravel:true};
+  drum(pote,P.deep,0,.165,0,.18,.34);drum(pote,P.lilac,0,.435,0,.13,.21);drum(pote,P.ink,0,.555,0,.15,.025);
+  for(let i=0;i<3;i++){drum(p,P.lilac,4.00,1.26+i*.075,-3.40,.12,.03).userData.pegavel={material:"ceramica",quebravel:true};}
 }
 function plant(p,x,y,z,length,s=1){
   const g=group(p,x,y,z);g.scale.setScalar(s);drum(g,P.coralShade,0,0,0,.19,.29);drum(g,P.coral,0,.15,0,.20,.06);
@@ -158,29 +160,166 @@ function plant(p,x,y,z,length,s=1){
   }
 }
 function mergeStill(scene) {
-  scene.updateMatrixWorld(true);const batches=new Map(),remove=[];
-  scene.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.material?.transparent)return;const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry;
-    const pos=g.getAttribute("position"),norm=g.getAttribute("normal"),uv=g.getAttribute("uv");
-    if(!pos||!norm||!uv)return;
-    const items=batches.get(m.material)||{p:[],n:[],u:[]};batches.set(m.material,items);
-    const normalMatrix=new T.Matrix3().getNormalMatrix(m.matrixWorld),v=new T.Vector3();
-    for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld);items.p.push(v.x,v.y,v.z);v.fromBufferAttribute(norm,i).applyMatrix3(normalMatrix).normalize();items.n.push(v.x,v.y,v.z);items.u.push(uv.getX(i),uv.getY(i));}
-    remove.push(m);if(g!==m.geometry)g.dispose();
+  scene.updateMatrixWorld(true);
+  const batches = new Map();
+  scene.traverse(mesh => {
+    if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.material?.transparent) return;
+    for (let o = mesh; o; o = o.parent) if (o.userData.pegavel) return; // props pegáveis (fisica.js)
+    const geometry = mesh.geometry;
+    const {position, normal, uv} = geometry.attributes;
+    if (!position || !normal || !uv) return;
+    let batch = batches.get(mesh.material);
+    if (!batch) {
+      batch = {meshes: [], vertices: 0, corners: 0, indexed: false};
+      batches.set(mesh.material, batch);
+    }
+    batch.meshes.push(mesh);
+    batch.vertices += position.count;
+    batch.corners += geometry.index?.count ?? position.count;
+    if (geometry.index) batch.indexed = true;
   });
-  for(const m of remove)m.removeFromParent();
-  for(const [material,data] of batches){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(data.p,3));g.setAttribute("normal",new T.Float32BufferAttribute(data.n,3));g.setAttribute("uv",new T.Float32BufferAttribute(data.u,2));g.computeBoundingSphere();scene.add(new T.Mesh(g,material));}
+
+  const vector = new T.Vector3();
+  const normalMatrix = new T.Matrix3();
+  for (const [material, batch] of batches) {
+    const positions = new Float32Array(batch.vertices * 3);
+    const normals = new Float32Array(batch.vertices * 3);
+    const uvs = new Float32Array(batch.vertices * 2);
+    const IndexArray = batch.vertices > 65535 ? Uint32Array : Uint16Array;
+    const indices = batch.indexed ? new IndexArray(batch.corners) : null;
+    let vertexStart = 0;
+    let cornerStart = 0;
+    for (const mesh of batch.meshes) {
+      const {position, normal, uv} = mesh.geometry.attributes;
+      const index = mesh.geometry.index;
+      normalMatrix.getNormalMatrix(mesh.matrixWorld);
+      for (let i = 0; i < position.count; i++) {
+        const dest = vertexStart + i;
+        vector.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).toArray(positions, dest * 3);
+        vector.fromBufferAttribute(normal, i).applyNormalMatrix(normalMatrix).toArray(normals, dest * 3);
+        uvs[dest * 2] = uv.getX(i);
+        uvs[dest * 2 + 1] = uv.getY(i);
+      }
+      if (indices) {
+        const count = index?.count ?? position.count;
+        for (let i = 0; i < count; i++) indices[cornerStart++] = vertexStart + (index ? index.getX(i) : i);
+      }
+      vertexStart += position.count;
+      mesh.removeFromParent();
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute("position", new T.BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new T.BufferAttribute(normals, 3));
+    geometry.setAttribute("uv", new T.BufferAttribute(uvs, 2));
+    if (indices) geometry.setIndex(new T.BufferAttribute(indices, 1));
+    geometry.computeBoundingSphere();
+    scene.add(new T.Mesh(geometry, material));
+  }
 }
-export function buildShop(scene) {
+// --- Room shell: closed corners, ceiling, finished side/entrance walls. ---
+const ROOM={x0:-5.945,x1:6.015,z0:-4.66,z1:6.475,h:4.70};
+function chalkMenu(){return canvasTex(512,352,(g,w,h)=>{
+  g.fillStyle="#2c2a33";g.fillRect(0,0,w,h);grain(g,w,h,9000,.10);
+  g.fillStyle="#f1e6dc";g.textAlign="center";g.font="italic bold 46px Georgia";g.fillText("Cardápio",w/2,62);
+  g.strokeStyle="rgba(241,230,220,.55)";g.lineWidth=2;g.beginPath();g.moveTo(120,80);g.lineTo(392,80);g.stroke();
+  const items=[["Coado","7"],["Pingado","6"],["Pão na chapa","8"],["Croissant","9"],["Bolo de fubá","7"]];
+  g.font="26px Consolas";items.forEach(([n,v],i)=>{g.textAlign="left";g.fillStyle=i%2?"#f3c7b4":"#e9dff0";g.fillText(n,58,128+i*42);g.textAlign="right";g.fillText("R$ "+v,454,128+i*42);});
+  g.fillStyle="rgba(255,96,74,.8)";g.beginPath();g.arc(452,310,16,0,Math.PI*2);g.fill();
+});}
+function mirrorTex(){return canvasTex(128,256,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,"#e9def2");gr.addColorStop(.55,"#b7a6c8");gr.addColorStop(1,"#d9c6dc");g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle="rgba(255,255,255,.35)";poly(g,[[18,0],[46,0],[0,92],[0,40]],"rgba(255,255,255,.35)");poly(g,[[90,0],[100,0],[20,160],[10,160]],"rgba(255,255,255,.22)");
+  grain(g,w,h,1200,.05);
+});}
+// Lambert wainscot + rail + baseboard on a side wall (x = wall face, s = inward sign), split around openings.
+function sideWainscot(p,xFace,s,runs){
+  for(const [a,b] of runs){const zc=(a+b)/2,d=b-a;
+    block(p,P.plum,xFace+s*.055,.635,zc,.11,1.27,d);
+    block(p,P.lilac,xFace+s*.12,1.29,zc,.06,.05,d-.12);
+    block(p,P.ink,xFace+s*.13,.07,zc,.04,.14,d-.12);
+  }
+}
+function roomShell(p){
+  const {x0,x1,z0,z1,h}=ROOM,cx=(x0+x1)/2,W=x1-x0+.5,wallH=h+.12;
+  // Walls overlap each other at every corner (no gaps from any angle).
+  block(p,"#c1abc4",cx,wallH/2-.02,-4.74,W,wallH,.16);
+  block(p,"#b9a2be",-6.03,wallH/2-.02,.92,.17,wallH,11.6);
+  block(p,"#b9a2be",6.08,wallH/2-.02,.92,.13,wallH,11.6);
+  block(p,"#bdacc8",cx,wallH/2-.02,6.56,W,wallH,.17);
+  // Ceiling slab (bottom at h), cross beams, crown trim and lamp roses.
+  block(p,"#8a7095",cx,h+.06,.92,W,.12,11.8);
+  for(const zz of [-3.85,-2.55,-.45,1.35,3.15,4.95])block(p,"#5c4468",cx,h-.08,zz,x1-x0+.06,.16,.2);
+  block(p,"#5c4468",cx,h-.06,-1.63,x1-x0+.06,.12,.12);
+  block(p,P.deep,cx,h-.05,z0+.05,x1-x0,.10,.10);block(p,P.deep,cx,h-.05,z1-.05,x1-x0,.10,.10);
+  block(p,P.deep,x0+.05,h-.055,(z0+z1)/2,.10,.11,z1-z0);block(p,P.deep,x1-.05,h-.055,(z0+z1)/2,.10,.11,z1-z0);
+  for(const xx of [-3.73,-.72,3.65])drum(p,P.deep,xx,h-.14,-1.63,.11,.04);
+  // Side walls: wainscot like the back wall; right wall opens for the kitchen door.
+  sideWainscot(p,x0,1,[[-4.6,6.55]]);
+  // Left wall art: two framed prints between the tables.
+  for(const zz of [2.35,4.35]){block(p,P.deep,x0+.03,2.35,zz,.06,.98,.74);const art=poster(p,x0+.075,2.35,zz);art.rotation.y=Math.PI/2;}
+  sideWainscot(p,x1,-1,[[-4.6,-4.18],[-2.92,6.55]]);
+  // Entrance wall baseboard (split around the glass door).
+  block(p,P.ink,(x0+3.40)/2,.07,z1-.02,3.40-x0,.14,.04);block(p,P.ink,(5.0+x1)/2,.07,z1-.02,x1-5.0,.14,.04);
+}
+function rightWallDecor(p){
+  const xf=ROOM.x1,rot=-Math.PI/2;
+  // Kitchen door behind the counter.
+  const zd=-3.55;
+  block(p,P.deep,xf-.03,1.25,zd-.62,.10,2.50,.12);block(p,P.deep,xf-.03,1.25,zd+.62,.10,2.50,.12);block(p,P.deep,xf-.03,2.52,zd,.10,.12,1.36);
+  block(p,P.wine,xf-.02,1.22,zd,.04,2.44,1.12);
+  block(p,P.coralShade,xf-.05,.32,zd,.03,.36,1.0);
+  const port=drum(p,P.ink,xf-.05,1.72,zd,.20,.03);port.rotation.z=Math.PI/2;
+  const portGlass=drum(p,P.lilac,xf-.06,1.72,zd,.15,.03);portGlass.rotation.z=Math.PI/2;
+  rod(p,P.gold,[xf-.09,1.05,zd+.40],[xf-.09,1.35,zd+.40],.016);
+  block(p,P.deep,xf-.015,2.78,zd,.03,.32,.86);const kit=face(p,pageTexture("Cozinha","SÓ FUNCIONÁRIOS",P.plum,P.cream),xf-.04,2.78,zd,.78,.26);kit.rotation.y=rot;
+  // Chalkboard menu.
+  block(p,P.wood,xf-.03,2.30,-1.05,.06,1.30,1.86);
+  const menu=face(p,chalkMenu(),xf-.075,2.30,-1.05,1.70,1.17);menu.rotation.y=rot;
+  block(p,P.wood,xf-.09,1.66,-1.05,.12,.04,1.7);
+  // Framed mirror.
+  block(p,P.gold,xf-.03,2.40,1.75,.06,2.06,1.36);block(p,P.coralShade,xf-.045,2.40,1.75,.06,1.96,1.26);
+  const mir=face(p,mirrorTex(),xf-.09,2.40,1.75,1.14,1.84);mir.rotation.y=rot;
+  // Shelves with jars, mugs and a trailing plant.
+  for(const yy of [1.78,2.36]){block(p,P.wood,xf-.15,yy,4.10,.30,.045,1.5);
+    for(const zz of [3.5,4.7])block(p,P.ink,xf-.06,yy-.09,zz,.12,.14,.035);}
+  for(let i=0;i<4;i++){const jar=group(p,xf-.15,1.90+i%2*.02,3.58+i*.26);jar.userData.pegavel={material:"vidro",quebravel:true};drum(jar,[P.lilac,P.paper,P.coralShade][i%3],0,0,0,.07,.20+i%2*.04);drum(jar,P.ink,0,.12+i%2*.02,0,.075,.03);}
+  mug(p,xf-.15,2.38,3.62,.9);mug(p,xf-.15,2.38,3.90,.9);mug(p,xf-.15,2.38,4.18,.9);
+  plant(p,xf-.16,2.49,4.55,6,.7);
+}
+function entranceDecor(p,streetTex){
+  const z1=ROOM.z1;
+  // Street window: frame pierces the glass picture plane (no floating bars).
+  const wx=-.55,ww=5.5,wy0=.65,wy1=3.41,glass=new T.MeshBasicMaterial({map:streetTex,side:T.DoubleSide});
+  const win=mesh(p,plane,glass,wx,(wy0+wy1)/2,z1-.035,ww,wy1-wy0,1);win.rotation.y=Math.PI;
+  for(const xx of [wx-ww/2,wx+ww/2])block(p,P.deep,xx,(wy0+wy1)/2,z1-.07,.12,wy1-wy0+.12,.15);
+  for(const xx of [-1.47,.38])block(p,P.deep,xx,(wy0+wy1)/2,z1-.07,.07,wy1-wy0,.13);
+  block(p,P.deep,wx,wy1,z1-.07,ww+.12,.10,.15);block(p,P.deep,wx,2.06,z1-.07,ww,.06,.13);
+  block(p,P.wine,wx,wy0-.03,z1-.13,ww+.3,.08,.30);block(p,P.plum,wx,wy0-.10,z1-.06,ww+.2,.08,.14);
+  // Glass entrance door.
+  const dx=4.2,dw=1.30,dh=2.5;
+  block(p,P.deep,dx-dw/2-.06,(dh+.1)/2,z1-.06,.12,dh+.1,.16);block(p,P.deep,dx+dw/2+.06,(dh+.1)/2,z1-.06,.12,dh+.1,.16);
+  block(p,P.deep,dx,dh+.08,z1-.06,dw+.24,.14,.16);
+  for(const s of [-1,1])block(p,P.plum,dx+s*(dw/2-.07),dh/2,z1-.04,.14,dh,.06);
+  block(p,P.plum,dx,.26,z1-.04,dw-.28,.52,.06);block(p,P.plum,dx,dh-.06,z1-.04,dw-.28,.12,.06);block(p,P.plum,dx,1.12,z1-.04,dw-.28,.08,.06);
+  const doorTex=streetTex.clone();doorTex.repeat.set(.22,1);doorTex.offset.set(.62,0);const dg=mesh(p,plane,new T.MeshBasicMaterial({map:doorTex,side:T.DoubleSide}),dx,1.45,z1-.022,dw-.28,1.9,1);dg.rotation.y=Math.PI;
+  for(const yy of [.95,1.45])block(p,P.gold,dx-dw/2+.24,yy,z1-.09,.03,.03,.06);
+  rod(p,P.gold,[dx-dw/2+.24,.93,z1-.12],[dx-dw/2+.24,1.47,z1-.12],.018);
+  const open=face(p,pageTexture("Aberto","ENTRE, O CAFÉ ESTÁ PASSANDO",P.coral,P.cream),dx,1.95,z1-.08,.6,.2);open.rotation.y=Math.PI;
+  block(p,P.wine,dx,.008,z1-.42,1.2,.016,.6);
+}
+function* montarSalao(scene) {
   const p=group(scene),roomWidth=12.2;
   const floor=mesh(p,plane,new T.MeshLambertMaterial({map:tiles()}),0,-.008,0,16,16,1);floor.rotation.x=-Math.PI*.5;
-  block(p,"#c1abc4",0,2.24,-4.74,roomWidth,4.5,.16);block(p,"#b9a2be",-6.03,2.24,.3,.17,4.5,10);
+  yield;
+  roomShell(p);
   block(p,P.plum,0,.64,-4.56,roomWidth,1.28,.11);block(p,P.lilac,0,1.28,-4.48,roomWidth,.055,.065);
   block(p,"#b99caa",3.1,2.40,-4.55,5.68,2.13,.12);
   for(let i=0;i<13;i++)block(p,"#c8aeb8",.28+i*.45,2.37,-4.474,.018,1.99,.009);
   for(let i=0;i<4;i++)block(p,"#c8aeb8",3.1,1.52+i*.44,-4.467,5.68,.018,.01);
   face(p,street(),-2.87,2.37,-4.435,6.02,2.72);
-  for(let i=0;i<4;i++)block(p,P.plum,-5.88+i*1.98,2.41,-4.37,.088,2.86,.10);
-  for(const yy of [1.10,3.75])block(p,P.deep,-2.88,yy,-4.33,6.13,.09,.15);
+  yield;
+  for(let i=0;i<4;i++)block(p,P.plum,-5.88+i*1.98,2.41,-4.40,.088,2.86,.16);
+  for(const yy of [1.10,3.75])block(p,P.deep,-2.88,yy,-4.36,6.13,.09,.21);
   block(p,P.wine,-2.88,1.16,-4.20,6.05,.105,.39);
   let x=-5.89;for(let i=0;i<18;i++,x+=.34){
     const c=i%2?P.pale:P.coral;const awning=block(p,c,x+.17,3.55,-4.00,.341,.052,.87);awning.rotation.x=.22;
@@ -192,18 +331,22 @@ export function buildShop(scene) {
     cut(gg,i%2?"#d7bdaf":"#cbb5ae",[[0,0],[.19,0],[1.11,-1.72],[.90,-1.72]],0,.0005);}
   block(p,P.plum,-3.20,.40,-3.93,4.46,.31,.54);block(p,P.coralShade,-3.20,.57,-3.90,4.50,.14,.62);
   block(p,P.wine,-3.20,.85,-4.12,4.50,.46,.13);for(let i=0;i<15;i++)block(p,P.coralShade,-5.3+i*.30,.86,-4.041,.015,.42,.012);
+  yield;
   bakery(p);
+  yield;
   const sign=pageTexture("Café da Estação","PADARIA  •  SÃO PAULO",P.plum,P.cream);
   block(p,P.deep,2.20,3.0,-4.36,2.92,1.02,.12);face(p,sign,2.20,3.0,-4.29,2.83,.94);
   poster(p,.34,2.68,-4.39);poster(p,4.51,2.72,-4.39);
   block(p,P.deep,3.12,2.06,-4.18,2.21,.067,.32);
-  for(let i=0;i<6;i++){drum(p,[P.coralShade,P.lilac,P.paper][i%3],2.27+i*.29,2.23,-4.16,.095,.26+i%2*.05);drum(p,P.ink,2.27+i*.29,2.37+i%2*.025,-4.16,.102,.038);}
+  for(let i=0;i<6;i++){const jar=group(p,2.27+i*.29,2.23,-4.16);jar.userData.pegavel={material:"vidro",quebravel:true};drum(jar,[P.coralShade,P.lilac,P.paper][i%3],0,0,0,.095,.26+i%2*.05);drum(jar,P.ink,0,.14+i%2*.025,0,.102,.038);}
   plant(p,.16,3.85,-4.04,8,1.15);plant(p,5.16,2.24,-4.10,8,.87);
   cafeTable(p,-3.48,-2.64);cafeTable(p,-1.63,-2.76);stool(p,-3.5,-1.84,Math.PI);stool(p,-1.62,-1.85,Math.PI);
-  cafeTable(p,-3.57,.40,.5);stool(p,-4.28,.50,-1.45);stool(p,-3.46,1.25,Math.PI);
-  cafeTable(p,3.9,-.72);stool(p,3.34,.05,Math.PI*.83);stool(p,4.54,-.49,1.6);
+  cafeTable(p,-3.57,.40,.5);stool(p,-4.28,.50,1.71);stool(p,-3.46,1.25,Math.PI);
+  cafeTable(p,3.9,-.72);stool(p,3.34,.05,Math.PI*.83);stool(p,4.54,-.49,-1.92);
   cafeTable(p,.075,-1.70);
+  yield;
   povoarSalao(p);
+  yield;
   for(const xx of [-3.73,-.72,3.65]){
     rod(p,P.ink,[xx,4.72,-1.63],[xx,3.36,-1.63],.016);
     const lampshade=mesh(p,new T.LatheGeometry([new T.Vector2(.045,0),new T.Vector2(.085,-.035),new T.Vector2(.14,-.07),new T.Vector2(.31,-.166),new T.Vector2(.36,-.204),new T.Vector2(.35,-.216)],20),P.plum,xx,3.36,-1.63);
@@ -211,13 +354,23 @@ export function buildShop(scene) {
   }
   const signSide=face(p,pageTexture("FEITO AQUI","CAFÉ • PÃO • BOLO",P.coralShade,P.cream),-5.91,2.27,-1.95,1.60,.83);signSide.rotation.y=Math.PI/2;
   // Style persists when turning to look towards the entrance.
-  block(p,P.plum,6.08,2.18,.12,.13,4.38,9.81);block(p,"#bdacc8",0,2.12,6.56,12.25,4.40,.17);
-  const back=face(p,street(),-.55,2.03,6.44,5.50,2.76);back.rotation.y=Math.PI;
-  for(let i=0;i<4;i++)block(p,P.deep,-3.32+i*1.85,2.07,6.32,.075,2.82,.09);
-  for(let i=0;i<3;i++)block(p,P.deep,-.51,.72+i*1.34,6.33,5.68,.064,.09);
+  rightWallDecor(p);
+  yield;
+  entranceDecor(p,street());
   mergeStill(scene);
   // Kept outside the static batch: the chair travels during the recorded scrape.
   instalarCadeira(scene,-.70);
+}
+
+export function buildShop(scene) {
+  const etapas=montarSalao(scene);
+  while(!etapas.next().done){ /* A entrada desktop monta a sala de uma vez. */ }
+}
+export async function prepararSalaoEntreQuadros(aposQuadro){
+  const scene=new T.Scene(), etapas=montarSalao(scene);
+  let terminou=false;
+  while(!terminou)terminou=await aposQuadro(()=>etapas.next().done);
+  return scene;
 }
 
 const cadeiras = new WeakMap();
@@ -231,6 +384,8 @@ function instalarCadeira(scene,focusZ) {
   return chair;
 }
 
+// Usada pela versão VR (testemunha.js), que troca o casaco pela maleta.
+export function cadeiraDoSalao(scene,focusZ=-.70){return cadeiras.get(scene)||instalarCadeira(scene,focusZ);}
 export function buildWitness(scene,focusZ=-.70) {
   const rig=criarPersonagemAnimado(globalThis.PersonagemCafe,{altura:1.73});
   const actor=rig.root, chair=cadeiras.get(scene)||instalarCadeira(scene,focusZ);

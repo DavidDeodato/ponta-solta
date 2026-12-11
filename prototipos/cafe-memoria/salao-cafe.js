@@ -15,7 +15,7 @@ const cube = new THREE.BoxGeometry(1, 1, 1);
 const facet = new THREE.IcosahedronGeometry(1, 1);
 
 export const LOCAIS_SALAO = {
-  barista: { x: 3.81, z: -4.25, rotacao: -.23 },
+  barista: { x: 4.30, z: -4.25, rotacao: -.15 },
   leitora: { x: -3.5, z: -1.84, rotacao: Math.PI },
   cliente: { x: 3.34, z: .05, rotacao: Math.PI * .83 },
   leitura: { x: -3.60, z: -2.52, rotacao: Math.PI },
@@ -155,6 +155,7 @@ function card(parent, x, y, z) {
   const cover = new THREE.Group();
   cover.position.set(x, y, z);
   cover.rotation.y = -.17;
+  cover.userData.pegavel = { material: "papel" };
   parent.add(cover);
   const geometry = new THREE.PlaneGeometry(.20, .175);
   shape(cover, geometry, menuTexture, 0, .085, .04).rotation.x = -.38;
@@ -162,7 +163,8 @@ function card(parent, x, y, z) {
   box(cover, C.plum, 0, .011, .016, .216, .022, .14);
 }
 
-function setOnTable(parent, object, x, z, rotation = 0) {
+function setOnTable(parent, object, x, z, rotation = 0, pegavel = { material: "madeira" }) {
+  object.userData.pegavel = pegavel;
   object.position.set(x, 0, z);
   object.rotation.y = rotation;
   parent.add(object);
@@ -171,6 +173,7 @@ function setOnTable(parent, object, x, z, rotation = 0) {
 function tray(parent, x, z) {
   const tray = new THREE.Group();
   tray.position.set(x, 0, z);
+  tray.userData.pegavel = { material: "madeira" };
   parent.add(tray);
   box(tray, "#9b675d", 0, .017, 0, .36, .034, .24);
   for (const side of [-1, 1]) {
@@ -191,11 +194,73 @@ function tray(parent, x, z) {
 const NOMES_PESSOAS = {leitora:"Cliente lendo", cliente:"Cliente à mesa", barista:"Barista do balcão"};
 const ALTURAS = {leitora:1.65, cliente:1.76, barista:1.78};
 
+// Café extras stay alive with a few bone rotations per frame (no clips, Quest-cheap).
+const vivos = [];
+const alvoPano = new THREE.Vector3();
+function olhada(t, periodo, duracao) {
+  const u = ((t % periodo) + periodo) % periodo;
+  return THREE.MathUtils.smoothstep(u, 0, .7) * (1 - THREE.MathUtils.smoothstep(u, duracao - .7, duracao));
+}
+// Olhar do barista (cena-cafe.js): alvo em coordenadas de mundo, misturado com a animação parada.
+let alvoOlhar = null, pesoOlhar = 0, olharYaw = 0, olharPitch = 0, ultimoTempoSalao = null;
+const _olhar = new THREE.Vector3();
+export function olharBarista(posMundo) {
+  if (!posMundo) { alvoOlhar = null; return; }
+  (alvoOlhar ??= new THREE.Vector3()).copy(posMundo);
+}
+export function cabecaBarista(destino = new THREE.Vector3()) {
+  const v = vivos.find(p => p.tipo === "barista");
+  return v ? v.rig.bones.cabeca.getWorldPosition(destino) : null;
+}
+export function animarSalao(tempo) {
+  const dtSalao = ultimoTempoSalao === null ? 0 : THREE.MathUtils.clamp(tempo - ultimoTempoSalao, 0, .1);
+  ultimoTempoSalao = tempo;
+  pesoOlhar += ((alvoOlhar ? 1 : 0) - pesoOlhar) * Math.min(1, dtSalao * 4);
+  for (const { rig, tipo, fase } of vivos) {
+    const t = tempo + fase, b = rig.bones;
+    if (tipo === "barista") {
+      rig.posarEmPe(t);
+      b.peito.rotation.x += .012 * Math.sin(t * 1.6);
+      const pausa = Math.max(olhada(t, 9, 3), pesoOlhar), trabalho = 1 - pausa, w = t * 2.4;
+      b.cabeca.rotation.x += .26 * trabalho;
+      b.cabeca.rotation.y = -.10 * trabalho + .38 * pausa * Math.sin(t * .5 + 1);
+      rig.root.updateMatrixWorld(true);
+      alvoPano.set(-.16 + .08 * Math.cos(w), 1.08, .46 + .05 * Math.sin(w));
+      rig.segurar("direita", rig.root.localToWorld(alvoPano), .92 * trabalho);
+      if (pesoOlhar > .001) {
+        if (alvoOlhar) {
+          b.peito.worldToLocal(_olhar.copy(alvoOlhar)).sub(b.cabeca.position);
+          const yaw = THREE.MathUtils.clamp(Math.atan2(_olhar.x, _olhar.z), -1.15, 1.15);
+          const pitch = THREE.MathUtils.clamp(-Math.atan2(_olhar.y, Math.hypot(_olhar.x, _olhar.z)), -.5, .55);
+          const k = Math.min(1, dtSalao * 6);
+          olharYaw += (yaw - olharYaw) * k; olharPitch += (pitch - olharPitch) * k;
+        }
+        b.cabeca.rotation.y = THREE.MathUtils.lerp(b.cabeca.rotation.y, olharYaw, pesoOlhar);
+        b.cabeca.rotation.x = THREE.MathUtils.lerp(b.cabeca.rotation.x, olharPitch, pesoOlhar);
+      } else { olharYaw = b.cabeca.rotation.y; olharPitch = b.cabeca.rotation.x; }
+      continue;
+    }
+    const leitura = tipo === "leitora";
+    rig.posarSentado(t, leitura ? "leitura" : "celular");
+    b.peito.rotation.x += .014 * Math.sin(t * 1.5);
+    if (leitura) {
+      const ergue = olhada(t, 12, 3.4);
+      b.cabeca.rotation.y = .08 * Math.sin(t * .9) * (1 - ergue) + .40 * ergue;
+      b.cabeca.rotation.x += .025 * Math.sin(t * 1.8) * (1 - ergue) - .20 * ergue;
+    } else {
+      const ergue = olhada(t, 8, 2.6), lado = Math.floor(t / 8) % 2 ? 1 : -1;
+      b.cabeca.rotation.y = lado * .45 * ergue + .03 * Math.sin(t * .6);
+      b.cabeca.rotation.x -= .30 * ergue;
+    }
+  }
+}
+
 function criarPessoaDaCena(tipo, dados) {
   const rig = criarPersonagemAnimado(dados, {altura:ALTURAS[tipo]});
   const root = rig.root;
   root.name = NOMES_PESSOAS[tipo];
   root.userData.texturasProntas = rig.ready;
+  vivos.push({ rig, tipo, fase: vivos.length * 2.37 });
   if (tipo === "barista") {
     rig.posarEmPe(0);
     return root;
@@ -272,7 +337,7 @@ export function criarConjuntoMesa(tipo) {
   } else if (tipo === "pedido") {
     root.name = "Bandeja e croissant";
     tray(root, -.035, -.015);
-    setOnTable(root, criarAcucareiro(), .25, .04);
+    setOnTable(root, criarAcucareiro(), .25, .04, 0, { material: "ceramica", quebravel: true });
     setOnTable(root, criarCelular(), -.30, -.05, .22);
   } else {
     root.name = "Cardápio e guardanapos";
@@ -293,7 +358,12 @@ export function povoarSalao(scene) {
     const placement = LOCAIS_SALAO[tipo];
     asset.position.set(placement.x, person ? 0 : TABLE_TOP, placement.z);
     asset.rotation.y = placement.rotacao;
-    if (globalThis.PersonagensCafe?.[tipo] && (tipo === "leitora" || tipo === "cliente")) asset.translateZ(.228);
+    if (globalThis.PersonagensCafe?.[tipo] && (tipo === "leitora" || tipo === "cliente")) asset.translateZ(.10);
+    if (tipo === "barista") {
+      // The 1.24 m counter hid the barista's hands: stand him on a duckboard behind it.
+      asset.position.y = .20;
+      box(group, C.ink, 3.0, .10, -4.28, 3.1, .20, .44);
+    }
     group.add(asset);
   }
   return group;
