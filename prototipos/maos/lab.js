@@ -282,7 +282,16 @@ $("nova").onclick = () => {
   porNome[estado.obj].userData.pegadas[nome] = structuredClone(limpar(estado.def));
   listarPegadas(); $("pegada").value = nome; $("pegada").onchange();
 };
-$("restaurar").onclick = () => {
+// Gira o objeto dentro da mão (em torno do eixo do próprio objeto); a mão fica onde está.
+// Pulso no objeto novo = R⁻¹ · pulso no objeto antigo.
+for (const b of document.querySelectorAll("#girarObj button")) b.onclick = () => {
+  const eixo = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[b.dataset.eixo];
+  const rInv = new T.Quaternion().setFromAxisAngle(new T.Vector3(...eixo), +b.dataset.g * Math.PI / 180).invert();
+  const s = ladoEditavel(estado.def, estado.lado);
+  const p = new T.Vector3(...s.pos).applyQuaternion(rInv), q = rInv.clone().multiply(new T.Quaternion(...s.rot));
+  s.pos = p.toArray().map(v => Math.round(v * 1e4) / 1e4); s.rot = q.toArray().map(v => Math.round(v * 1e4) / 1e4);
+  paraSliders(estado.def); aplicar();
+};$("restaurar").onclick = () => {
   const p = PADRAO[estado.obj][estado.pegada];
   if (!p) {
     if (!confirm(`"${estado.pegada}" não existe no objetos.js. Apagar esta pegada?`)) return;

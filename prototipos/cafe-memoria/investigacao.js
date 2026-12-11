@@ -587,7 +587,17 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         q.setFromRotationMatrix(new T.Matrix4().lookAt(cabeca, livro.position, new T.Vector3(0, 1, 0)));
         livro.quaternion.slerp(q, 1 - Math.exp(-4 * dt));
       }
-      // abre quando está perto dos olhos e virado para eles
+      else {
+        // Na mão: o caderno se vira sozinho para você, preso pela borda de baixo na palma.
+        const h = estado.seguros.get(livro);
+        const palma = v.set(.001, -.019, -.056).applyQuaternion(h.pulsoQ ?? h.quat).add(h.pulso ?? h.midpoint);
+        q.setFromRotationMatrix(new T.Matrix4().lookAt(cabeca, palma, new T.Vector3(0, 1, 0)));
+        q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -.25));   // leve inclinação, como quem lê
+        if (!livro.userData.virado) { livro.quaternion.copy(q); livro.userData.virado = true; }
+        else livro.quaternion.slerp(q, 1 - Math.exp(-14 * dt));
+        livro.position.copy(palma).add(v2.set(0, .085, .015).applyQuaternion(livro.quaternion));
+      }
+      if (!naMao) livro.userData.virado = false;      // abre quando está perto dos olhos e virado para eles
       v.copy(livro.position); v2.set(0, 0, 1).applyQuaternion(livro.quaternion);
       v3.subVectors(cabeca, v); const d = v3.length(); v3.normalize();
       perto = d < (naMao ? .75 : .95) && v2.dot(v3) > .2;
