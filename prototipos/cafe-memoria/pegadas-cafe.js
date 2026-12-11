@@ -1,17 +1,19 @@
 // Pegadas do caderno e da lupa, montadas no laboratório das mãos (prototipos/maos, objetos
 // "caderno" e "lupa"). Cole aqui o JSON do lab ("Copiar JSON"). No mesmo navegador do lab,
 // o que estiver salvo lá (localStorage) tem prioridade, para ajustar e testar na hora.
-import { pegadaPor } from "../maos/objetos.js";
+
 
 const PADRAO = {
   caderno: {
     formas: [{ tipo: "caixa", centro: [0, 0, 0], meio: [.085, .11, .006], arredondado: .002 }],
-    pegadas: { lendo: pegadaPor([0, 0, 1], [0, 1, 0], [0, -.06, -.018], { base: "chapa", fechar: "punho" }) },
+    // ajustada no lab em 11/12
+    pegadas: { lendo: {"pos":[-0.0002,-0.1149,-0.0488],"rot":[0,-0.7071,0.7071,0],"base":"chapa","fechar":"punho","esquerda":{"pos":[-0.0032,-0.1178,-0.0555],"rot":[0,-0.7071,0.7071,0]}} },
     usar: "lendo",
   },
   lupa: {
     formas: [{ tipo: "cilindro", centro: [0, -.125, 0], raio: .013, meiaAltura: .055, eixo: "y" }],
-    pegadas: { punho: pegadaPor([0, 0, 1], [1, 0, 0], [0, -.13, -.0175], { base: "cilindro", fechar: "punho" }) },
+    // ajustada no lab em 11/12 (dedos fixos)
+    pegadas: { punho: {"pos":[-0.072,-0.135,0.0437],"rot":[-0.4597,0.4465,0.5832,-0.4991],"base":"cilindro","fechar":"punho","pose":{"thumb":{"f":[0.3,0.412,-0.242],"a":-0.05,"g":0.6},"index-finger":{"f":[1.077,1.149,0.618],"a":0,"g":0},"middle-finger":{"f":[1.26015625,1.353106689453125,0.699615478515625],"a":0,"g":0},"ring-finger":{"f":[0.97041015625,1.4113189697265625,0.7298858642578125],"a":0,"g":0},"pinky-finger":{"f":[-0.35,1.521,0.681],"a":-0.245,"g":0}},"esquerda":{"pos":[0.072,-0.135,0.0437],"rot":[-0.4597,-0.4465,-0.5832,-0.4991],"pose":{"thumb":{"f":[0.3,0.412,-0.242],"a":-0.05,"g":0.6},"index-finger":{"f":[1.077,1.149,0.618],"a":0,"g":0},"middle-finger":{"f":[1.26015625,1.353106689453125,0.699615478515625],"a":0,"g":0},"ring-finger":{"f":[0.97041015625,1.4113189697265625,0.7298858642578125],"a":0,"g":0},"pinky-finger":{"f":[-0.35,1.317,0.705],"a":0.265,"g":0}}}} },
     usar: "punho",
   },
 };
