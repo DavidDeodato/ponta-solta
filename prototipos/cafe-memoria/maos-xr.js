@@ -22,12 +22,16 @@ export function createHandInteraction(rig, _cup, _table, canvas) {
     quat: new T.Quaternion(),
     pulso: new T.Vector3(),
     pulsoQ: new T.Quaternion(),
+    palma: new T.Vector3(),       // origem do gripSpace (centro da palma), mundo
+    mira: new T.Quaternion(),     // targetRaySpace: -Z = para onde o controle aponta, mundo
+    alinhar: null,                // fn(hand, obj): pose do objeto na mão vinda do CONTROLE (não do lab)
     closed: false,
     ocupada: false,
     source: null,
     frameReady: false,
     lastSeen: -Infinity,
-    segurarObjeto(obj, def) {
+    segurarObjeto(obj, def, alinhar = null) {
+      this.alinhar = alinhar;
       if (!this.modelo) { this.objetoLab = obj; return; }
       if (this.modelo.peg.objeto === obj) return;
       this.modelo.peg.segurar(obj, def, obj.userData.formas);
@@ -35,6 +39,7 @@ export function createHandInteraction(rig, _cup, _table, canvas) {
     soltarObjeto(obj) {
       if (!this.modelo) { if (!obj || this.objetoLab === obj) this.objetoLab = null; return; }
       if (obj && this.modelo.peg.objeto !== obj) return;
+      this.alinhar = null;
       if (this.modelo.peg.objeto) this.modelo.peg.soltar();
     },
     objetoNaMao() { return this.modelo?.peg.objeto ?? null; },
@@ -64,13 +69,20 @@ export function createHandInteraction(rig, _cup, _table, canvas) {
     pulsoLocal.copy(PULSO_NO_GRIP).applyQuaternion(rotacao).add(pose.transform.position);
     hand.pulso.copy(pulsoLocal).applyQuaternion(rig.quaternion).add(rig.position);
     hand.pulsoQ.copy(hand.quat);
+    hand.palma.copy(pose.transform.position).applyQuaternion(rig.quaternion).add(rig.position);
+    const raio = source.targetRaySpace && frame.getPose(source.targetRaySpace, space);
+    if (raio) hand.mira.copy(rig.quaternion).multiply(rotacao.clone().copy(raio.transform.orientation));
+    else hand.mira.copy(hand.quat);
     const m = hand.modelo;
     if (m) {
       m.mao.grupo.visible = true;
       if (m.peg.objeto) {
-        m.peg.objetoNaMao(hand.pulso, hand.pulsoQ);   // o objeto vai para onde a mão real está
+        // A pose do objeto vem do controle (frente = para onde ele aponta; caderno = virado
+        // para você). A mão visual se encaixa no objeto com os dedos da pegada do lab.
+        if (hand.alinhar) hand.alinhar(hand, m.peg.objeto);
+        else m.peg.objetoNaMao(hand.pulso, hand.pulsoQ);
         m.peg.objeto.updateMatrixWorld(true);
-        m.peg.atualizar(dt);                          // e a mão visual fica encaixada nele
+        m.peg.atualizar(dt);
         m.pose = null;
       } else {
         m.mao.posicionar(pulsoLocal, rotacao);

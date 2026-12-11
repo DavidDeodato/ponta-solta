@@ -411,6 +411,22 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   function vibrarMao(lado, i, ms) { for (const h of maos()) if (h.side === lado && h.source) vibrar(h.source, i, ms); }
   function maos() { return hands?.estados?.() ?? []; }
 
+  // Pose das ferramentas na mão, sempre a partir do CONTROLE e da cabeça (independe de como a
+  // pegada foi montada no lab): lupa com o vidro para onde o controle aponta e o aro em cima;
+  // caderno à frente da mão, virado para o rosto, levemente inclinado como quem lê.
+  const _m4 = new T.Matrix4(), _up = new T.Vector3(0, 1, 0), _incl = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -.25);
+  function alinharLupa(h, obj = lupa) {
+    const cima = v2.set(0, 1, 0).applyQuaternion(h.mira);
+    obj.quaternion.copy(h.mira);
+    obj.position.copy(h.palma ?? h.midpoint).addScaledVector(cima, .125)
+      .add(v3.set(0, 0, -.02).applyQuaternion(h.mira));
+  }
+  function alinharLivro(h, obj = livro) {
+    const frente = v3.set(0, 0, -1).applyQuaternion(h.mira ?? h.quat);
+    const centro = v2.copy(h.palma ?? h.midpoint).addScaledVector(frente, .06).add(_up.clone().multiplyScalar(.1));
+    obj.quaternion.setFromRotationMatrix(_m4.lookAt(cabeca, centro, _up)).multiply(_incl);
+    obj.position.copy(centro);
+  }
   function explicarLupa() {
     if (estado.explicouLupa) return;
     estado.explicouLupa = true;
@@ -536,10 +552,10 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         if (melhor) {
           if (melhor.obj === recibo) { reciboDentro.visible = false; recibo.visible = true; }
           estado.seguros.set(melhor.obj, h); h.ocupada = true; sons.pegar(); vibrar(h.source, .5, 40);
-          if (melhor.obj === lupa) { h.segurarObjeto?.(lupa, PEGADAS.lupa); explicarLupa(); }
+          if (melhor.obj === lupa) { h.segurarObjeto?.(lupa, PEGADAS.lupa, alinharLupa); explicarLupa(); }
           if (melhor.obj === alca) { estado.loop = false; estado.tocouFita = true; }
           if (melhor.obj === lupa) chamarFita();
-          if (melhor.obj === livro) { h.segurarObjeto?.(livro, PEGADAS.caderno); sons.tique(); }
+          if (melhor.obj === livro) { h.segurarObjeto?.(livro, PEGADAS.caderno, alinharLivro); sons.tique(); }
         }
       }
       if (segurando && soltou) { soltarObjeto(segurando, h); continue; }
@@ -557,11 +573,10 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       estado.tempo = novo;
     } else if (obj === lupa) {
       if (h.objetoNaMao?.() === lupa) return;   // a mão do lab já encaixa e move a lupa
-      lupa.position.copy(h.midpoint).add(v.set(0, .04, -.1).applyQuaternion(h.quat)); lupa.quaternion.copy(h.quat);
+      alinharLupa(h);
     } else if (obj === livro) {
       if (h.objetoNaMao?.() === livro) return;
-      livro.position.copy(h.midpoint).add(v.set(0, .06, -.08).applyQuaternion(h.quat));
-      livro.quaternion.copy(h.quat).multiply(qAberto);
+      alinharLivro(h);
     } else if (obj === recibo) {
       recibo.position.copy(h.midpoint).add(v.set(0, .05, -.06).applyQuaternion(h.quat));
       recibo.quaternion.copy(h.quat).multiply(q.setFromEuler(new T.Euler(-1.1, 0, 0)));
@@ -587,17 +602,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         q.setFromRotationMatrix(new T.Matrix4().lookAt(cabeca, livro.position, new T.Vector3(0, 1, 0)));
         livro.quaternion.slerp(q, 1 - Math.exp(-4 * dt));
       }
-      else {
-        // Na mão: o caderno se vira sozinho para você, preso pela borda de baixo na palma.
-        const h = estado.seguros.get(livro);
-        const palma = v.set(.001, -.019, -.056).applyQuaternion(h.pulsoQ ?? h.quat).add(h.pulso ?? h.midpoint);
-        q.setFromRotationMatrix(new T.Matrix4().lookAt(cabeca, palma, new T.Vector3(0, 1, 0)));
-        q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -.25));   // leve inclinação, como quem lê
-        if (!livro.userData.virado) { livro.quaternion.copy(q); livro.userData.virado = true; }
-        else livro.quaternion.slerp(q, 1 - Math.exp(-14 * dt));
-        livro.position.copy(palma).add(v2.set(0, .085, .015).applyQuaternion(livro.quaternion));
-      }
-      if (!naMao) livro.userData.virado = false;      // abre quando está perto dos olhos e virado para eles
+      // abre quando está perto dos olhos e virado para eles
       v.copy(livro.position); v2.set(0, 0, 1).applyQuaternion(livro.quaternion);
       v3.subVectors(cabeca, v); const d = v3.length(); v3.normalize();
       perto = d < (naMao ? .75 : .95) && v2.dot(v3) > .2;
