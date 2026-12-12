@@ -1,62 +1,77 @@
 # Ponta Solta — roteiro narrativo
 
-O protagonista acorda no hospital com lacunas na memória sobre o dia em que foi agredido. Seu celular sumiu. No último áudio que enviou à irmã, ele disse que achava que um rapaz do Café da Estação estava seguindo seus passos. A irmã guardou a mensagem. A polícia tem o relato da chegada ao hospital, mas ainda procura o local da agressão e quem o levou até lá.
+Téo prometeu jantar com a irmã às oito. A última notícia que ela recebeu foi um áudio em que ele dizia que o rapaz do café o seguia. Agora Téo está no Hospital Santa Luzia. Seu celular desapareceu e ele não se lembra de quem o levou até ali.
 
-O jogador refaz aquele dia para descobrir quem o agrediu, por quê e quem o salvou. A Central reconstrói cenários a partir de fragmentos de imagem e som que o aparelho consegue recuperar das lembranças do protagonista. Quando falta informação, a montagem preenche as lacunas com uma hipótese. Na reconstrução, o jogador pode voltar a um momento, perguntar de onde veio um detalhe e comparar a montagem com o trecho que sobreviveu. A Central orienta a busca. Cabe ao jogador interpretar o que encontrou.
+**Este roteiro revela o desfecho da [campanha jogável](../index.html).** O jogador precisa descobrir quem seguiu Téo na saída do café, quem o agrediu na escada e quem o socorreu. O [guia de jogo](guia-de-jogo.md) apresenta os controles e oferece dicas sem revelar as respostas.
 
-O roteiro abaixo contém o desfecho. O [protótipo jogável](../prototipos/abertura-memoria/) vai do hospital até a descoberta do recibo no café. A anotação no verso, as lembranças seguintes e o desfecho fazem parte deste roteiro.
+**Percurso** · [Hospital](#hospital-santa-luzia) · [Café](#café-da-estação) · [Galeria](#galeria-da-estação) · [Corredor](#corredor-de-serviço) · [Escada](#escada-de-serviço) · [Desfecho](#a-ligação-para-a-irmã) · [Antecedentes](#antecedentes-dos-personagens)
 
-## Personagens
+## Hospital Santa Luzia
 
-- **Protagonista.** Naquele dia, saiu para buscar um fone no conserto e tinha combinado de jantar com a irmã. Começou a desconfiar quando viu um desconhecido indo atrás dele.
-- **Rafael.** O rapaz do café trabalha na manutenção da estação. Levou consigo as vias de ordens de serviço que mostram que o portão de carga foi reaberto com um defeito conhecido. Pretende entregar os papéis a uma representante dos trabalhadores.
-- **Mauro.** Supervisor de Rafael. Assinou a liberação do portão antes do reparo. Quando o portão desceu sobre o braço de um funcionário, registrou o acidente como erro de operação e mandou descartar as vias antigas das ordens de serviço.
-- **Cida.** Dona do quiosque de chaves da galeria. Já conhece Rafael, que costuma passar por ali na saída do trabalho.
-- **Irmã.** Guarda o áudio que dá início à investigação. No presente, acompanha o protagonista e ajuda a encaminhar o que ele recupera à polícia.
+Após a abertura *A noite do jantar*, Téo desperta no hospital. Lembra-se de que saiu para buscar o fone e pediu à irmã que guardasse sua parte do jantar. A médica conta que a irmã esteve ali na véspera e deixou o próprio celular ao lado da cama. Na conversa com “Mano”, Téo encontra uma mensagem sobre uma parada perto da estação. Ao reproduzir o áudio seguinte, ouve a própria voz.
 
-## Roteiro
+> “Mano, acho que o cara do café veio atrás de mim. Depois eu te ligo.”
 
-### Abertura · Hospital, no presente
+Téo nem sequer se lembra de ter entrado em um café. A médica o convida a conhecer a Central, um equipamento experimental que reúne fragmentos de memória e preenche as lacunas com hipóteses. Na sala de reconstrução, Téo encaixa um cartucho cinza para rever um chamado que ouviu no corredor. Na montagem da Central, a luz acende à direita. A gravação preservada mostra a luz à esquerda.
 
-O protagonista acorda na mesma noite, sem lembrar de como chegou ali. A irmã toca o último áudio que recebeu. “Mano, acho que o cara do café veio atrás de mim. Depois eu te ligo.” De manhã, eles só tinham falado da retirada do fone e do jantar marcado. Na sacola de pertences do pronto-socorro há um casaco molhado. A Central recupera o salão e indica a mesa do rapaz. O jogador entra na primeira lembrança querendo entender por que teria desconfiado dele.
+Ao comparar os dois trechos, Téo entende como uma lembrança convincente pode estar errada. Decide examinar as próprias memórias. Reconhece o letreiro do Café da Estação e encaixa o cartucho verde, de número 01.
 
-### 1 · Café da Estação, começo da tarde
+## Café da Estação
 
-Antes de ir à galeria buscar o fone, o protagonista para para tomar um café. Rafael, sentado perto do balcão, tira o casaco escuro com faixa amarela e o deixa secando no encosto. Quando ele se levanta, a Central monta uma versão em que o casaco vai junto. Ao rever o momento do arrasto da cadeira, o jogador encontra o recorte em que a faixa permanece no encosto.
+A xícara com o nome de Téo e sua comanda o situam na mesa 7, onde pediu dois cafés coados às 15h31. A placa da mesa 4 e a comanda do balcão identificam o outro cliente. Rafael pediu um coado às 15h38. Um crachá caído indica que ele trabalhava na manutenção da estação e começaria o turno às 16h.
 
-Examinar o bolso traz de volta a sensação do papel dobrado. O protagonista lembra que saiu usando aquele casaco. Estava chovendo e ele o pegou por engano, tomando-o pelo casaco escuro que tinha deixado na cadeira ao lado. No verso do recibo, o jogador lê **“Galeria da Estação · armário 12 · 17h”**. A galeria já fazia parte do caminho do protagonista. Agora o jogador tem um ponto de partida para reconstruir o que aconteceu lá.
+A barista confirma o pedido e se lembra de que Rafael saiu às pressas, sem levar nada. Na montagem da Central, porém, ele se levanta e sai com uma maleta. Para esclarecer a contradição, o jogador volta a fita até o arrasto da cadeira e examina a cena com a lupa.
 
-### 2 · Galeria, fim de tarde
+A comparação revela **três falhas da Central**. A maleta permaneceu na mesa 4. O vulto que Téo vira na janela desaparece no trecho preservado. O relógio marcava 15h40, embora a montagem indicasse 17h. No fim da fita, Téo reconhece a própria mão erguendo a maleta pela alça.
 
-Com o fone em mãos, o protagonista percebe Rafael atrás dele no reflexo da vitrine do quiosque da Cida. Apressa o passo e envia o áudio à irmã. A montagem faz parecer que Rafael o chama antes do envio da mensagem. O som da prensa de chaves no quiosque ajuda a alinhar os fragmentos. No trecho preservado, Rafael só consegue falar com ele depois do envio. “Ei, essa jaqueta é minha. Tem um papel no bolso.”
+O jogador registra no caderno a hipótese que explica a perseguição. **Rafael queria a maleta de volta.** Ao soltar os dois fechos e levantar a tampa, Téo encontra ordens de serviço do portão de carga e um recibo dobrado. No verso, lê “Galeria da Estação · armário 12 · 17h”. O horário que aparecia no relógio pertence à anotação.
 
-O jogador descobre que a perseguição aconteceu e por que começou. O protagonista devolve o recibo. Como a chuva aperta, fica com o casaco emprestado enquanto Rafael abre o armário 12. Lá dentro há o envelope com as ordens de serviço. Cida comenta que a mulher combinada para buscar o envelope ainda não chegou.
+A lembrança se completa com **dez pistas e três falhas** no caderno. As pistas são a xícara, a placa da mesa 4, as duas comandas, o crachá, os dois relatos da barista, a mão na alça, as ordens de serviço e o verso do recibo.
 
-### 3 · Armários e corredor de serviço, pouco antes das 17h
+## Galeria da Estação
 
-Mauro percebe a falta das vias no arquivo e vê Rafael abrir o armário na galeria. Cobra o envelope. O protagonista começa a filmar quando Mauro diz que o funcionário machucado “já assinou que a culpa foi dele”. Rafael pede ao protagonista que leve o envelope até Cida, que pode guardá-lo até a chegada da representante. O protagonista sai pelo corredor lateral. Antes de descer, encaixa o envelope atrás de uma placa solta no patamar ao perceber que alguém o seguiu até ali.
+De volta à bancada do hospital, Téo vê o recibo ao lado do registro do café e encaixa o cartucho 02. Uma dúvida permanece. Quando enviou o áudio à irmã, ele já tinha ouvido Rafael chamá-lo?
 
-Na montagem, a figura que o segue continua sendo Rafael. A memória da rua e o relato no áudio puxam a Central nessa direção. Na cena do corredor, o jogador ouve novamente uma chamada curta do rádio da manutenção e recupera o reflexo de Mauro com o rádio preso ao cinto no vidro do armário. O reflexo situa Mauro no corredor. O que ele fez só aparece na lembrança da escada.
+No quiosque de chaves de Cida, uma prensa produz uma batida curta seguida de duas rápidas. O mesmo ritmo aparece em duas gravações. Uma contém o fim do recado de Téo. Na outra, Rafael o chama pelo nome. O jogador desloca a fita de Rafael até que as três batidas coincidam.
 
-### 4 · Escada de serviço, no fim da tarde
+**O áudio foi enviado antes do chamado.** Téo estava assustado quando gravou a mensagem e ainda desconhecia o motivo da aproximação de Rafael.
 
-Na lembrança da queda, o jogador cruza dois instantes. No primeiro, Mauro exige o celular e tenta tomá-lo. Quando o protagonista recua, Mauro o empurra. O protagonista bate a cabeça no degrau e o celular cai no chão. Ainda atordoado, ele vê Mauro recolher o aparelho e revirar a bolsa à procura do envelope. Mauro sai sem encontrar os papéis.
+No armário 12, o jogador encontra um envelope com a via que faltava entre os papéis da maleta. Na ordem de serviço do portão de carga, dois registros chamam a atenção. O reparo consta como pendente e a reabertura foi autorizada. A assinatura é de Mauro, supervisor de Rafael.
 
-No segundo instante, a luz da escada já se apagou. Rafael chega depois e a acende. O jogador ouve a voz dele pedindo ajuda à Cida. Os dois levam o protagonista de carro ao pronto-socorro. Rafael diz à equipe que o encontrou numa escada. Ainda assustado com o que viu na galeria, ele sai sem dar o nome nem indicar o endereço. A figura que seguiu o protagonista no começo da tarde também foi quem voltou para socorrê-lo.
+## Corredor de serviço
 
-### Desfecho · Hospital, no presente
+Às 17h, Téo está com o envelope. Rafael lhe pediu que levasse a via até Cida. Téo se recorda de ter ligado a câmera do celular quando Mauro falou sobre o funcionário que sofreu um acidente no portão.
 
-O jogador reúne três conclusões para contar à irmã. Rafael o seguiu pelo casaco e o socorreu depois da queda. Mauro o empurrou para tomar o celular e impedir que o vídeo e as ordens de serviço viessem a público. O envelope ficou atrás da placa no patamar.
+> “Ele já assinou que a culpa foi dele.”
 
-A irmã passa a localização à polícia, que recupera as vias originais. As ordens mostram que Mauro autorizou a reabertura do portão com o defeito em aberto. Cida confirma que viu o supervisor sair pelo corredor antes de Rafael pedir ajuda e que levou o protagonista ao hospital com ele. A investigação chega ao fim com o relato reconstituído, as ordens recuperadas e uma testemunha. Na última cena, Rafael visita o protagonista. O casaco é devolvido.
+Téo ouve passos atrás de si. Seria Rafael outra vez? Ao limpar o vidro embaçado do posto de rádio, o jogador distingue o reflexo de um homem com um aparelho no cinto. Testa os dois canais. O canal 01, da manutenção, produz apenas um chiado. Ao chamar o canal 02, da supervisão, o jogador vê a luz do rádio acender no reflexo.
 
-## Como as descobertas se encadeiam
+Era Mauro. Ele vira Téo filmar a conversa e agora o seguia pelo corredor. Perto da escada, Téo percebe que a placa de saída do patamar 01 está solta. Abre uma fresta, esconde o envelope atrás dela e segue adiante.
 
-| O jogador encontra | O que consegue concluir | Para onde a pista leva |
-| --- | --- | --- |
-| Faixa no encosto e recibo no bolso | O casaco ficou no café e o protagonista saiu vestindo a peça. | Galeria e armário 12 |
-| Prensa de chaves e fala de Rafael | Rafael o seguiu para recuperar o casaco e o papel. | Entrega do envelope |
-| Ordens de serviço, rádio e reflexo | Mauro tinha motivo para recuperar os papéis e foi ao corredor. | Escada de serviço |
-| Empurrão, retirada do celular e resgate em instantes diferentes | Mauro causou a queda. Rafael chegou depois e ajudou no resgate. | Placa no patamar e confirmação com Cida |
+## Escada de serviço
 
-O [percurso jogável do café](../prototipos/cafe-memoria/mecanica-sprint.md) detalha a primeira comparação, o teste da hipótese e a descoberta do recibo.
+O interruptor permite rever dois momentos da mesma escada, em qualquer ordem. A posição de Téo quando a luz volta a acender distingue a agressão do socorro.
+
+**Antes de apagar.** Téo reconhece o rádio de Mauro. O supervisor exige o celular e empurra Téo. O aparelho cai no degrau. Mauro recolhe o celular com a filmagem, revista a bolsa de Téo e sai sem encontrar o envelope.
+
+**Ao reacender.** Téo já está no chão quando Rafael chega e acende a luz. É dele a voz que chama Cida para ajudar a levar Téo ao hospital.
+
+O jogador identifica o agressor e quem prestou socorro. Resta localizar a via assinada. Rafael retirou o envelope do armário 12 e o entregou a Téo, que o escondeu atrás da placa de saída do patamar 01.
+
+A escada dá lugar à cozinha. Téo recorda a conversa daquela manhã. A irmã anunciou que faria escondidinho e pediu que ele chegasse às oito para o jantar. Téo ouve de novo a própria resposta.
+
+> “Oito horas. Prometo. Guarda o pedaço maior pra mim!”
+
+## A ligação para a irmã
+
+Na bancada do hospital, Téo decide cumprir a promessa que encerrou o áudio. Ao acionar **Ligar pra minha irmã**, ele conta que Rafael queria recuperar a maleta e que, com a ajuda de Cida, o levou ao hospital. Explica que Mauro o empurrou e levou o celular com a filmagem. Por fim, indica onde procurar o envelope.
+
+Mais tarde, a irmã confirma que a polícia recuperou a via assinada por Mauro. Cida viu o supervisor sair antes de Rafael pedir ajuda. A irmã avisa que Rafael está à porta do quarto e pergunta se pode chamá-lo.
+
+> “Pode. Guarda o pedaço maior do escondidinho pra ele, tá?”
+
+A conversa termina na tela da bancada, onde o jogador pode voltar ao início.
+
+## Antecedentes dos personagens
+
+Na proposta narrativa, o portão atingiu o braço de um funcionário. Mauro atribuiu o acidente a um erro de operação e mandou descartar as vias antigas. Rafael preservou os documentos para entregá-los a uma representante dos trabalhadores. A campanha apresenta a ordem assinada e a fala de Mauro sobre a culpa do funcionário. O acidente e a entrega à representante ficam fora das cenas jogáveis.

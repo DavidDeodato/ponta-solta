@@ -1,30 +1,57 @@
 # Ponta Solta
 
-Ponta Solta é um jogo de investigação desenvolvido para o módulo de Experiências Imersivas do Inteli. Após acordar no hospital com lacunas na memória, o protagonista refaz o caminho que percorreu naquele dia. No Café da Estação, a Central monta uma versão do que aconteceu. Ao comparar essa montagem com trechos preservados da lembrança, o jogador pode corrigir a cena e recuperar uma pista.
+[**Jogar no navegador**](https://pontasolta.vercel.app/) · [Guia e dicas](documentacao/guia-de-jogo.md) · [Testes em WebXR](documentacao/validacao-webxr.md) · [Roteiro com spoilers](documentacao/roteiro-narrativo.md)
 
-**Entrega atual** · [Sprint 03 — assets e som do Café da Estação](documentacao/sprint-03/README.md)
+[![Menu de Ponta Solta com a fachada do café, o reflexo de Téo e a opção Iniciar jogo](documentacao/imagens/campanha/menu.jpg)](https://pontasolta.vercel.app/)
 
-- [Apresentação da Sprint 03](documentacao/sprint-03/apresentacao/index.html)
-- [Mapa de sons](prototipos/cafe-memoria/audio/mapa.md) e [amostras para ouvir](prototipos/cafe-memoria/audio/index.html)
-- [Roteiro narrativo com spoilers](documentacao/roteiro-narrativo.md)
+Téo acorda no hospital depois de uma agressão. No celular, encontra o último áudio que mandou à irmã. Ele parecia ter medo de alguém. Quem estava atrás dele?
 
-[![Tela inicial de Ponta Solta com a fachada do Café da Estação](documentacao/sprint-03/apresentacao/media/menu-jogo.png)](documentacao/sprint-03/README.md)
+A Central usa fragmentos de memória para reconstruir aquele dia. Quando falta informação, ela preenche as lacunas e pode errar. Cabe ao jogador comparar a cena com os registros preservados e descobrir o que de fato aconteceu.
 
-## Como jogar
+## Começar uma partida
 
-Na raiz do repositório, inicie um servidor local com Python 3.
+Abra [Ponta Solta](https://pontasolta.vercel.app/) e selecione **Iniciar jogo**. Escolha um perfil para retomar a campanha no mesmo navegador ou selecione **Jogar sem salvar**. No hospital, ouça o recado no telefone e acompanhe a médica até a sala de reconstrução.
+
+| Controle | PC | Meta Quest |
+| --- | --- | --- |
+| Começar | Abrir os olhos | Entrar em VR |
+| Andar e olhar | WASD e arraste do mouse | Analógico esquerdo para andar e direito para virar |
+| Pegar e examinar | Clique no objeto | Aproxime a mão e segure o botão lateral |
+| Acionar um botão | Clique | Toque com a ponta do indicador |
+| Pular a abertura | Esc | Botão A do controle direito |
+
+## Quatro memórias para investigar
+
+Cada imagem abre a respectiva cena. Para explorar os trechos separadamente, escolha **Vertical slice** no menu.
+
+| 01 · Café da Estação | 02 · Galeria da Estação |
+| --- | --- |
+| [![A lupa sobre a mesa 4 e a fita do tempo](documentacao/imagens/campanha/cafe.jpg)](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html) | [![Prensa, gravador de duas pistas e guarda-volumes](documentacao/imagens/campanha/galeria.jpg)](https://pontasolta.vercel.app/prototipos/galeria/index.html?fase=galeria) |
+| **Quem levou a maleta?** Volte a fita e examine a alça com a lupa. O caderno reúne dez pistas e três falhas da reconstrução. | **Quem falou primeiro?** Alinhe as batidas da prensa em duas gravações para reconstituir a ordem das falas. |
+
+| 03 · Corredor de serviço | 04 · Escada de serviço |
+| --- | --- |
+| [![Posto de serviço e vidro embaçado ao lado da porta](documentacao/imagens/campanha/corredor.jpg)](https://pontasolta.vercel.app/prototipos/galeria/index.html?fase=corredor) | [![Duas teclas de luz permitem rever o patamar da escada](documentacao/imagens/campanha/escada.jpg)](https://pontasolta.vercel.app/prototipos/galeria/index.html?fase=escada) |
+| **Quem entrou no corredor?** Limpe o vidro e observe o reflexo ao trocar o canal do rádio. | **Quem estava ali quando a luz voltou?** Compare os dois instantes no patamar e localize o documento. |
+
+Em [**Café sob pressão**](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html?tensao=480), a lembrança começa a se desfazer ao longo de oito minutos. Se o tempo acabar, restaure a cena para continuar com as pistas que já reuniu. A campanha principal permite investigar sem limite de tempo.
+
+O [guia de jogo](documentacao/guia-de-jogo.md) traz dicas por cena. As soluções ficam recolhidas no fim da página.
+
+## Executar localmente
+
+Na raiz do repositório, com Python 3 instalado, execute o comando abaixo.
 
 ```sh
 python -m http.server 8734 --bind 127.0.0.1
 ```
 
-1. Abra [o menu do jogo](http://127.0.0.1:8734/) no Chrome ou Edge com WebGL e selecione **Iniciar jogo**. A abertura leva ao café. Também é possível [abrir o café diretamente](http://127.0.0.1:8734/prototipos/cafe-memoria/).
-2. Explore com **WASD** ou as setas. Arraste a cena para olhar ao redor. Selecione **Abrir reconstrução** para investigar a lembrança.
-3. Marque o encosto com um clique ou ative a webcam e sustente a palma sobre o ponto. Use a linha do tempo para rever o trecho. Com a câmera, uma pinça arrasta o tempo e duas ajustam o zoom. Solte as duas antes de voltar ao controle do tempo.
-4. Compare a faixa amarela na montagem e no fragmento original. Registre a hipótese, volte ao 3D e examine o bolso do casaco.
+Abra [o menu local](http://127.0.0.1:8734/) no PC. No Quest, use o [endereço HTTPS do jogo](https://pontasolta.vercel.app/) no navegador do headset.
 
-A câmera é opcional. A reconstrução tem controles de reprodução e zoom na interface. O [percurso da investigação](prototipos/cafe-memoria/mecanica-sprint.md) detalha como comparar os dois instantes e chegar ao comprovante.
+## Desenvolvimento e testes
 
-## Histórico
+Ponta Solta foi desenvolvido para o módulo de Experiências Imersivas do Inteli. A campanha usa Three.js e WebXR. O [relato dos testes em WebXR](documentacao/validacao-webxr.md) descreve a passagem entre o hospital e o café, a recuperação das pistas e a correção do relógio em sessão imersiva. Os resultados de emulação ainda precisam de confirmação no headset físico.
 
-A [Sprint 02](documentacao/sprint-02/README.md) registra a abertura do hospital, o primeiro protótipo do café e seus testes. A [proposta de entrevista por vídeo](documentacao/apresentacao.pdf) e o [protótipo do quarto](prototipos/quarto/README.md) registram a primeira etapa do projeto.
+- [Sprint 03 · Modelagem e som do café](documentacao/sprint-03/README.md) · [Apresentação](documentacao/sprint-03/apresentacao/index.html) · [Mapa de sons](prototipos/cafe-memoria/audio/mapa.md)
+- [Sprint 02 · Protótipo com webcam](documentacao/sprint-02/README.md) · [Investigação do casaco](prototipos/cafe-memoria/mecanica-sprint.md)
+- [Proposta inicial de entrevista](documentacao/apresentacao.pdf) · [Protótipo do quarto](prototipos/quarto/README.md)
