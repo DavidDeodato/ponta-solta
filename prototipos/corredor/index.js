@@ -13,9 +13,22 @@ const cores={ouro:0xffcd61,original:0x77fff0,montagem:0xd5adff};
 // O corpo desliza pela lateral dos armários e pela barra da porta.
 // Subpassos evitam atravessar um móvel com um delta longo de retomada.
 function mover(x,z,dx,dz,destino){
-  const livre=(u,v)=>!(u<-.068&&v>-.504&&v<.762)&&!(u<.313&&v< -3.96);
-  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.083));
+  const noArmario=(u,v)=>u<-.068&&v>-.504&&v<.762;
+  const livre=(u,v)=>!noArmario(u,v)&&!(u<.313&&v< -3.96);
   const limiteDireito=v=>1.139+.281*smoothstep(Math.abs(v+3.57),.417,.835);
+  dx=Number.isFinite(dx)?clamp(dx,-9,9):0;
+  dz=Number.isFinite(dz)?clamp(dz,-9,9):0;
+  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.083));
+  // O rastreamento pode voltar com o corpo já dentro de um volume. Apenas
+  // bloquear o passo seguinte o deixaria preso até um novo recentramento.
+  if(noArmario(x,z)){
+    if(-.068-x<Math.min(z+.504,.762-z))x=-.068;
+    else z=z<.129?-.504:.762;
+  }
+  if(x<.313&&z< -3.96){
+    if(.313-x< -3.96-z)x=.313;
+    else z=-3.96;
+  }
   for(let k=0;k<n;k++){
     const nz=clamp(z+dz/n,-4.678,3.06),nx=clamp(x+dx/n,-1.46,limiteDireito(nz));
     if(livre(nx,z))x=nx;
@@ -195,7 +208,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
           break;
         }
         limpou=tempo;som.tocar("vidro");mudar("chamar",.83);
-        fita.acao(0);fita.anotar("Vi um homem atrás de mim no reflexo.");break;
+        fita.acao(Math.min(tempo,2.1));fita.anotar("Vi um homem atrás de mim no reflexo.");break;
       case "um":case "dois":{
         const numero=id==="um"?1:2;
         if(etapa==="escolher"){
@@ -310,7 +323,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     if(c<.6)anterior=0;
     const instanteAtor=revisao?quadroFita:tempo;
     luzVisivel=revisao?registrado&&quadroFita>=3.24:achou||canalAberto&&c>=.24;
-    espelho.animar(instanteAtor,instanteAtor,tempo-limpou,flash,revisao?luzVisivel&&quadroFita>=6.77:achou&&!revendo,
+    espelho.animar(instanteAtor,quadroFita,tempo-limpou,flash,revisao?luzVisivel&&quadroFita>=6.77:achou&&!revendo,
       olhos,pontoRadio,revisao?(registrado?quadroFita-3.24:Infinity):undefined);
     const visivel=pontoRadio.x> -1.61&&pontoRadio.x<-.09&&pontoRadio.y>1.045&&pontoRadio.y<2.15;
     alvos.radio.position.copy(pontoRadio);
@@ -400,21 +413,34 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
       (etapa==="chamar"||etapa==="escolher")&&olhar.z<-.44){
       orientacao="Recue um passo para ver o vidro e os dois botões.";
     }
-    const guia=!(etapa==="chamar"&&canalAberto&&!achou&&visivel&&c<7.8);
+    if(etapa==="vidro"&&olhos.x<-.04&&olhos.z>.74&&olhos.z<1.37&&olhar.z<-.28){
+      orientacao="Passe à direita do armário 12 para chegar ao vidro.";
+    }
+    const ferramenta=!!canvas?.dataset?.ferramenta;
+    const guia=!ferramenta&&!(etapa==="chamar"&&canalAberto&&!achou&&visivel&&c<7.8);
     if(revisao&&registrado&&etapa==="chamar"&&!achou&&quadroFita<3.24){
       linha="O rádio no cinto ainda está apagado.";
       orientacao="Avance até o primeiro bipe ou chame o canal 02.";
       marca.copy(alvos.dois.position);alvo2=null;
     }
+    if(revisao&&guardando&&quadroFita<7.73){
+      titulo="REPLAY    /    PATAMAR 01";
+      linha=quadroFita<5.6?"Eu ainda estava com a via.":"A via coube no vão atrás da placa.";
+      orientacao="Aos 8 s, a placa já cobre o envelope.";
+    }
     marcar(guia?marca:null,quadro,tempo,perto,etapa==="chamar"&&canalAberto&&!achou?cores.original:cores.ouro);
-    outro(alvo2,quadro,tempo+.6,perto);
+    outro(ferramenta?null:alvo2,quadro,tempo+.6,perto);
     legenda.escrever(titulo,linha,orientacao,cor);
     const largura=xr?1.38:Math.min(2.18*fov*aspecto,2.77*fov);
     const faixa=legenda.faixa;
+    faixa.visible=!ferramenta;
     faixa.scale.set(largura,largura*218/1536,1);
     // Conservar a área dos dois canais e o vão de inserção livres.
-    const emCima=(noPosto&&!olhandoTeclas)||etapa==="encaixar"||(guardando&&t<1.3);
-    const yFaixa=(xr?(olhandoTeclas?.81:.675):1.19*fov-faixa.scale.y*.56)*(emCima?1:-1);
+    // A barra de ferramentas ocupa o rodapé. O texto da fase sai de cena
+    // enquanto o caderno ou a lente está aberto, inclusive no visor.
+    const emCima=!xr||(noPosto&&!olhandoTeclas)||etapa==="encaixar"||(guardando&&t<1.3);
+    const recuo=!xr&&canvas?.clientWidth<750?Math.min(.46,135/Math.max(1,canvas.clientHeight)):0;
+    const yFaixa=(xr?(olhandoTeclas?.81:.675):(1.19-recuo)*fov-faixa.scale.y*.56)*(emCima?1:-1);
     faixa.position.set(0,yFaixa,-1.295).applyQuaternion(quadro).add(olhos);
     faixa.quaternion.copy(quadro);
     if(!soQuadro)contatos(maos);

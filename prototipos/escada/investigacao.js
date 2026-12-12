@@ -36,7 +36,7 @@ export function criarInvestigacao(local) {
     ];
     return alvos;
   }
-  function examinar(raycaster,bloco,tempo) {
+  function mirar(raycaster) {
     if(!local.visible || !raycaster?.ray)return '';
     const raio=raycaster.ray;
     let melhor=Infinity,achado='';
@@ -52,7 +52,10 @@ export function criarInvestigacao(local) {
       if(d<(raycaster.near||0)||d>(raycaster.far??Infinity)||d>=melhor)continue;
       melhor=d;achado=id;
     }
-    switch(achado) {
+    return achado;
+  }
+  function examinar(raycaster,bloco,tempo) {
+    switch(mirar(raycaster)) {
       case 'celular':
         if(tempo<2.66)return 'O ponto vermelho indica que eu estava filmando.';
         if(tempo<4.37)return 'O vidro trincou no degrau. A gravação continuou.';
@@ -67,5 +70,5 @@ export function criarInvestigacao(local) {
       default:return '';
     }
   }
-  return {registrar,examinar,notas,encerrar(){alvos=[];notas.clear();}};
+  return {registrar,examinar,mirar,notas,encerrar(){alvos=[];notas.clear();}};
 }

@@ -1,6 +1,9 @@
 import * as THREE from '../../demo/assets/three.module.min.js';
-import { criarMonitorClinico, criarLeitorFisico, criarCartuchoMemoria, criarCartuchoDeTeste } from '../hospital/leitor.js';
+// Uma sessão iniciada antes da atualização ainda pode ter o leitor antigo em memória.
+import { criarMonitorClinico, criarLeitorFisico, criarCartuchoMemoria, criarCartuchoDeTeste } from '../hospital/leitor.js?posto=2';
 import { criarQuarto } from '../hospital/quarto.js';
+import { criarMedica } from '../hospital/medica.js';
+import { criarDirecaoNPC } from '../hospital/direcao-npc.js';
 import { criarArDaSala } from '../hospital/ambientacao-clinica.js';
 
 const V = THREE.Vector3;
@@ -159,11 +162,12 @@ function equipamento(pai,fim) {
   novo.name='Cartucho 02 · Galeria da Estação';
   novo.position.copy(BANDEJA);
   mesa.add(novo);
-  function ajustar(y) {
-    mesa.position.y=clamp(y-.408,1.045,1.325);
+  function ajustar(y,xr) {
+    // O cabeçalho HTML só ocupa o canto superior na tela plana.
+    mesa.position.y=clamp(y-(xr?.408:.448),1.045,1.325);
     mesa.updateWorldMatrix(true,true);
   }
-  return {mesa,ajustar,visor,tecla,dica,novo,sinalizar};
+  return {ala,mesa,ajustar,visor,tecla,dica,novo,sinalizar};
 }
 
 function montarSom() {
@@ -229,7 +233,7 @@ function escreverTecla(tecla,estado,xr,fim) {
 
 const LIMITES = [
   [-1,.698,.12,1.512],   // gabinete no canto
-  [.436,1.638,.12,1.109], // bancada de exames
+  [.49,1.15,.56,1.31], // médica ao lado do leitor
   [-.071,1.056,2.255,3.57], // poltrona de exame
 ];
 function mover(x,z,dx,dz,destino) {
@@ -258,6 +262,7 @@ function descartar(raiz) {
   const objetos=new Set();
   raiz.traverse(m=>{
     if(m.isInstancedMesh) objetos.add(m);
+    if(m.skeleton) objetos.add(m.skeleton);
     if(m.geometry) objetos.add(m.geometry);
     if(m.material) {
       objetos.add(m.material);
@@ -276,7 +281,7 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
   frente.position.set(-2,4,2);
   raiz.add(teto,frente);
   const som=montarSom();
-  const {mesa,ajustar,visor,tecla,dica,novo,sinalizar}=equipamento(raiz,fim);
+  const {ala,mesa,ajustar,visor,tecla,dica,novo,sinalizar}=equipamento(raiz,fim);
   const dados=canvas?.dataset || {};
   const alvo=new V(), de=new V(), ponto=new V();
   const giroInicial=new THREE.Quaternion(), relativa=new THREE.Quaternion(), neutra=new THREE.Quaternion();
@@ -286,6 +291,18 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
   let xr=!!renderer?.xr?.isPresenting, calibrado=false;
   let dono=null, ultimaPose=0, operando=true, acabou=false, usouMao=false;
   let alinhado=false, travou=false;
+
+  // A médica já terminou o trajeto. Ela fica ao lado da bancada sem repetir
+  // a apresentação. O jogador pode usar o leitor enquanto o modelo carrega.
+  const paciente=new V(), rumo=new V(-.89,0,.86).normalize();
+  let medica;
+  criarMedica(ala).then(mesh=>{
+    if(!operando) {descartar(mesh); return;}
+    medica=criarDirecaoNPC(mesh);
+    medica.posicao.set(-6.51,0,-5.46);
+    medica.guiar(0,0,false,rumo,1);
+    medica.update(t+12);
+  }).catch(erro=>console.warn('Médica indisponível na sala de reconstrução.',erro));
 
   function escrever() {
     dados.bancada=estado;
@@ -475,7 +492,11 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
       if(estado==='mao' || estado==='alinhar') devolver();
       xr=emVR; calibrado=false; escrever();
     }
-    if(!calibrado && cabeca && cabeca.y>.75) { ajustar(cabeca.y); calibrado=true; }
+    if(!calibrado && cabeca && cabeca.y>.75) { ajustar(cabeca.y,xr); calibrado=true; }
+    if(medica && cabeca) {
+      paciente.copy(cabeca).sub(mesa.position).sub(ala.position);
+      medica.update(t+12,0,'ouvindo-paciente',paciente);
+    }
     interagir(maos);
     animar();
     if((estado==='lendo' && t-inicio>=1.06) || (estado==='voltando' && t-inicio>=.32)) {

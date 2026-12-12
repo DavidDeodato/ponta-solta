@@ -33,7 +33,7 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
   const cafe=etapa==='cafe', vida=new AbortController(), vozes=new Set();
   let ctx=contexto, fim=false, saida, musica, arco, piano, exterior, vidro, pos, banco;
   let ativo=!cafe, aberto=false, rua=0, pausa=false, transicao=false, ouvindo=false;
-  let alvoRua=0, lado=0, ultimaConsulta=-1, proximo=0, compasso=0, vez=0;
+  let alvoRua=0, lado=0, ultimaConsulta=-1, proximo=0, compasso=0, cenaAnterior="";
   let notas=0, revelada=false, abrirAte=-1, prioridade=-1, rever=false;
   let semente=1937+entrada*131;
   const acaso=()=>((semente=(Math.imul(semente,1664525)+1013904223)>>>0)/4294967296);
@@ -67,7 +67,7 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     if(limite<7)return;
     const filtro=ctx.createBiquadFilter();
     filtro.type='lowpass';
-    filtro.frequency.value=chuva?2950:1250;
+    filtro.frequency.value=chuva?2250:1300;
     filtro.Q.value=.35;
     filtro.connect(vidro);
     let inicio=ctx.currentTime+.02;
@@ -81,7 +81,7 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
       const recorte=acaso()*(limite-n*ritmo);
       const pan=ctx.createStereoPanner();
       pan.pan.value=(acaso()-.5)*.64;
-      const volume=(chuva?.69:.71)*(.84+acaso()*.24);
+      const volume=(chuva?.14:.83)*(.84+acaso()*.24);
       const g=ganho(0,pan);
       pan.connect(filtro);
       fonte.connect(g);
@@ -161,11 +161,11 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     const frase=frases[(compasso+entrada)%frases.length];
     const passo=pulso*(.95+acaso()*.10);
     // Tempo e vozes variam independentemente da fita do jogador.
-    nota(raiz+grau[0],t,.044,-.20,true);
-    if(compasso%3!==1)nota(raiz+grau[1],t+2.6*passo,.024,.32,true);
+    nota(raiz+grau[0],t,.029,-.20,true);
+    if(compasso%3!==1)nota(raiz+grau[1],t+2.6*passo,.018,.32,true);
     for(const [delta,k,v] of frase){
       const balanco=(k-2)*.16+(acaso()-.5)*.21;
-      nota(raiz+grau[k],t+delta*passo+acaso()*.067,v*(.097+acaso()*.018),balanco);
+      nota(raiz+grau[k],t+delta*passo+acaso()*.067,v*(.132+acaso()*.016),balanco);
     }
     proximo=t+(7.36+(compasso%3)*.64+acaso()*.7)*passo;
     compasso++;
@@ -187,6 +187,8 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     const dados=(e.canvas||canvas)?.dataset;
     const m=e.memoria?.estado?.();
     const total=m?.notas?.length||0;
+    if(etapa==="escada" && cenaAnterior==="Ao reacender" && !m?.duracao)destacar(14);
+    cenaAnterior=m?.titulo||"";
     if(total>notas || (e.revelacao && !revelada))revelar();
     notas=Math.max(notas,total);
     revelada=!!e.revelacao;
@@ -213,7 +215,8 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     lerEstado(estado,t);
     for(const agendar of paisagem)agendar();
     if(banco && ativo && t+.24>=proximo)compor(Math.max(t+.045,proximo));
-    if(banco && rever && ativo) {
+    if(banco && rever && ativo && !ouvindo && t>=prioridade) {
+      abrirAte=t+5.5;
       rever=false;
       nota(raiz+4,t+.13,.036,.10,true);
       nota(raiz+11,t+.82,.025,-.32,true);

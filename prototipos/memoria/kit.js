@@ -64,6 +64,8 @@ function fitaPC(acionar,buscar){
   const contador=nav.querySelector("b");
   const linha=document.createElement("input");linha.type="range";linha.min="0";linha.step=".01";
   linha.setAttribute("aria-label","Fita do tempo");linha.oninput=()=>buscar(linha.valueAsNumber);
+  // O clique na própria bolinha não dispara input. Também deve prender a fita.
+  linha.onpointerdown=e=>{if(e.button===0)buscar(linha.valueAsNumber);};
   const tempo=document.createElement("output");nav.append(linha,tempo);document.body.append(nav);
   let marca="";
   return {nav,mostrar(e,modo){
@@ -104,6 +106,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
   const cima=v3(0,1,0), base=new T.Quaternion(), matriz=new T.Matrix4();
   const controle=new AbortController(), contatos=new Map();
   let arquivo=[],pagina=0,total=1;
+  let leituraAcima=true;
   let modo=-1,ultimoLivro="",ultimaFita="",ultimaLeitura="",fim=false,eraXR=false,escolhida=null,ativo=true;
   livro.obj.visible=fita.obj.visible=lupa.visible=legenda.obj.visible=false;
   function buscar(t){
@@ -284,7 +287,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
     if(modo===0){
       desenharLivro(e,xr);
       livro.obj.position.copy(cabeca).addScaledVector(direcao,.51);
-      if(xr)livro.obj.position.y+=.04;
+      if(xr)livro.obj.position.set(0,-.015,-.48).applyQuaternion(base).add(cabeca);
       livro.obj.lookAt(cabeca);
       livro.obj.scale.setScalar(xr?1:Math.min(1.38,camera.aspect*1.12));
     }
@@ -297,13 +300,24 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
         raio.set(lupa.position,eixo.set(0,0,-1).applyQuaternion(lupa.quaternion));
       }else{
         camera.updateWorldMatrix(true,false);raio.setFromCamera(cursor,camera);
-        raio.ray.at(.39,lupa.position);camera.getWorldQuaternion(lupa.quaternion);
+        camera.getWorldQuaternion(lupa.quaternion);
+        // Distância ao plano da tela constante. O aro mantém o tamanho nas bordas.
+        raio.ray.at(.39/Math.max(.25,raio.ray.direction.dot(direcao)),lupa.position);
         raio.ray.origin.copy(lupa.position);
       }
       legenda.obj.position.copy(cabeca).addScaledVector(direcao,.52);
-      if(xr)legenda.obj.position.y+=.17;
-      else legenda.obj.position.add(ponto.set(0,-.183,0).applyQuaternion(lupa.quaternion));
-      legenda.obj.lookAt(cabeca);examinar();
+      if(xr){
+        legenda.obj.position.y+=.17;
+        legenda.obj.lookAt(cabeca);legenda.obj.scale.setScalar(1);
+      }else{
+        // A leitura passa para o lado oposto da lente sem oscilar junto ao centro.
+        if(cursor.y<.13)leituraAcima=true;
+        if(cursor.y>.30)leituraAcima=false;
+        legenda.obj.position.add(ponto.set(0,leituraAcima?.184:-.176,0).applyQuaternion(lupa.quaternion));
+        legenda.obj.quaternion.copy(lupa.quaternion);
+        legenda.obj.scale.setScalar(Math.min(1.1,camera.aspect*1.76));
+      }
+      examinar();
     }
     return xr&&(contato||modo>=0);
   }

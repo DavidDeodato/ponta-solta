@@ -90,7 +90,16 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
     return true;
   }
   function clicar(raycaster) {
-    return !fechado && !concluido && acionar(controle.tocar(raycaster));
+    if(fechado || concluido)return false;
+    const tecla=controle.tocar(raycaster);
+    if(tecla)return acionar(tecla);
+    // O objeto real e a tecla ao alcance da mão abrem a mesma lembrança.
+    // A placa só aceita a escolha depois da identificação dos dois homens.
+    if(estado!=='luz' && estado!=='prova')return false;
+    const alvo=livro.mirar(raycaster);
+    if(estado==='luz' && alvo==='celular')return acionar('antes');
+    if(estado==='luz' && alvo==='chave')return acionar('depois');
+    return estado==='prova' && alvo==='placa' && acionar('placa');
   }
   function maosNoPainel(maos,dt) {
     let perto,acao;

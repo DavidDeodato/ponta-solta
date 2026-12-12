@@ -26,7 +26,9 @@ export function prepararMesa(raiz, scene, apoios) {
   for (const o of originais) {
     const op = o.userData.pegavel;
     if (o.name === "Celular virado para baixo") op.pegada = "telefone";
+    if (o.name === "Livro encadernado") op.pegada = "livro";
     if (o.name === "Caderno de bolso e lápis") {
+      op.pegada = "caderneta";
       const lapis = o.getObjectByName("Lápis sextavado");
       if (lapis) separar(o, [lapis], lapis.name, "madeira", lapis.position.toArray(), "haste", true);
     } else if (o.name === "Açucareiro de louça com colher") {
@@ -37,6 +39,7 @@ export function prepararMesa(raiz, scene, apoios) {
       separar(o, [papel], "Guardanapo avulso", "papel", [0, .062, .036], "folha");
     } else if (o.parent?.name === "Bandeja e croissant" && op.material === "madeira" && !o.name) {
       o.name = "Bandeja de madeira";
+      op.pegada = "bandeja";
       const pao = o.children.filter(p => p.position.y === .073);
       const talher = o.children.find(p => p.position.x === .12 && p.position.y === .048);
       if (pao.length === 5) separar(o, pao, "Croissant servido", "pao", [-.05, .073, 0], "pao");

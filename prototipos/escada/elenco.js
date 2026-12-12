@@ -60,7 +60,7 @@ function criarCelular(pai) {
   c.strokeStyle='white';c.lineWidth=3;c.strokeRect(20,65,104,125);
   face(g,t.mat,0,0,.008,.086,.16);
   const vidro=tela(144,272),ctx=vidro.g;
-  ctx.lineWidth=3;ctx.strokeStyle='#eeffff';
+  ctx.lineWidth=6;ctx.strokeStyle='#efffff';
   for(const linha of [
     [0,79,24,88,43,82,58,113,101,155,107,182,144,193],
     [43,82,58,66,63,41,108,0],[43,82,37,124,20,167,20,199,0,227],
@@ -68,7 +68,8 @@ function criarCelular(pai) {
   ]){
     ctx.beginPath();ctx.moveTo(linha[0],linha[1]);
     for(let i=2;i<linha.length;i+=2)ctx.lineTo(linha[i],linha[i+1]);
-    ctx.stroke();
+    ctx.strokeStyle='#063049';ctx.lineWidth=9;ctx.stroke();
+    ctx.strokeStyle='#efffff';ctx.lineWidth=4;ctx.stroke();
   }
   const trinca=face(g,vidro.mat,0,0,.0087,.086,.16);
   trinca.name='Vidro trincado';trinca.renderOrder=2;
@@ -140,7 +141,9 @@ function teoNoTempo(teo,t) {
   teo.root.position.set(x,1.336-.707*peso,z).sub(pivot.applyQuaternion(teo.root.quaternion));
   b.torso.rotation.x=.08-.142*q;
   b.peito.rotation.x=.03-.095*q;
-  b.cabeca.rotation.x=-.045-.23*q;
+  const susto=s(t,2.02,2.22)*(1-s(t,2.22,2.57));
+  b.cabeca.rotation.x=-.045-.23*q-.27*susto;
+  b.torso.rotation.x-=.126*susto;
   b.cabeca.rotation.y=-.18+.57*q;
   for(const [lado,a] of [['D',1],['E',.68]]) {
     b['coxa'+lado].rotation.set(.095*q,0,-.093*q*a);
@@ -175,8 +178,14 @@ function agressao(ator,teo,celular,bolsa,led,t) {
   abaixar(ator,pega+.955*busca,anda);
   const tomada=s(t,.56,1.04)*(1-s(t,1.13,1.59));
   const golpe=s(t,1.57,2.01)*(1-s(t,2.21,2.64));
+  // Primeiro o telefone, depois o rosto de Téo. Antes de abandonar a
+  // bolsa, Mauro procura com o olhar a passagem para o corredor.
+  const camera=s(t,.13,.69)*(1-s(t,1.19,1.65));
+  const degrau=s(t,2.15,3.07)*(1-s(t,4.61,5.1));
+  const porta=s(t,5.71,6.15)*(1-s(t,6.22,6.92));
   ator.bones.torso.rotation.x+=.43*golpe;
-  ator.bones.cabeca.rotation.x+=.19*s(t,2.04,3.6)*(1-volta);
+  ator.bones.cabeca.rotation.x+=.20*camera+.48*degrau-.36*pega+.1*busca-.17*porta;
+  ator.bones.cabeca.rotation.y=.34*camera+.23*degrau-.97*porta;
   const maoTeo=teo.pontoMao('direita');
   ator.segurar('esquerda',maoTeo,tomada);
   const ombro=teo.bones.peito.localToWorld(v(.019,.056,.087));
@@ -213,15 +222,17 @@ function socorro(rafael,teo,t) {
   const chamar=s(t,4.15,4.66)*(1-s(t,5.9,6.78));
   abaixar(rafael,k*.947-.027*chamar,anda);
   rafael.segurar('direita',v(-1.68,1.68,-3.42),s(t,.62,1.31)*(1-s(t,1.39,1.71)));
-  rafael.bones.cabeca.rotation.y=-1.13*chamar;
-  rafael.bones.cabeca.rotation.x-=.19*k+.62*chamar;
+  const viu=s(t,1.38,1.82)*(1-s(t,2.91,3.74));
+  const escuta=s(t,5.38,5.74)*(1-s(t,5.94,6.32));
+  rafael.bones.cabeca.rotation.y=-1.13*chamar-.55*viu-.16*escuta;
+  rafael.bones.cabeca.rotation.x+=.45*viu-.19*k-.62*chamar+.09*escuta;
   rafael.bones.peito.rotation.y=-.29*chamar;
   const ombro=teo.bones.bracoD.localToWorld(v(0,.01,.024));
   // O assento da palma é a parte externa da manga, acima da articulação.
   ombro.y+=.116-.011*chamar;
   rafael.segurar('direita',ombro,k);
   rafael.segurar('esquerda',v(.375,.62,-.817),k);
-  const boca=rafael.bones.cabeca.localToWorld(v(.133,.028,.147));
+  const boca=rafael.bones.cabeca.localToWorld(v(.104,.046,.096));
   rafael.segurar('esquerda',boca,chamar);
 }
 

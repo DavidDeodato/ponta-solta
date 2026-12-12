@@ -121,7 +121,7 @@ export function criarSons(opcoes = {}) {
       const g = ctx.createGain(); g.gain.value = 0;
       const env2 = ctx.createGain(); env2.gain.value = 0.08; // leve envio p/ reverb = "lembrança"
       s.connect(lp); lp.connect(g); g.connect(master); g.connect(env2); env2.connect(revIn);
-      s.start(0, Math.random()*lb.duration);
+      s.start(agora());
       amb = { s, g, lp };
       aplicarAmbiente();
     } catch (e) { if(!vida.signal.aborted)console.warn('[sons] ambiente indisponível', e); }
@@ -379,7 +379,7 @@ export function criarSons(opcoes = {}) {
       proteger(amostraCadeira.duration+.18);
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = amostraCadeira; g.gain.value = .25;
-      s.connect(g); g.connect(master); s.onended = () => g.disconnect(); s.start();
+      s.connect(g); g.connect(master); s.onended = () => g.disconnect(); s.start(agora());
     }),
     foco: seguro(foco),
     pegar: seguro(pegar),

@@ -55,7 +55,7 @@ export function criarGaleria({scene,camera,renderer,rig,canvas,aoConcluir}) {
   const ambiente=criarAmbiente(scene);
   const armario=criarArmario({scene,camera,renderer,canvas,aoConcluir},ambiente);
   const enigma=criarEnigma({scene,camera,renderer,rig,canvas,aoResolver:armario.resolver});
-  let tempo=0, abertura=0, encerrada=false;
+  let tempo=0, abertura=0, encerrada=false, via=null;
   const fita=enigma.memoria;
   const evidencias=[];
   const memoria={
@@ -90,7 +90,14 @@ export function criarGaleria({scene,camera,renderer,rig,canvas,aoConcluir}) {
     if(encerrada) return;
     tempo+=dt;
     const {golpe}=enigma.atualizar(dt,cabeca,direcao,maos);
-    abertura=armario.atualizar(dt,cabeca,direcao,maos);
+    const consulta=!!canvas?.dataset?.ferramenta;
+    abertura=armario.atualizar(dt,cabeca,direcao,consulta ? [] : maos);
+    // A via fica em primeiro plano. Guardá-la enquanto o jogador lê o livro
+    // ou usa a lente, sem repetir a coleta ao voltar.
+    if (armario.fase==="leitura") {
+      via??=scene.getObjectByName("Via retirada do envelope");
+      if (via) via.visible=!consulta;
+    }
     if (armario.fase==="envelope" && !evidencias.length) evidencias.push("O envelope estava no armário 12.");
     if (canvas?.dataset?.viaPronta==="sim" && evidencias.length===1) {
       evidencias.push("Mauro liberou o portão antes do conserto.");
@@ -98,7 +105,7 @@ export function criarGaleria({scene,camera,renderer,rig,canvas,aoConcluir}) {
     if(!encerrada) ambiente.atualizar(tempo,golpe,abertura);
   }
   function clicar(raio) {
-    if(encerrada) return false;
+    if(encerrada || canvas?.dataset?.ferramenta) return false;
     if(armario.fase==="enigma"&&enigma.clicar(raio)) return true;
     return armario.clicar(raio);
   }

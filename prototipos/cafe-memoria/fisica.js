@@ -404,7 +404,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
       const k = 1 + T.MathUtils.clamp(.006 / Math.max(c.raio, .01), .035, .14);
       casca.scale.setScalar(k);
       casca.position.copy(c.centroLocal).divide(c.obj.scale).multiplyScalar(1 - k);
-      if (c.opts.alcanceDePuxada) {
+      if (c.obj.name === "Crachá caído") {
         const anel = new T.Mesh(
           new T.RingGeometry(.075, .081, 32).rotateX(-Math.PI / 2),
           new T.MeshBasicMaterial({ color: 0xffc55a, side: T.DoubleSide, depthWrite: false }),

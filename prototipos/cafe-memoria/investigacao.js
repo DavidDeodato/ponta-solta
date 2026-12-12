@@ -22,8 +22,8 @@ const PISTAS = {
   comanda:   { titulo: "Comanda da mesa 4", texto: "Mesa 4 · Rafael · coado · 15h38." },
   comandaTeo:{ titulo: "Minha comanda", texto: "Mesa 7 · Téo · dois coados · 15h31." },
   cracha:    { titulo: "Crachá caído", texto: "\"Manutenção · Estação\", turno das 16h. Nome riscado." },
-  fala1:     { titulo: "O pedido", texto: "A barista confirmou o coado da mesa 4." },
-  fala2:     { titulo: "A saída", texto: "A barista viu o rapaz sair sem levar nada." },
+  fala1:     { titulo: "O pedido", texto: "O barista confirmou o coado da mesa 4." },
+  fala2:     { titulo: "A saída", texto: "O barista viu o rapaz sair sem levar nada." },
   voce:      { titulo: "A mão na alça", texto: "Fui eu que ergui a maleta da mesa 4." },
   ordens:    { titulo: "Dentro da maleta", texto: "Ordens de serviço do portão de carga. Via original." },
   recibo:    { titulo: "Verso do recibo", texto: "Galeria da Estação · armário 12 · 17h." },
@@ -381,7 +381,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         g.fillText("Armário 12 · 17h", 56, 926);
       } else {
         y += 14;
-        titulo("O que a barista viu?", s.has("fala2"));
+        titulo("O que o barista viu?", s.has("fala2"));
         linha("Pedido", "um coado na mesa 4", s.has("fala1"));
         linha("Na saída", "“Largou tudo na mesa.”", s.has("fala2"));
       }
@@ -467,8 +467,8 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       comanda: nome ? "Rafael pediu um coado na mesa 4 às 15h38." : "Rafael, mesa 4. É a mesa do rapaz?",
       comandaTeo: s.has("comanda") ? "Você pediu às 15h31. Rafael, sete minutos depois." : "Mesa 7. Você pediu dois coados às 15h31.",
       cracha: nome ? "O turno de Rafael começava às 16h. Que horas eram?" : "Um crachá da manutenção. De quem era a cadeira?",
-      fala1: s.has("comanda") ? "A barista reconheceu o pedido da mesa 4." : "Qual comanda do balcão tem o nome do rapaz?",
-      fala2: f.has("maleta") ? "A barista confirma o que você viu na saída." : "“Largou tudo na mesa.” E a maleta que eu mostrei?",
+      fala1: s.has("comanda") ? "O barista reconheceu o pedido da mesa 4." : "Qual comanda do balcão tem o nome do rapaz?",
+      fala2: f.has("maleta") ? "O barista confirma o que você viu na saída." : "“Largou tudo na mesa.” E a maleta que eu mostrei?",
       voce: f.has("maleta") ? "Ele saiu de mãos vazias. Depois, você pegou a maleta." : "Você ergueu a maleta. Volte à saída do rapaz na fita.",
       maleta: s.has("voce") ? "Ele saiu de mãos vazias. Depois, você pegou a maleta." : "Ele saiu de mãos vazias. E a alça no fim da fita?",
       vulto: "O vulto sumiu. Quem você achava que estava ali?",
@@ -789,12 +789,12 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     else mostrouConversa = true;
     // Um arraste sobre um objeto pode pegá-lo e deixar o olhar no balcão.
     // A dica não concede o relato nem altera o destino do próximo clique.
-    anotar(ocupado ? "Clique para soltar o objeto. Depois, clique na barista."
-      : "Clique na barista para perguntar sobre " + (falta === "saída" ? "a saída." : "o pedido."),
+    anotar(ocupado ? "Clique para soltar o objeto. Depois, clique no barista."
+      : "Clique no barista para perguntar sobre " + (falta === "saída" ? "a saída." : "o pedido."),
       { audivel: false });
     const ponto = new T.Vector3(.04, -.12, -.53).applyQuaternion(cabecaQ).add(cabeca);
     ponto.y -= .18;
-    voarAteCaderno(ponto, ocupado ? "Clique para soltar" : "Clique na barista", OURO);
+    voarAteCaderno(ponto, ocupado ? "Clique para soltar" : "Clique no barista", OURO);
   }
   function conversar() {
     if (!cena?.barista?.falar || !posBarista || relogio < estado.falouBarista) return;
@@ -980,7 +980,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (estado.leituraRecibo > .8) lerRecibo();
     }
 
-    // A barista reconhece a aproximação, mas só dá depoimento quando
+    // O barista reconhece a aproximação, mas só dá depoimento quando
     // recebe atenção. O conteúdo é único e depende da comanda examinada.
     if (!estado.introAberta && !estado.terminou && cena?.barista && posBarista) {
       const perto = Math.hypot(cabeca.x - posBarista.x, cabeca.z - posBarista.z) < 3.5;
@@ -1020,7 +1020,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         if (s && nivel !== 2) anotar("Dica: " + (nivel === 1 && s.pergunta ? s.pergunta : s.dica), { audivel: false });
       }
     }
-    // A lupa, a fita e a barista não são objetos examináveis. Também
+    // A lupa, a fita e o barista não são objetos examináveis. Também
     // precisam responder ao segundo nível, mesmo sem texto novo.
     const destinoDica = estado.nivelDica >= 2 ? focoDica ?? sugestao() : null;
     poeiraDica.alvo = destinoDica?.alvo && !destinoDica.id ? 1 : 0;
@@ -1078,7 +1078,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (falha) return falha;
       if (!s.has("xicaraTeo")) return { id: "xicaraTeo", alvo: pos(P.xicaraTeo), pergunta: "Qual xícara tem seu nome?", dica: "Pegue a xícara da mesa 7. O que está escrito nela?" };
       if (!s.has("comandaTeo")) return { id: "comandaTeo", alvo: pos(P.comandaTeo), pergunta: "Quando você pediu seu café?", dica: "Procure a comanda da mesa 7 no balcão." };
-      if (!s.has("fala1") || !s.has("fala2")) return { alvo: posBarista, pergunta: s.has("fala2") ? "A barista reconhece o pedido?" : "O que a barista viu na saída?", dica: "Aproxime-se do balcão e olhe para a barista." };
+      if (!s.has("fala1") || !s.has("fala2")) return { alvo: posBarista, pergunta: s.has("fala2") ? "O barista reconhece o pedido?" : "O que o barista viu na saída?", dica: "Aproxime-se do balcão e olhe para o barista." };
       return null;
     }
     if (!s.has("placa4")) return { id: "placa4", alvo: pos(P.placa4), pergunta: "Que número identifica a mesa do rapaz?", dica: "Pegue a placa ao lado da maleta." };
@@ -1087,7 +1087,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     if (!f.has("maleta") || !s.has("voce")) {
       const faltaSaida = !f.has("maleta");
       const pergunta = !faltaSaida ? "Quem chegou à mesa depois que ele saiu?" :
-        s.has("fala2") ? "A barista viu a saída. A fita confirma o depoimento?" : "O que ele tem nas mãos quando sai?";
+        s.has("fala2") ? "O barista viu a saída. A fita confirma o depoimento?" : "O que ele tem nas mãos quando sai?";
       return { alvo: lupaNaMao() ? alca.position : lupa.position, pergunta,
         dica: faltaSaida ? "Use a lupa na mesa 4 perto dos 3 s da fita." : "Use a lupa na mesa 4 entre 5,5 s e o fim da fita." };
     }

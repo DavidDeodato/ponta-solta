@@ -1,6 +1,6 @@
 import { agora as instante } from "./relogio.js";
 import * as T from "../../demo/assets/three.module.min.js";
-import { montarLeitor, criarMonitorClinico } from "./leitor.js";
+import { montarLeitor, criarMonitorClinico } from "./leitor.js?posto=2";
 import { comandoDoLeito } from "./quarto.js";
 import { amostraDoCorredor, criarAmostraVisual } from "./amostra-visual.js";
 import { criarChamadoCorredor } from "./chamado-corredor.js";

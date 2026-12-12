@@ -2,6 +2,7 @@
 // O lab usa a mesma pega de lupa. Uma edição salva continua tendo precedência.
 import * as T from "../../demo/assets/three.module.min.js";
 import { pegadaDoLado } from "../maos/pegada.js";
+import { PEGADA_CARTUCHO } from "../maos/mao-xr.js";
 import { unirVersoDoRecibo } from "./pecas-cafe.js";
 
 export const CABO_LUPA = {
@@ -150,6 +151,12 @@ function pegadaDeMesa(obj) {
     def = pinca([x, .055, .108], [-.31228, -.29173, -.6366, .64193], .357, 1.074);
     giro = inclinar(Math.PI / 2 - .22);
     forma = { tipo: "caixa", meio: larga ? [.037, .005, .074] : fina ? [.004, .004, .081] : [.0085, .003, .073] };
+  } else if (tipo === "livro" || tipo === "caderneta" || tipo === "bandeja") {
+    const x = tipo === "bandeja" ? .188 : tipo === "livro" ? .071 : .0525;
+    const z = tipo === "bandeja" ? .128 : tipo === "livro" ? .1005 : .0765;
+    def = { ...PEGADA_CARTUCHO, pos: [x + .029, -.032 - c.h, z + .041] };
+    giro = inclinar(-.04);
+    forma = { tipo: "caixa", meio: [x, c.h, z] };
   } else {
     const apoio = PADRAO.xicara.pegadas.pires;
     const raio = tipo === "prato" ? .111 : tipo === "tampa" ? .048 : .079;
