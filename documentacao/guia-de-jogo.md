@@ -30,12 +30,29 @@ Ouça a médica e o recado no telefone. Use o botão na grade do leito para leva
 
 Consulte o caderno. O dourado indica onde agir. O lilás marca a montagem da Central e o ciano mostra o trecho preservado. Mire a lupa no objeto até o anel fechar. Examine o mesmo objeto em outro instante da fita para descobrir o que mudou.
 
+Se ainda faltar uma fala, solte a comanda e volte a olhar para a barista. O que ela conta depende do que você já leu.
+
+</details>
+
+<details>
+<summary>O que acontece quando o tempo acaba?</summary>
+
+Em **Café sob pressão**, a lembrança dura oito minutos. Quando o salão se desfizer, toque em **Restaurar** para continuar. As pistas e as falhas já registradas permanecem no caderno.
+
+![A sala se fragmenta nos últimos segundos. Depois da restauração, a mesa reaparece com uma pista registrada.](imagens/campanha/tempo.gif)
+
+**Figura 1 — Restauração no PC.** Nesta captura do jogo, o relógio foi configurado para 45 segundos para mostrar a transição. A campanha principal não tem contagem regressiva.
+
 </details>
 
 <details>
 <summary>Como comparar os sons na Galeria?</summary>
 
 Use as setas do aparelho para sobrepor os picos da prensa nas duas gravações. Quando os golpes coincidirem, ouça o trecho inteiro antes de escolher a ordem dos acontecimentos.
+
+![A faixa de Rafael desliza até que os três golpes da prensa coincidam com os da gravação de Téo.](imagens/campanha/fitas.gif)
+
+**Figura 2 — Sincronização das fitas.** No gravador da Galeria, procure uma batida isolada seguida de duas bem próximas. A legenda e as marcas verticais permitem comparar o ritmo mesmo com o som desligado.
 
 </details>
 
@@ -50,6 +67,8 @@ Fique de frente para o vidro. Se os botões sumirem do campo de visão, recue um
 
 <details>
 <summary>Abrir as soluções e o desfecho</summary>
+
+[Ver a demonstração da Galeria com áudio (MP4, 16 s)](imagens/campanha/prensa-e-duas-fitas.mp4)
 
 1. **Hospital.** Siga a médica até a Sala 01. Encaixe a amostra na bancada. No PC, clique no cartucho e pressione **E**. No Quest, solte-o no leitor. Selecione **Ver trecho preservado** e escolha a porta da esquerda, que acendeu na gravação. Use **Iniciar varredura** e encaixe o cartucho verde para entrar no café.
 2. **Café da Estação.** Examine a xícara de Téo na mesa 7, a placa da mesa 4 e o crachá sob a cadeira de Rafael. No balcão, confira as comandas das duas mesas. Olhe para a barista antes e depois de ler a comanda da mesa 4 para registrar as duas falas.

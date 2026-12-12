@@ -4,7 +4,7 @@
 
 [![Menu de Ponta Solta com a fachada do café, o reflexo de Téo e a opção Iniciar jogo](documentacao/imagens/campanha/menu.jpg)](https://pontasolta.vercel.app/)
 
-Téo acorda no hospital depois de uma agressão. No celular, encontra o último áudio que mandou à irmã. Ele parecia ter medo de alguém. Quem estava atrás dele?
+Téo acorda no hospital depois de uma agressão. Ao lado do leito, a irmã deixou o celular dela. Na última mensagem que enviou antes de desaparecer, Téo diz que um rapaz o seguiu na saída do café. O que aconteceu entre o recado e a chegada ao hospital?
 
 A Central usa fragmentos de memória para reconstruir aquele dia. Quando falta informação, ela preenche as lacunas e pode errar. Cabe ao jogador comparar a cena com os registros preservados e descobrir o que de fato aconteceu.
 
@@ -36,7 +36,7 @@ Cada imagem abre a respectiva cena. Para explorar os trechos separadamente, esco
 
 Em [**Café sob pressão**](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html?tensao=480), a lembrança começa a se desfazer ao longo de oito minutos. Se o tempo acabar, restaure a cena para continuar com as pistas que já reuniu. A campanha principal permite investigar sem limite de tempo.
 
-O [guia de jogo](documentacao/guia-de-jogo.md) traz dicas por cena. As soluções ficam recolhidas no fim da página.
+O [guia de jogo](documentacao/guia-de-jogo.md#dicas-sem-revelar-as-respostas) mostra em movimento como restaurar o café e comparar as fitas da Galeria. As soluções ficam recolhidas no fim da página.
 
 ## Executar localmente
 
