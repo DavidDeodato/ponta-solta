@@ -129,7 +129,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
   let tempo=0,etapa="vidro",desde=0,limpou=Infinity;
   let canal=0,chamou=-Infinity,anterior=-Infinity,acertou=-Infinity,negou=-Infinity,reviu=-Infinity;
   let indicio="",avisoFim=0,encerrado=false,entregue=false,libera=0;
-  let viuUm=false,viuDois=false,achou=false,perto=false;
+  let viuUm=false,viuDois=false,achou=false,perto=false,olhandoTeclas=false;
   const textos={
     vidro:["03    /    CORREDOR DE SERVIÇO     ·     17h","Estou com a via. Quem entrou no corredor?","Ouço passos. Há um vidro embaçado perto da escada."],
     chamar:["MONTAGEM    /    RAFAEL?","Vi um homem. De quem era o rádio?","Teste os dois canais abaixo do vidro."],
@@ -273,7 +273,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     else if(etapa==="escolher")fraseCanal=tempo-negou<4?"O 01 FICOU EM SILÊNCIO":"QUEM ESTAVA ALI?";
     else if(acertou>0)fraseCanal="02   /   MAURO   •   SUPERVISÃO";
     else if(canal===1)fraseCanal=c>.86?"01    /    SEM RETORNO":"01    /    CHAMANDO";
-    else if(canal===2)fraseCanal=flash?"02    /    ▮ ▮ ▮":"02    /    ESCUTANDO";
+    else if(canal===2)fraseCanal=flash?"02    /    ▮ ▮ ▮":c<.24?"02    /    CHAMANDO":"02    /    COM RETORNO";
     espelho.painel(etapa==="escolher",fraseCanal);
     ativos.length=0;
     if(etapa==="chamar"||etapa==="escolher"){
@@ -282,6 +282,10 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
       if(canalAberto&&c>=.24&&visivel&&!achou)ativos.unshift(alvos.radio);
     }else ativos.push(alvos[etapa]);
     for(const obj of ativos)obj.updateMatrixWorld(true);
+    // Ao olhar para as teclas em XR, a faixa superior encobria a luz no cinto.
+    // A diferença de ângulos evita alternar a posição por pequenos tremores.
+    const noPosto=etapa==="chamar"||etapa==="escolher";
+    olhandoTeclas=xr&&noPosto&&olhar.y<(olhandoTeclas?-.55:-.61);
     let [titulo,fala,dica]=textos[etapa];
     let linha=fala,orientacao=dica,cor=cores.ouro,alvo2=null;
     marca.copy(ativos[0].position);
@@ -314,6 +318,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
           orientacao=achou?(viuUm?"O canal 01 ficou mudo.":"Falta conferir o canal 01."):visivel?"Toque na luz do rádio refletida no vidro.":"Fique de frente para o vidro.";
           if(!achou&&visivel){
             marca.copy(pontoRadio);
+            if(olhandoTeclas)orientacao="Erga o olhar e toque na luz refletida no vidro.";
           }
           alvo2=null;
         }
@@ -354,8 +359,8 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     const faixa=legenda.faixa;
     faixa.scale.set(largura,largura*218/1536,1);
     // Conservar a área dos dois canais e o vão de inserção livres.
-    const emCima=etapa==="chamar"||etapa==="escolher"||etapa==="encaixar"||(guardando&&t<1.3);
-    const yFaixa=(xr?.675:1.19*fov-faixa.scale.y*.56)*(emCima?1:-1);
+    const emCima=(noPosto&&!olhandoTeclas)||etapa==="encaixar"||(guardando&&t<1.3);
+    const yFaixa=(xr?(olhandoTeclas?.81:.675):1.19*fov-faixa.scale.y*.56)*(emCima?1:-1);
     faixa.position.set(0,yFaixa,-1.295).applyQuaternion(quadro).add(olhos);
     faixa.quaternion.copy(quadro);
     contatos(maos);

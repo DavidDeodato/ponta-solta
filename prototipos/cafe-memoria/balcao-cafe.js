@@ -62,7 +62,15 @@ function enrolar(){
   g.setIndex(idx);g.computeVertexNormals();
   return g;
 }
+// O primeiro item da vitrine recebe o grupo fixo do balcão. A moldura
+// entra nesse grupo uma única vez e nunca acompanha uma peça pegável.
+const paineisPendentes=new WeakMap();
 export function croissant(p,x,y,z,s,rot,dourado){
+  const painel=paineisPendentes.get(dourado);
+  if(painel){
+    p.add(painel);
+    paineisPendentes.delete(dourado);
+  }
   massa??=enrolar();
   const pao=new T.Group();pao.name="Croissant da vitrine";
   pao.position.set(x,y,z);pao.rotation.y=rot;pao.scale.setScalar(s);
@@ -85,6 +93,44 @@ function textura(w,h,pintar){
   const tx=new T.CanvasTexture(tela);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;
   return tx;
 }
+// O manômetro e os quatro aros usam o mesmo esmalte do painel. As posições
+// estão em pixels do desenho de 1024 × 224 e as profundidades em metros.
+// O agrupamento estático do salão incorpora tudo na chamada da fachada.
+function ferragens(esmalte){
+  const pos=[],uv=[],indices=[];
+  function perfil(cx,n,secoes,fechar){
+    const inicio=pos.length/3;
+    for(const [raio,z,amostra] of secoes){
+      for(let j=0;j<n;j++){
+        const a=j*2*Math.PI/n,x=Math.cos(a),y=Math.sin(a);
+        pos.push((cx-512+raio*x)*.86/1024,raio*y*.19/224,z);
+        uv.push((cx+amostra*x)/1024,.5+amostra*y/224);
+      }
+    }
+    for(let k=0;k<secoes.length-1;k++){
+      const base=inicio+k*n;
+      for(let j=0;j<n;j++){
+        const i=base+j,b=base+(j+1)%n;
+        indices.push(i,b,i+n,b,b+n,i+n);
+      }
+    }
+    if(fechar){
+      const centro=pos.length/3;
+      pos.push((cx-512)*.86/1024,0,secoes[secoes.length-1][1]);
+      uv.push(cx/1024,.5);
+      for(let j=0;j<n;j++)indices.push(centro,centro-n+j,centro-n+(j+1)%n);
+    }
+  }
+  perfil(512,32,[[79,.0004,78],[77,.010,76],[72,.017,72],[66,.017,68],[61,.010,63],[60,.009,60]],true);
+  for(const cx of [118,202,822,906])perfil(cx,16,[[31,.0004,30],[28,.008,26],[23,.008,24]],false);
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+  g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  g.setIndex(indices);g.computeVertexNormals();
+  const m=new T.Mesh(g,esmalte);
+  m.position.set(2.69,1.79,-3.269);
+  return m;
+}
 function frenteEsmaltada(c){
   const cor=c.createLinearGradient(0,0,0,224);
   for(const [t,v] of [[0,"#762a36"],[.035,"#ff976a"],[.065,"#dd4c32"],[.46,"#d34233"],[.95,"#b93330"],[1,"#812838"]])
@@ -98,9 +144,15 @@ function frenteEsmaltada(c){
   }
   texto(c,"italic bold 43px Georgia","#ffe0ac","Estação",335,123);
   texto(c,"bold 26px Georgia","#ffe0ac","EXPRESSO",686,120);
-  // A escala de pressão é parte do esmalte, sem ponteiro animado.
+  // Reflexos de latão escovado na borda. A escala continua fixa.
   c.save();c.translate(512,112);
-  for(const [r,cor] of [[79,"#892a30"],[73,"#ffaf6c"],[67,"#562535"],[61,"#ffdfb5"]])circulo(c,0,0,r,cor);
+  const latao=c.createLinearGradient(-48,-57,48,57);
+  for(const [t,v] of [[0,"#ffc589"],[.22,"#fff0b8"],[.38,"#b66d47"],[.63,"#814339"],[.81,"#ffd297"],[1,"#e49a60"]])latao.addColorStop(t,v);
+  for(const [r,cor] of [[79,"#662133"],[75,latao],[67,"#562535"],[61,"#ffdfb5"]])circulo(c,0,0,r,cor);
+  for(const s of [-1,1]){
+    circulo(c,s*70,0,3,"#6a3c34");
+    linha(c,"#fedfa3",1,s*70-2,1,s*70+2,-1);
+  }
   for(let i=0;i<=24;i++){
     const a=-Math.PI*.76+i*Math.PI*1.52/24;
     const r=i%4?43:36;
@@ -157,12 +209,15 @@ export function detalhesDoBalcao(){
     esmalte:textura(1024,224,frenteEsmaltada),placa:textura(512,112,cartao),
     vidro:textura(768,256,vidro),graos:textura(512,160,graos)
   };
+  const esmalte=new T.MeshBasicMaterial({map:mapas.esmalte});
+  const crosta=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:"#5d2914"});
+  paineisPendentes.set(crosta,ferragens(esmalte));
   return {
-    esmalte:new T.MeshBasicMaterial({map:mapas.esmalte}),
+    esmalte,
     placa:new T.MeshBasicMaterial({map:mapas.placa}),
     vidro:new T.MeshBasicMaterial({map:mapas.vidro,side:T.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false}),
     graos:new T.MeshBasicMaterial({map:mapas.graos}),
-    crosta:new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:"#5d2914"}),
+    crosta,
     fita:new T.MeshBasicMaterial({color:"#ffd393"})
   };
 }

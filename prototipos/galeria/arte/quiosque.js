@@ -6,6 +6,39 @@ const coral="#e45740", vermelho="#bb4237", borda="#cc814d", latao="#ffb968", mar
 const tijolo="#b5553e";
 const aro=new T.TorusGeometry(.023,.006,4,10);
 const folha=new T.IcosahedronGeometry(1,0);
+
+// Duas chaves no mesmo molho, suspensas pelo ponto alto da argola.
+// O espaço entre a luminária e a manopla fica livre ao longo do balanço.
+export function chaveiro(raiz,oficina){
+  const lote=oficina.lote(raiz,"Chaves de balcão · argola sob a placa",oficina.liso);
+  const {bloco:b,forma:f,haste:h,tubo:c}=lote;
+  f(aro,"#482536",0,-.036,0,1.59,1.59,1.2);
+  f(aro,"#ffca72",0,-.036,.004,1.52,1.52,.9);
+  for(const lado of [-1,1]){
+    const tom=lado===1?"#ffe29a":"#b5c5cd",fundo=lado===1?"#995338":"#54435a";
+    const x=.022*lado,z=.012*lado,dx=.027*lado;
+    f(aro,fundo,x,-.087,z,1.23,1.23,1.4);
+    f(aro,tom,x,-.087,z+.006,1.14,1.14,1);
+    const y=lado===1?-.213:-.192;
+    h(fundo,[x,-.109,z],[x+dx,y,z],.012,6);
+    h(tom,[x,-.109,z+.006],[x+dx,y,z+.006],.009,6);
+    for(const j of [0,1]){
+      b(tom,x+dx+.007*lado,y+.008+j*.018,z+.005,.031-j*.007,.010,.012,0,0,lado*.238);
+    }
+  }
+  // Chapa de identificação esmaltada, com ilhós e friso de latão.
+  c("#452635",.013,-.111,.026,.037,.009,8,meiaVolta);
+  c("#ed9b56",.013,-.111,.033,.034,.007,8,meiaVolta);
+  c("#cb4331",.013,-.111,.038,.029,.005,8,meiaVolta);
+  c("#ffdd95",.013,-.093,.042,.005,.006,6,meiaVolta);
+  b("#ffd894",.013,-.117,.042,.027,.005,.004);
+  const molho=lote.fechar();
+  molho.position.set(-1.594,1.912,-.236);
+  return t=>{
+    molho.rotation.z=.073*Math.sin(t*4.73)+.041*Math.sin(t*4.17+.58);
+    molho.rotation.y=.19+.14*Math.sin(t*2.07+.4);
+  };
+}
 // Lâmina de duas faces com nervura, dobrada a partir da base do vaso.
 function folhaCurva(){
   const g=new T.BufferGeometry();
@@ -146,6 +179,8 @@ function toldo(lote,impresso,luz){
   b(profundo,x,2.155,-.312,1.679,.438,.132);
   b(borda,x,2.157,-.242,1.651,.405,.012);
   impresso.rotulo("cida",x,2.157,-.233,1.638,.394);
+  h(ameixa,[-1.594,1.953,-.268],[-1.594,1.912,-.236],.009,6);
+  c(latao,-1.594,1.912,-.226,.014,.021,8,meiaVolta);
   luz.bloco("#ffd888",x,1.931,-.328,1.548,.016,.045);
   for(const x of [-1.051,-2.87]){
     c(borda,x,2.514,-.56,.108,.042,12);
@@ -180,14 +215,19 @@ function bancada(lote,luz) {
     b(i?mogno:petroleo,-2.264,.948+i*.019,-.189,.286,.017,.174,0,-.1-i*.062);
     b("#e2ba8f",-2.26,.95+i*.019,-.188,.28,.009,.173,0,-.1-i*.062);
   }
-  // Bandeja rasa de chaves brutas.
+  // Bandeja com fundo de feltro e borda de latão.
   b("#814a3c",-1.65,.96,-.287,.334,.038,.213);
   b("#4b2c37",-1.65,.981,-.287,.318,.004,.195);
+  for(const lado of [-1,1]){
+    b(borda,-1.65,.982,-.287+.102*lado,.334,.011,.009);
+    b(borda,-1.65+.163*lado,.982,-.287,.008,.011,.196);
+  }
   for(let i=0;i<4;i++){
-    const x=-1.765+.075*i;
-    f(aro,latao,x,.991,-.339,1,1,1,meiaVolta);
-    b(latao,x,.991,-.275,.018,.093,.009,meiaVolta);
-    b(latao,x+.011,.991,-.231,.033,.012,.009);
+    const x=-1.765+.075*i,z=-.342+[.003,-.005,.012,-.002][i];
+    const metal=[latao,"#d0c1b7",marfim,latao][i],a=[.056,-.088,.122,-.024][i];
+    f(aro,metal,x,.99,z,1,1,1,meiaVolta);
+    b(metal,x+Math.sin(a)*.064,.99,z+.064,.018,.093,.009,meiaVolta,a);
+    b(metal,x+.009+Math.sin(a)*.106,.99,z+.106,.033,.01,.009,0,a);
   }
   planta(lote,-3.055,.944,-.457,1.29);
 }

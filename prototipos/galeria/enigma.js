@@ -443,7 +443,8 @@ function pintarTela({visor}, {titulo,legenda,desvio,fase,fita,mostrarPistas,tom}
     escrever(g,"CADERNO",28,48,30,"#6c5942");
     escrever(g,titulo,245,48,48,cores.tinta,"left",995);
   } else {
-    escrever(g,"FITA 02",33,45,34,cores.ouro);
+    const rotulo=fita==="a"?"FITA A":fita==="b"?"FITA B":"FITA 02";
+    escrever(g,rotulo,33,45,34,fita==="a"?cores.verde:cores.ouro);
     escrever(g,titulo,245,45,49,cores.papel,"left",995);
   }
   desenharFita(g,147,0,"TÉO",cores.verde,fita!=="b",!desvio,mostrarPistas);
@@ -488,13 +489,23 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
   const dados=canvas?.dataset || {};
   const som=criarSom(v => {dados.enigmaAudio=v;});
   let encerrado=false, fase="ajuste", posicao=-4, leitura=null, espera=0, tentativas=0;
+  const consultadas = new Set();
+  let ultimaSolo = null;
   let angulo=posicao*.47, toquePlay=0, ocioso=0, ultimoTexto="", ultimaFase="", ultimoAlvo=null;
   const pontas = new Map(), local = new T.Vector3(), inversa = new T.Matrix4();
   dados.enigmaAudio="inativo";
   dados.enigmaErros="0";
 
   function refletir() {
-    const [titulo,legenda,tom]=mensagem(fase,leitura,posicao,ocioso>=12);
+    const [texto,legenda,tom]=mensagem(fase,leitura,posicao,ocioso>=12);
+    let titulo=texto;
+    // A orientação fica acima das ondas, sem encobrir a legenda de cada fita.
+    if (fase==="ajuste" && ultimaSolo) {
+      if (consultadas.size===1) {
+        titulo=ultimaSolo==="a"?"Ouça RAFAEL para comparar.":"Ouça TÉO para comparar.";
+      } else if (leitura) titulo="Mova a fita de Rafael com as setas.";
+    }
+    if (fase==="ouvindo" && tentativas) titulo="Compare o envio e o chamado.";
     const chave=legenda+titulo+posicao+fase+(leitura?.fita||"");
     if(chave===ultimoTexto) return;
     ultimoTexto=chave;
@@ -508,6 +519,8 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
 
   function ouvir(fita, pausa=0) {
     som.parar();
+    ultimaSolo=fita==="a" || fita==="b" ? fita : null;
+    if (ultimaSolo) consultadas.add(ultimaSolo);
     const desvio=posicao*passo;
     leitura={fita,desvio,golpes:eventos(fita,desvio),t:0,pausa,programada:false,inicio:null,semAvanco:0};
     if (fita==="dupla") fase="ouvindo";

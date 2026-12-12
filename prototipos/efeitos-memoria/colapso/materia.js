@@ -55,11 +55,22 @@ const fragmento=`
     float ponto = 1.-smoothstep(.01,.022+esp.x,length(min(d,1.-d)));
     float foco = 1.-smoothstep(.05,.19,max(esp.x,esp.y));
     float risco = (max(linha.x,linha.y)*.14 + costura*.05 + ponto*.42)*foco;
-    float fio = 1.-smoothstep(.004,.092,abs(distancia-.016));
+    // Entre a pintura e o vazio aparece a espessura do reboco. A face
+    // superior recebe luz, a inferior fica em sombra. Só onde uma metade
+    // da placa já cedeu e a vizinha ainda sustenta o revestimento.
+    float vizinha=fract(fase+(1.-2.*faceta)*.42);
+    float resta=1.-smoothstep(-.10,.07,ruinaAvanco-inicio-(vizinha-.33)*.245);
+    float vinco=abs(diagonal-1.);
+    float largura=.090+esp.x*.36;
+    float borda=abriu*resta*foco;
+    float dobra=1.-smoothstep(largura*.52,largura,vinco);
+    float sombra=1.-smoothstep(.06,.24,vinco);
     vec3 ausente = mix(vec3(.096,.068,.144),vec3(.195,.135,.224),fase);
     ausente += risco*vec3(.87,.62,.62);
     gl_FragColor.rgb = mix(gl_FragColor.rgb,ausente,abriu);
-    gl_FragColor.rgb += fio*vec3(.16,.078,.062);
+    gl_FragColor.rgb *= 1.-.58*borda*sombra;
+    vec3 reboco=mix(vec3(.52,.30,.32),vec3(.94,.71,.57),faceta);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb,reboco,borda*dobra);
   }
 }
 `;
@@ -72,7 +83,7 @@ export function criarMateria(scene) {
     const copia=original.clone();
     const chave=original.customProgramCacheKey();
     const compilar=original.onBeforeCompile;
-    copia.customProgramCacheKey=()=>chave+"/materia-cafe-2-"+Number(encosto);
+    copia.customProgramCacheKey=()=>chave+"/materia-cafe-3-"+Number(encosto);
     copia.onBeforeCompile=function(shader,renderer){
       compilar.call(this,shader,renderer);
       shader.uniforms.ruinaAvanco=avanco;

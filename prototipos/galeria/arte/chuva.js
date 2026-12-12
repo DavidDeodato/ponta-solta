@@ -1,5 +1,6 @@
 import * as T from "../../../demo/assets/three.module.min.js";
 import {tela, mapa, semente, vinheta, meiaVolta, grao} from "./oficina.js";
+import {chaveiro} from "./quiosque.js";
 
 function degradê(g,h,cores) {
   const grad=g.createLinearGradient(0,0,0,h);
@@ -105,7 +106,8 @@ export function vitrines(raiz,oficina){
   }
   rua.fechar().geometry.computeVertexNormals();
   vidro.fechar();
-  return t=>{gotas.offset.y=(t*1.47)%1;};
+  const brisa=chaveiro(raiz,oficina);
+  return t=>{gotas.offset.y=(t*1.47)%1;brisa(t);};
 }
 
 function mosaico(g,w,h){

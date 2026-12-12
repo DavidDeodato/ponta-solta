@@ -462,8 +462,9 @@ export function criarDirecaoNPC(mesh) {
       const indica=side===ladoApresentacao?apresentarResultado:0;
       const oferece=side===-1?gestoTelefone*repouso:0;
       const acolhe=side===-1?.18*escutar:.035*escutar;
-      j["braco"+side].rotation.set(swing*.25-.037*repouso-.40*apontar-.14*oferece-.48*indica-.34*acolhe+.46*pender,
-        .10*oferece-side*.28*indica,side*(.016+.012*repouso+.12*apontar+.36*indica+.23*acolhe));
+      // Elevar a palma diante do aro do visor, sem empurrar o cotovelo para trás da tela.
+      j["braco"+side].rotation.set(swing*.25-.037*repouso-.40*apontar-.14*oferece-.83*indica-.34*acolhe+.46*pender,
+        .10*oferece-side*.65*indica,side*(.016+.012*repouso+.12*apontar+.23*indica+.23*acolhe));
       j["antebraco"+side].rotation.x=-.12-.095*Math.max(0,-swing)-repouso*(side===-1?.095:.025)-.49*apontar-.30*oferece-.82*indica-acolhe;
       j["punho"+side].rotation.set(-.07*oferece-.07*indica-.035*repouso,
         -.66*oferece-.50*indica-(side===1?1.11*abaixar:0),side*(.05*oferece+.045*indica));

@@ -6,9 +6,49 @@ const pegadas = new WeakMap();
 const orientacao = new T.Quaternion(.5, .5, .5, .5);
 const centro = new T.Vector3(.001, -.042, .005);
 const recuo = centro.clone().applyQuaternion(orientacao);
-function dedosFechados(original) {
+// A costura central da calça cruza os dois lados da malha. Fazer o tecido
+// acompanhar as duas coxas no meio e uma só na lateral evita que um triângulo
+// seja levado em direções opostas quando os pés se separam.
+function assentarRoupa(geometry, rig) {
+  const {position:p,skinIndex:ids,skinWeight:pesos}=geometry.attributes;
+  const ossos=rig.mesh.skeleton.bones, b=rig.bones;
+  const esq=ossos.indexOf(b.coxaE), dir=ossos.indexOf(b.coxaD);
+  const peito=ossos.indexOf(b.peito), torso=ossos.indexOf(b.torso);
+  const bracos=[ossos.indexOf(b.bracoD),ossos.indexOf(b.bracoE)];
+  const antebracos=[ossos.indexOf(b.antebracoD),ossos.indexOf(b.antebracoE)];
+  const sm=T.MathUtils.smoothstep;
+  for(let i=0;i<p.count;i++) {
+    const y=p.getY(i), x=p.getX(i), lado=Math.abs(x);
+    // A manga passa por dentro do limite lateral do rig genérico. Distribuir
+    // a junção até o ombro sem prender a parte interna do braço ao tronco.
+    if(y>.54 && y<.74 && lado>.082) {
+      const s=x>0?1:0, dobra=sm(y,.555,.635), alto=sm(y,.622,.735);
+      const limite=.15-.048*sm(y,.64,.75);
+      const original=sm(lado,limite-.013,limite+.013);
+      const manga=sm(lado,.092,.134);
+      const a=T.MathUtils.lerp(original,manga,sm(y,.54,.57)*(1-sm(y,.661,.74)));
+      ids.setXYZW(i,bracos[s],antebracos[s],peito,torso);
+      pesos.setXYZW(i,a*dobra,a*(1-dobra),(1-a)*alto,(1-a)*(1-alto));
+    }
+    if(y<=.354 || y>=.54 || lado>=.069) continue;
+    const apoio=.5*(1-sm(lado,0,.069))*sm(y,.354,.414);
+    let livre=-1, coxa=-1;
+    for(let j=4*i;j<4*i+4;j++) {
+      const osso=ids.array[j], peso=pesos.array[j];
+      if(peso===0) livre=j;
+      else if(osso===esq||osso===dir) coxa=j;
+    }
+    if(coxa>=0 && livre>=0) {
+      ids.array[livre]=ids.array[coxa]===esq ? dir : esq;
+      pesos.array[livre]=pesos.array[coxa]*apoio;
+      pesos.array[coxa]-=pesos.array[livre];
+    }
+  }
+}
+function dedosFechados(original,rig) {
   if (pegadas.has(original)) return pegadas.get(original);
   const geometry = original.clone();
+  assentarRoupa(geometry,rig);
   const pos = geometry.attributes.position, closed = pos.clone();
   const smooth = T.MathUtils.smoothstep;
   const cx = .231, cy = .419;
@@ -55,7 +95,7 @@ export function punhoNaAlca(rig, maleta, contato, destino) {
 
 export function criarPegadaRafael(rig) {
   const mesh = rig.mesh;
-  mesh.geometry=dedosFechados(mesh.geometry);
+  mesh.geometry=dedosFechados(mesh.geometry,rig);
   mesh.updateMorphTargets();
   const q=new T.Quaternion(), parent=new T.Quaternion();
   const wrist=rig.bones.maoE;

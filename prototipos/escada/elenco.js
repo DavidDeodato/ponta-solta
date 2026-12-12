@@ -82,18 +82,21 @@ function pose(ator,x,z,yaw,dist,k,t) {
   ator.sombra.position.set(x,CHAO+.006,z);
 }
 
-function abaixar(ator,k) {
-  // Os pés continuam sobre o patamar. O peso desce com a bacia.
+const eixoX=v(1,0,0), rotacaoPerna=new T.Quaternion();
+function abaixar(ator,k,passo) {
+  // Preserve a alternância da marcha até plantar o pé de apoio. A flexão
+  // do quadril assume as pernas só durante a chegada ao agachamento.
   const b=ator.bones;
   const coxa=-1.77*k,canela=2.68*k;
-  b.pelvis.position.y=.066+.185*Math.cos(coxa)+.255*Math.cos(coxa+canela);
+  const apoio=Math.max(s(k,0,.32),1-s(passo,.01,.49));
+  b.pelvis.position.y=mix(b.pelvis.position.y,.066+.185*Math.cos(coxa)+.255*Math.cos(coxa+canela),apoio);
   b.torso.rotation.x+=1.32*k;
   b.peito.rotation.x+=.38*k;
   b.cabeca.rotation.x-=.60*k;
   for (const lado of ['D','E']) {
-    b['coxa'+lado].rotation.set(coxa,0,0);
-    b['canela'+lado].rotation.set(canela,0,0);
-    b['pe'+lado].rotation.set(-coxa-canela,0,0);
+    b['coxa'+lado].quaternion.slerp(rotacaoPerna.setFromAxisAngle(eixoX,coxa),apoio);
+    b['canela'+lado].quaternion.slerp(rotacaoPerna.setFromAxisAngle(eixoX,canela),apoio);
+    b['pe'+lado].quaternion.slerp(rotacaoPerna.setFromAxisAngle(eixoX,-coxa-canela),apoio);
   }
 }
 // O polo dos cotovelos do café pressupõe alguém em pé. Deitado, cada braço
@@ -151,11 +154,11 @@ function agressao(ator,teo,celular,bolsa,led,t) {
   const x=.53-.198*avanca+.114*corre-1.25*sai;
   const z=-1.693+.26*avanca+.25*corre-2.65*sai;
   const yaw=-1.17+.92*corre-.71*s(t,4.86,5.53)-1.84*volta;
-  const anda=Math.sin(corre*Math.PI)*.66+Math.sin(sai*Math.PI);
-  pose(ator,x,z,yaw,.78*corre+2.92*sai,anda,t);
+  const anda=.5*Math.sin(avanca*Math.PI)+Math.sin(corre*Math.PI)*.61+Math.sin(sai*Math.PI);
+  pose(ator,x,z,yaw,.36*avanca+.31*corre+2.92*sai,anda,t);
   const pega=s(t,3.56,4.36)*(1-s(t,4.43,5.07));
   const busca=s(t,5.1,5.57)*(1-s(t,5.87,6.34));
-  abaixar(ator,pega+.955*busca);
+  abaixar(ator,pega+.955*busca,anda);
   const tomada=s(t,.56,1.04)*(1-s(t,1.13,1.59));
   const golpe=s(t,1.57,2.01)*(1-s(t,2.21,2.64));
   ator.bones.torso.rotation.x+=.43*golpe;
@@ -168,7 +171,7 @@ function agressao(ator,teo,celular,bolsa,led,t) {
   ator.segurar('direita',v(-.037,.539+.034*Math.sin(t*23),-.827),busca);
   bolsa.rotation.z=busca*.185*Math.sin(t*18);
   bolsa.position.x=-.04+.025*busca*Math.sin(t*16);
-  ator.segurar('esquerda',v(.656,1.52-.59*busca,-.891),s(t,4.73,5.12)*(1-s(t,5.91,6.31)));
+  ator.segurar('esquerda',v(.656-.093*busca,1.52-.84*busca,-.891+.13*busca),s(t,4.73,5.12)*(1-s(t,5.91,6.31)));
   led.color.setHex(((t>=.24 && t<.37)||(t>=.51 && t<.65)||(t>=.81 && t<1.07))?0xa6ffeb:0x804331);
   if(t<2.09) {
     celular.position.copy(maoTeo);
@@ -190,10 +193,11 @@ function socorro(rafael,teo,t) {
   const x=-.89-.42*ateChave+1.53*caminha*(2-caminha)-.087*s(t,3.42,4.11);
   const z=-3.76+.61*ateChave+2.012*caminha*(.48+.52*caminha);
   const yaw=-1.97*s(t,.03,.83)+3.2*s(t,1.37,1.95)-1.19*caminha-.58*s(t,3.04,3.86);
-  pose(rafael,x,z,yaw,.77*ateChave+2.71*caminha,.42*Math.sin(Math.PI*ateChave)+.93*Math.sin(Math.PI*caminha),t);
+  const anda=.6*Math.sin(Math.PI*ateChave)+.97*Math.sin(Math.PI*caminha);
+  pose(rafael,x,z,yaw,.77*ateChave+2.71*caminha,anda,t);
   const k=s(t,3.19,4.15);
   const chamar=s(t,4.15,4.66)*(1-s(t,5.9,6.78));
-  abaixar(rafael,k*.947-.027*chamar);
+  abaixar(rafael,k*.947-.027*chamar,anda);
   rafael.segurar('direita',v(-1.68,1.68,-3.42),s(t,.62,1.31)*(1-s(t,1.39,1.71)));
   rafael.bones.cabeca.rotation.y=-1.13*chamar;
   rafael.bones.cabeca.rotation.x-=.19*k+.62*chamar;

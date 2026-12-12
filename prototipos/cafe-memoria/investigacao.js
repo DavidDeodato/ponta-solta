@@ -765,6 +765,37 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     balao.center.y = .5 / fator;
   }
   let atencaoBarista = 0, destacarComandaAte = 0;
+  let pedidoPendente = "", esperaBalcao = 0, mostrouSoltar = false, mostrouConversa = false;
+  function orientarBalcao(perto, atento, dt) {
+    if (renderer.xr.isPresenting || !perto || estado.lendoPC || estado.pc || atento) {
+      esperaBalcao = 0;
+      return;
+    }
+    const s = estado.pistas;
+    if (!s.has("comanda") || (s.has("fala1") && s.has("fala2"))) return;
+    const falta = s.has("fala2") ? "pedido" : "saída";
+    if (falta !== pedidoPendente) {
+      pedidoPendente = falta;
+      mostrouSoltar = mostrouConversa = false;
+      esperaBalcao = 0;
+    }
+    if (relogio < estado.falouBarista || (mostrouSoltar && mostrouConversa)) return;
+    const ocupado = fisica?.corpos?.some(c => c.dono === "pc");
+    if ((ocupado && mostrouSoltar) || (!ocupado && mostrouConversa)) return;
+    esperaBalcao += dt;
+    if (esperaBalcao < .8) return;
+    esperaBalcao = 0;
+    if (ocupado) mostrouSoltar = true;
+    else mostrouConversa = true;
+    // Um arraste sobre um objeto pode pegá-lo e deixar o olhar no balcão.
+    // A dica não concede o relato nem altera o destino do próximo clique.
+    anotar(ocupado ? "Clique para soltar o objeto. Depois, clique na barista."
+      : "Clique na barista para perguntar sobre " + (falta === "saída" ? "a saída." : "o pedido."),
+      { audivel: false });
+    const ponto = new T.Vector3(.04, -.12, -.53).applyQuaternion(cabecaQ).add(cabeca);
+    ponto.y -= .18;
+    voarAteCaderno(ponto, ocupado ? "Clique para soltar" : "Clique na barista", OURO);
+  }
   function conversar() {
     if (!cena?.barista?.falar || !posBarista || relogio < estado.falouBarista) return;
     const s = estado.pistas;
@@ -960,6 +991,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       const atento = perto && !estado.lendoPC && frenteCab.dot(v.subVectors(posBarista, cabeca).normalize()) > .91;
       atencaoBarista = atento ? atencaoBarista + dt : 0;
       if (atencaoBarista >= .45) conversar();
+      orientarBalcao(perto, atento, dt);
       enquadrarFala();
     }
 
