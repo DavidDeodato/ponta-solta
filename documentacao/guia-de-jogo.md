@@ -16,6 +16,18 @@ Para ir direto a uma cena, abra **Vertical slice** no menu.
 
 Para pular a abertura, pressione **Esc** no PC ou **A** no controle direito do Quest.
 
+## Como investigar uma lembrança
+
+No Café, a fita e a lupa ficam junto à cadeira. Na Galeria, no Corredor e na Escada, use a barra no rodapé do PC ou olhe um pouco para baixo e à esquerda no Quest. Toque nos controles com a ponta do indicador.
+
+| Ferramenta | O que fazer | O que observar |
+| --- | --- | --- |
+| Fita | Pause, volte ou avance um segundo por vez. Arraste o marcador para percorrer a gravação. | O que mudou entre dois instantes? Na Galeria, as setas do gravador ajustam a sincronização entre os áudios. |
+| Lupa | Selecione a lupa e aponte para um objeto. | O detalhe ajuda a interpretar a cena. Experimente mirar o aparelho da Galeria ou o vidro do Corredor. |
+| Caderno | Abra o livro e use as setas das páginas para consultar memórias concluídas. | Compare o que Téo achava no começo com o que ele conseguiu confirmar. |
+
+Na Escada, escolha uma das duas gravações antes de usar a fita. Para ouvir o depoimento, deixe o trecho tocar até o fim. Arrastar o marcador até o último quadro permite examinar a imagem.
+
 ## Dicas sem revelar as respostas
 
 <details>
@@ -30,7 +42,7 @@ Ouça a médica e o recado no telefone. Use o botão na grade do leito para leva
 
 Consulte o caderno. O dourado indica onde agir. O lilás marca a montagem da Central e o ciano mostra o trecho preservado. Mire a lupa no objeto até o anel fechar. Examine o mesmo objeto em outro instante da fita para descobrir o que mudou.
 
-Se ainda faltar uma fala, solte a comanda e volte a olhar para a barista. O que ela conta depende do que você já leu.
+Se ainda faltar uma fala, solte a comanda e volte a olhar para o barista. O que ele conta depende do que você já leu.
 
 </details>
 
@@ -71,7 +83,7 @@ Fique de frente para o vidro. Se os botões sumirem do campo de visão, recue um
 [Ver a demonstração da Galeria com áudio (MP4, 16 s)](imagens/campanha/prensa-e-duas-fitas.mp4)
 
 1. **Hospital.** Siga a médica até a Sala 01. Encaixe a amostra na bancada. No PC, clique no cartucho e pressione **E**. No Quest, solte-o no leitor. Selecione **Ver trecho preservado** e escolha a porta da esquerda, que acendeu na gravação. Use **Iniciar varredura** e encaixe o cartucho verde para entrar no café.
-2. **Café da Estação.** Examine a xícara de Téo na mesa 7, a placa da mesa 4 e o crachá sob a cadeira de Rafael. No balcão, confira as comandas das duas mesas. Olhe para a barista antes e depois de ler a comanda da mesa 4 para registrar as duas falas.
+2. **Café da Estação.** Examine a xícara de Téo na mesa 7, a placa da mesa 4 e o crachá sob a cadeira de Rafael. No balcão, confira as comandas das duas mesas. Olhe para o barista antes e depois de ler a comanda da mesa 4 para registrar as duas falas.
 3. **A troca.** Use a lupa no relógio e no vulto da janela. Mire na maleta da mesa 4 perto de **3 s** na fita e de novo a partir de **5,5 s**, quando a alça se ergue. Rafael saiu de mãos vazias. Foi Téo quem pegou a maleta.
 4. **O recibo.** No caderno, escolha **Queria a maleta de volta**. Abra os dois fechos e levante a tampa para ver as ordens de serviço. Pegue o recibo e vire o papel para ler o verso. No PC, clique nele outra vez. Com **10 pistas e 3 falhas**, volte à sala de reconstrução.
 5. **Galeria da Estação.** Encaixe o cartucho 02. No PC, clique nele e depois no leitor. Alinhe as gravações e escolha **Depois**. Rafael chamou Téo depois do envio do áudio. Abra o armário 12 e pegue o envelope. A assinatura de Mauro autorizava reabrir o portão ainda sem conserto.

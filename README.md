@@ -24,6 +24,8 @@ Abra [Ponta Solta](https://pontasolta.vercel.app/) e selecione **Iniciar jogo**.
 
 Cada imagem abre a respectiva cena. Para explorar os trechos separadamente, escolha **Vertical slice** no menu.
 
+Use a **fita** para rever um instante, a **lupa** para examinar um detalhe e o **caderno** para comparar pistas. Ao concluir uma memória, as anotações ficam disponíveis nas seguintes. Com um perfil local, essas páginas também podem ser consultadas ao retomar a campanha no mesmo navegador.
+
 | 01 · Café da Estação | 02 · Galeria da Estação |
 | --- | --- |
 | [![A lupa sobre a mesa 4 e a fita do tempo](documentacao/imagens/campanha/cafe.jpg)](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html) | [![Prensa, gravador de duas pistas e guarda-volumes](documentacao/imagens/campanha/galeria.jpg)](https://pontasolta.vercel.app/prototipos/galeria/index.html?fase=galeria) |
@@ -37,6 +39,12 @@ Cada imagem abre a respectiva cena. Para explorar os trechos separadamente, esco
 Em [**Café sob pressão**](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html?tensao=480), a lembrança começa a se desfazer ao longo de oito minutos. Se o tempo acabar, restaure a cena para continuar com as pistas que já reuniu. A campanha principal permite investigar sem limite de tempo.
 
 O [guia de jogo](documentacao/guia-de-jogo.md#dicas-sem-revelar-as-respostas) mostra em movimento como restaurar o café e comparar as fitas da Galeria. As soluções ficam recolhidas no fim da página.
+
+## A rua da estação
+
+[![Faixa de pedestres e fachada iluminada do Café da Estação vistas da calçada oposta](documentacao/imagens/campanha/rua.jpg)](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html)
+
+Procure a porta de vidro com a placa **Saída**. Clique no puxador ou encoste a mão nele no Quest. A faixa leva à calçada oposta. Os fragmentos coloridos marcam até onde a lembrança de Téo alcança. Para voltar, atravesse a rua e use a mesma porta.
 
 ## Executar localmente
 
