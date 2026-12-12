@@ -5,7 +5,7 @@
 import * as T from "../../demo/assets/three.module.min.js";
 import { criarMaleta } from "./pecas-cafe.js";
 import { criarXicaraPires } from "./mesa-v2.js";
-import { olharBarista, cabecaBarista } from "./salao-cafe.js";
+import { LOCAIS_SALAO, olharBarista, cabecaBarista, gesticularBarista } from "./salao-cafe.js";
 
 const TAMPO = .879;
 const mats = new Map();
@@ -125,7 +125,7 @@ function criarCracha() {
   fita.rotation.set(-Math.PI / 2, 0, Math.PI * 1.25); fita.position.set(0, .004, -.062);
   g.add(fita);
   g.scale.setScalar(1.2);
-  g.userData.pegavel = { material: "papel", quebravel: false };
+  g.userData.pegavel = { material: "papel", quebravel: false, alcanceDePuxada: 1.65 };
   return g;
 }
 
@@ -154,10 +154,17 @@ function criarMaletaTeo() {
 
 function criarRegistradora() {
   const g = new T.Group(); g.name = "Caixa registradora";
-  caixa(g, "#3a2946", 0, .045, 0, .30, .09, .26);
-  const topo = caixa(g, "#60466d", 0, .12, -.03, .28, .07, .18); topo.rotation.x = -.35;
-  caixa(g, "#1d1a24", 0, .19, -.08, .16, .06, .02);
-  caixa(g, "#f4dfbc", .10, .1, .1, .06, .01, .04);
+  caixa(g, "#33243e", 0, .042, 0, .34, .084, .27);
+  caixa(g, "#443145", 0, .043, .136, .31, .052, .012);
+  caixa(g, "#ad8263", 0, .037, .145, .075, .009, .009);
+  const teclado = new T.Group();
+  teclado.position.set(-.058, .101, -.024); teclado.rotation.x = -.28; g.add(teclado);
+  caixa(teclado, "#5f455e", 0, .012, 0, .17, .032, .171);
+  for (let i = 0; i < 12; i++) caixa(teclado, i === 11 ? "#cb7565" : "#d6bd9d",
+    ((i % 3) - 1) * .043, .034, (Math.floor(i / 3) - 1.5) * .034, .031, .012, .025);
+  caixa(g, "#282036", .06, .192, -.10, .198, .066, .036);
+  caixa(g, "#719487", .06, .196, -.081, .160, .029, .008);
+  caixa(g, "#e9d0ac", .107, .102, .045, .055, .005, .075).rotation.y = -.12;
   return g;
 }
 
@@ -226,19 +233,28 @@ function criarRelogio() {
 function criarVulto() {
   const mapa = tela(256, 384, (c, w, h) => {
     c.clearRect(0, 0, w, h);
-    c.fillStyle = "#15111c";
-    // ombros / casaco (cortado na cintura pelo peitoril)
-    c.beginPath();
-    c.moveTo(18, h); c.lineTo(26, 250); c.quadraticCurveTo(34, 196, 92, 184);
-    c.lineTo(164, 184); c.quadraticCurveTo(222, 196, 230, 250); c.lineTo(238, h); c.closePath(); c.fill();
-    c.fillRect(108, 150, 40, 44);                         // pescoço
-    c.beginPath(); c.ellipse(128, 118, 40, 50, 0, 0, 7); c.fill();   // cabeça
-    c.beginPath(); c.ellipse(128, 82, 78, 13, 0, 0, 7); c.fill();    // aba do chapéu
-    c.beginPath(); c.moveTo(84, 82); c.lineTo(92, 30); c.quadraticCurveTo(128, 14, 164, 30);
-    c.lineTo(172, 82); c.closePath(); c.fill();          // copa
-    c.fillStyle = "#2a2233"; c.fillRect(88, 66, 80, 10); // fita do chapéu
-    c.strokeStyle = "#2a2233"; c.lineWidth = 4;           // gola
-    c.beginPath(); c.moveTo(100, 186); c.lineTo(128, 240); c.lineTo(156, 186); c.stroke();
+    // Só a luz do céu recorta a aba e o ombro. O rosto de quem estaria
+    // olhando para a mesa continua sem traços, mesmo junto ao vidro.
+    const sombra = "#14121e";
+    const casaco = c.createLinearGradient(14, 0, 237, 0);
+    casaco.addColorStop(0, "#564153");
+    casaco.addColorStop(.18, "#282033");
+    casaco.addColorStop(.64, sombra);
+    casaco.addColorStop(1, "#272335");
+    function forma(cor, d) { c.fillStyle = cor; c.fill(new Path2D(d)); }
+    forma(casaco, "M10 384 L20 278 Q18 226 38 204 L92 179 L101 154 L150 148 L165 177 L207 191 Q230 198 232 232 L246 384 Z");
+    forma(sombra, "M80 217 L94 384 L52 384 L55 315 L49 246 L64 305 Z");
+    forma(sombra, "M215 384 L197 300 L209 230 L181 309 L186 384 Z");
+    forma("#372c42", "M82 154 L120 143 L160 150 L177 184 L142 240 L115 213 L86 189 Z");
+    forma("#1a1725", "M83 160 L128 185 L163 151 L158 227 L142 260 Z");
+    forma("#30283d", "M78 178 L142 262 L90 229 L97 210 L68 201 Z");
+    forma("#282335", "M170 173 L188 194 L168 207 L174 219 L141 262 Z");
+    forma(sombra, "M88 81 L171 87 L165 115 L171 130 L161 132 L153 158 L141 165 L138 190 L100 176 L106 149 Q87 128 88 81 Z");
+    forma(casaco, "M79 78 L91 29 Q95 21 117 29 Q132 31 152 28 Q170 27 172 38 L179 88 Z");
+    forma("#30273a", "M83 61 Q128 72 175 68 L177 80 Q133 88 81 73 Z");
+    forma(sombra, "M42 66 Q88 82 163 79 Q207 81 209 92 Q193 101 149 99 Q43 94 42 66 Z");
+    forma("#755362", "M42 66 Q74 75 121 78 Q65 80 42 66 Z");
+    forma("#765660", "M20 251 Q19 211 40 202 L77 185 L41 207 Q26 217 20 251 Z");
   });
   const mat = new T.MeshBasicMaterial({ map: mapa, transparent: true, opacity: .9, depthWrite: false, fog: false });
   const m = new T.Mesh(new T.PlaneGeometry(.62, .93), mat);
@@ -371,16 +387,23 @@ export function criarCenaCafe(scene) {
     relogio: relogio.obj.getWorldPosition(new T.Vector3()),
     vulto: new T.Vector3(-2.95, 1.80, -4.42),
     maleta: new T.Vector3(-.2, .93, -1.34),   // maleta do Rafael na mesa 4
+    barista: new T.Vector3(LOCAIS_SALAO.barista.x, 1.6, LOCAIS_SALAO.barista.z),
   };
   raiz.updateMatrixWorld(true);
   pontos.relogio.copy(relogio.obj.getWorldPosition(new T.Vector3()));
 
   // Barista: olhar explícito (olhar(pos)) ou automático quando o jogador chega perto.
   let alvoExplicito = null;
-  const posBarista = new T.Vector3(4.30, 1.9, -4.25), cab = new T.Vector3();
+  const posBarista = pontos.barista, cab = new T.Vector3();
   const barista = {
     olhar(pos) { alvoExplicito = pos ? pos.clone() : null; },
-    falar(texto, segundos = 5) { balao.falar(texto, segundos); },
+    falar(texto, segundos = 5) {
+      balao.falar(texto, segundos);
+      // A fala continua sendo o único comando. A direção responde à referência
+      // dita, sem consultar o estado do caderno nem antecipar a pista seguinte.
+      const referencia = /comanda|balcão/i.test(texto) ? "comanda" : /mesa/i.test(texto) ? "mesa" : "";
+      gesticularBarista(segundos, referencia);
+    },
   };
 
   function atualizar(dt = 0, cabecaPos = null) {
@@ -392,7 +415,7 @@ export function criarCenaCafe(scene) {
     olharBarista(alvo);
     if (balao.obj.visible) {
       if (cabecaBarista(cab)) balao.obj.position.set(cab.x - .15, cab.y + .5, cab.z + .35);
-      else balao.obj.position.set(4.15, 2.35, -3.9);
+      else balao.obj.position.set(posBarista.x - .15, 2.35, posBarista.z + .35);
     }
     balao.atualizar(dt);
   }

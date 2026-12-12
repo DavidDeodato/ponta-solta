@@ -65,9 +65,12 @@ export function amostrasDedo(mao, dedo, saida = []) {
 export function colide(mao, dedo, objeto, formas, folga = .92) {
   const am = amostrasDedo(mao, dedo, []);
   _inv.copy(objeto.matrixWorld).invert();
+  // O raio anatômico está em metros. As formas do café usam unidades
+  // locais, inclusive quando a pista recebeu escala uniforme na cena.
+  const escala = objeto.matrixWorld.getMaxScaleOnAxis() || 1;
   for (const [p, r] of am) {
     _v.copy(p).applyMatrix4(_inv);
-    if (distanciaFormas(formas, _v) < r * folga) return true;
+    if (distanciaFormas(formas, _v) * escala < r * folga) return true;
   }
   return false;
 }
@@ -166,7 +169,10 @@ export function criarPegador(mao) {
     objeto = obj; formas = formasObj || [];
     def = pegadaDoLado(definicao, mao.lado);
     rel.compose(new T.Vector3(...def.pos), new T.Quaternion(...def.rot).normalize(), new T.Vector3(1, 1, 1));
-    relInv.copy(rel).invert();
+    // A escala altera a distância do apoio ao pulso, nunca o tamanho da mão.
+    // Usar a mesma distância na inversa evita um salto ao mover a pista.
+    _v.setFromMatrixPosition(rel).multiply(objeto.getWorldScale(_v2));
+    relInv.copy(rel).setPosition(_v).invert();
     colocarMao();
     if (def.pose) poseFinal = def.pose;
     else if (def.auto !== false && formas.length) poseFinal = fecharAteTocar(mao, objeto, formas, def).pose;

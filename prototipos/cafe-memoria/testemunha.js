@@ -12,6 +12,8 @@ import { criarMaleta, criarComprovante } from "./pecas-cafe.js";
 import { criarPersonagemAnimado, trajetoInvestigacao } from "./personagens-animados.js";
 import { cadeiraDoSalao } from "./padaria.js";
 
+import { criarPegadaRafael, criarAlcance, criarArticulacao, punhoNaAlca } from "./pegada-rapaz.js";
+
 export const DURACAO = 6.0;
 const sm = (t, a, b) => T.MathUtils.smoothstep(t, a, b);
 const lerp = T.MathUtils.lerp;
@@ -47,6 +49,9 @@ export function criarTestemunha(scene, focusZ = -.70) {
   const rig = criarPersonagemAnimado(globalThis.PersonagemCafe, { altura: 1.73 });
   const actor = rig.root, chair = cadeiraDoSalao(scene, focusZ);
   actor.name = "Rafael";
+  const fecharMao = criarPegadaRafael(rig);
+  const livreRafael = criarAlcance(rig, "E");
+  const direitaRafael = criarAlcance(rig, "D");
   const maleta = criarMaleta();
   const recibo = criarComprovante();
   recibo.scale.setScalar(.75);
@@ -56,13 +61,34 @@ export function criarTestemunha(scene, focusZ = -.70) {
   maleta.userData.recibo = recibo;
   scene.add(actor, maleta);
 
-  // Fantasma do Téo (malha do protagonista, ciano aditivo).
+  // O ciano recebe a luz do salão. A profundidade separa os dedos do braço
+  // sem somar a parte de trás do corpo ao rosto, mesmo em frente à janela.
   const dadosTeo = globalThis.PersonagemProtagonista ?? globalThis.PersonagemCafe;
   const teo = criarPersonagemAnimado(dadosTeo, { altura: 1.75 });
+  const fecharTeo = criarPegadaRafael(teo);
+  const esquerdaTeo = criarAlcance(teo, "E");
+  const direitaTeo = criarAlcance(teo, "D");
   const fantasmaTeo = teo.root;
   fantasmaTeo.name = "Fantasma do Téo";
-  teo.mesh.material = new T.MeshBasicMaterial({
-    color: 0x48e8ff, transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false, fog: false,
+  // A mão em primeiro plano precisa se separar da alça também na lupa,
+  // onde os dois são ciano. O gradiente acompanha a pele e não requer
+  // outra malha. Só este material lê a cor dos vértices compartilhados.
+  const geo = teo.mesh.geometry;
+  if (!geo.hasAttribute("color")) {
+    const p = geo.attributes.position, rgba = new Uint8Array(4*p.count);
+    for (let i=0; i<p.count; i++) {
+      const x = Math.abs(p.getX(i)), y = p.getY(i);
+      const mao = sm(x,.158,.19)*sm(y,.34,.376)*(1-sm(y,.436,.492));
+      const rosto = sm(y,.79,.83)*(1-sm(y,.885,.916));
+      rgba[4*i] = 35 + 129*mao + 19*rosto;
+      rgba[4*i+1] = 211 + 44*mao;
+      rgba[4*i+2] = 255;
+      rgba[4*i+3] = 186 + 66*mao + 23*rosto;
+    }
+    geo.setAttribute("color", new T.BufferAttribute(rgba,4,true));
+  }
+  teo.mesh.material = new T.MeshLambertMaterial({
+    color: 0xc7ffff, emissive: 0x0c4b59, transparent: true, vertexColors: true, fog: false,
   });
   teo.mesh.renderOrder = 3;
   fantasmaTeo.visible = false;
@@ -73,6 +99,7 @@ export function criarTestemunha(scene, focusZ = -.70) {
   const qMesa = new T.Quaternion().setFromEuler(new T.Euler(0, .18, 0));
   const alcaMundo = new T.Vector3().copy(ALCA).applyQuaternion(qMesa).add(naMesa);
   const palm = new T.Vector3(), alvo = new T.Vector3();
+  const pulso = new T.Vector3(), contato = new T.Vector3();
   const qYaw = new T.Quaternion(), qTilt = new T.Quaternion(), qSwing = new T.Quaternion();
   const eixoX = new T.Vector3(1, 0, 0), eixo = new T.Vector3();
   let ultimo = "", mostrar = true, tempoTeo = -1;
@@ -274,6 +301,7 @@ export function criarTestemunha(scene, focusZ = -.70) {
     eixo.set(Math.cos(beta), 0, -Math.sin(beta)).cross(yUp).normalize();
     qSwing.setFromAxisAngle(eixo, psi * sm(phi, .6, 1.3));
     maleta.quaternion.copy(qSwing).multiply(qYaw).multiply(qTilt);
+    if (r === rig) fecharMao(1, maleta, palm);
     maleta.position.copy(ALCA).applyQuaternion(maleta.quaternion).negate().add(palm);
   }
 
@@ -328,26 +356,188 @@ export function criarTestemunha(scene, focusZ = -.70) {
     fantasmaTeo.updateMatrixWorld(true);
   }
 
+  const joelhoRafael = criarArticulacao(rig.bones.coxaE,rig.bones.canelaE,rig.bones.peE);
+  const sola = new T.Quaternion(), apoioEsquerdo = new T.Vector3();
+  // O olhar sai da mesa antes da cadeira recuar. No original a esquerda
+  // recolhe pelo colo, longe da caixa. A direita se solta por último.
+  function partidaRafael(t, livre) {
+    const b = rig.bones, pressa = sm(t,.12,.53) * (1-sm(t,.83,1.21));
+    const giro = sm(t,1.15,1.87) * (1-sm(t,1.87,2.61));
+    const foco = sm(t,.52,.96) * (1-sm(t,1.24,1.68));
+    b.cabeca.rotation.y += .57*pressa + .36*giro + (livre ? .16 : .29)*foco;
+    b.cabeca.rotation.x += -.13*pressa + (livre ? .11 : .34)*foco - .18*giro;
+    b.cabeca.rotation.z = -.068*pressa + .035*giro;
+    // Na primeira passada com a caixa o pé planta sob o quadril. O joelho
+    // passa pelo lado de dentro, sem empurrar a maleta nem girar a sola.
+    if (!livre && t>2.86 && t<3.87) {
+      const planta = sm(t,2.86,3.105)*(1-sm(t,3.635,3.87));
+      b.peE.getWorldQuaternion(sola);
+      b.peE.getWorldPosition(apoioEsquerdo);
+      apoioEsquerdo.z = lerp(apoioEsquerdo.z,-.816,planta);
+      joelhoRafael(apoioEsquerdo,planta,-.14,0,1);
+      b.peE.quaternion.copy(b.canelaE.getWorldQuaternion(qYaw).invert()).multiply(sola);
+    }
+    const apoio = 1-sm(t,2.64,3.02);
+    if (apoio > 0) {
+      const recuo = sm(t,.54,1.23);
+      // Manter o punho do lado de cá da borda durante toda a virada.
+      const contornar = sm(t,1.54,2.15);
+      pulso.set(-.19-.048*recuo+.087*contornar,.81-.12*recuo+.218*contornar,.08-.092*recuo+.255*contornar);
+      actor.localToWorld(pulso);
+      pulso.z = Math.max(pulso.z,-.954);
+      direitaRafael(pulso,apoio,-.64+.84*contornar,-.8,-.88);
+      if (livre) {
+        pulso.set(.18+.087*recuo,.805-.143*recuo,.106-.154*recuo);
+        livreRafael(actor.localToWorld(pulso),1-sm(t,1.19,1.81),.68,-.75,-.9);
+      }
+    }
+  }
+  // Marcas do tornozelo no chão do salão. Cada fileira indica saída, pouso,
+  // X, Z e direção do sapato. Entre dois passos a sola fica no mesmo lugar,
+  // mesmo durante a virada no banquinho ou o arranque com a maleta.
+  function apoioTeo(lado, marcas) {
+    const b = teo.bones, coxa = b["coxa"+lado], canela = b["canela"+lado], pe = b["pe"+lado];
+    const resolver = criarArticulacao(coxa,canela,pe);
+    const alvoPe = new T.Vector3(), quadril = new T.Vector3();
+    const giroPe = new T.Quaternion(), giroCanela = new T.Quaternion();
+    const escala = teo.mesh.scale.x;
+    const comprimento = (canela.position.length()+pe.position.length())*escala-.001;
+    const alturaPe = .059*escala;
+    function preparar(t) {
+      let i=1;
+      while(i<marcas.length-1 && t>marcas[i][1]) i++;
+      const a=marcas[i-1], m=marcas[i];
+      const fase=T.MathUtils.clamp((t-m[0])/(m[1]-m[0]),0,1);
+      const passo=sm(fase,0,1), arco=Math.sin(Math.PI*fase)**2;
+      alvoPe.set(lerp(a[2],m[2],passo),alturaPe+m[5]*arco,lerp(a[3],m[3],passo));
+      giroPe.setFromAxisAngle(yUp,lerpAng(a[4],m[4],passo));
+      giroPe.multiply(giroCanela.setFromAxisAngle(eixoX,.16*Math.sin(2*Math.PI*fase)*arco));
+      coxa.getWorldPosition(quadril);
+      const r2=(quadril.x-alvoPe.x)**2+(quadril.z-alvoPe.z)**2;
+      return quadril.y-alvoPe.y-Math.sqrt(Math.max(0,comprimento*comprimento-r2));
+    }
+    function aplicar() {
+      resolver(alvoPe,1,lado==="D" ? -.08 : .08,0,1);
+      pe.quaternion.copy(canela.getWorldQuaternion(giroCanela).invert()).multiply(giroPe);
+    }
+    return { preparar, aplicar };
+  }
+  const passoD=apoioTeo("D",[
+    [0,0,-1.536,-2.115,Math.PI],
+    [4.17,4.43,-1.162,-1.813,1.27,.072],
+    [4.63,4.90,-.647,-.897,.81,.099],
+    [5.30,5.53,-.784,-.831,-.24,.06],
+    [5.8,6.06,-1.175,-.05,-.53,.091],
+  ]);
+  const passoE=apoioTeo("E",[
+    [0,0,-1.706,-2.172,Math.PI],
+    [4.43,4.63,-.85,-1.585,1.08,.101],
+    [4.90,5.09,-.59,-1.135,1.31,.059],
+    [5.53,5.80,-.711,-.338,-.29,.107],
+  ]);
+  const rumoSaida=Math.atan2(SAIDA.x-PEGA.x,SAIDA.z-PEGA.z);
+  function assentarTeo(t) {
+    // Sair pelo vão lateral entre os montantes do banco. A seguir o quadril
+    // contorna a mesa, deixando o espaço da maleta livre durante o giro.
+    const banco = 1-sm(t,4.46,4.75);
+    const mesa = sm(t,4.72,5.02)*(1-sm(t,5.53,5.85));
+    const recuo = sm(t,5.22,5.49)*(1-sm(t,5.57,5.78));
+    const contornar = sm(t,4.32,4.5)*(1-sm(t,4.52,4.75));
+    fantasmaTeo.position.x += .155*sm(t,4.23,4.48)*banco + .125*contornar - .043*mesa - .128*recuo;
+    fantasmaTeo.position.z += .123*mesa + .09*recuo - (.097+.09*sm(t,4.19,4.46))*banco;
+    // A curva gravada muda de ramo já no meio da rotação. Antecipar a
+    // rotação do corpo sem alterar a orientação usada no pêndulo da alça.
+    if (t<T_LEVANTA) fantasmaTeo.rotation.y=lerpAng(Math.PI,DIR_TEO,sm(t,T_LEVANTA-.05,T_LEVANTA+.3));
+    if (t>T_SAI-.1 && t<T_SAI) fantasmaTeo.rotation.y=lerpAng(YAW_PEGA,rumoSaida,sm(t,T_SAI-.1,T_SAI+.55));
+    const flexao = .052*sm(t,4.79,5.06)*(1-sm(t,5.32,5.57));
+    const abaixar = Math.max(flexao,passoD.preparar(t),passoE.preparar(t));
+    teo.bones.pelvis.position.y -= abaixar/teo.mesh.scale.x;
+    passoD.aplicar();
+    passoE.aplicar();
+  }
+
+  // Primeiro se vira para a alça, depois transfere peso. O caminho original
+  // da caixa já foi resolvido. Só o corpo segue a carga, inclusive ao rebobinar.
+  function encontroTeo(t) {
+    const b = teo.bones;
+    assentarTeo(t);
+    const levantar = sm(t,4.1,4.31) * (1-sm(t,4.34,4.66));
+    const alcance = sm(t,4.64,5.12) * (1-sm(t,5.27,5.62));
+    const vigiar = sm(t,4.25,4.9) * (1-sm(t,5.26,5.58));
+    const virar = sm(t,5.24,5.54) * (1-sm(t,5.55,5.91));
+    b.torso.rotation.x += .2*levantar + .31*alcance;
+    b.peito.rotation.y -= .19*alcance + .18*virar;
+    b.peito.rotation.z += .09*alcance - .066*virar;
+    b.cabeca.rotation.x += -.13*levantar + .493*vigiar - .055*virar;
+    b.cabeca.rotation.y -= .67*levantar - .49*vigiar + .55*virar;
+    b.cabeca.rotation.z = -.06*alcance;
+    b.bracoD.rotation.x -= .17*alcance;
+    const soltar = sm(t,4.15,4.42);
+    if (t<4.61) {
+      const apoio = 1-sm(t,4.41,4.61);
+      pulso.set(-.115-.014*soltar,1.025-.093*soltar,.196-.046*soltar);
+      direitaTeo(fantasmaTeo.localToWorld(pulso),apoio,-.46,-.7,-.65);
+      pulso.set(.129+.032*soltar,1.03-.082*soltar,.198-.128*soltar);
+      esquerdaTeo(fantasmaTeo.localToWorld(pulso),apoio,.62,-.75,-.62);
+    }
+    const antecipar = sm(t,4.415,4.79);
+    if (antecipar <= 0) { fecharTeo(0,maleta); return; }
+    const descer = 1-sm(t,4.91,T_PEGA);
+    contato.copy(ALCA).applyQuaternion(maleta.quaternion).add(maleta.position);
+    punhoNaAlca(teo,maleta,contato,pulso);
+    pulso.x -= .218*descer + .34*(1-sm(t,4.66,4.98));
+    pulso.y += .195*descer;
+    pulso.z += .035*descer;
+    // Guia lateral no espaço da alça. O cotovelo passa por fora da tampa
+    // e o punho permanece em linha com o antebraço mesmo com a caixa em pé.
+    const guiar = sm(t,4.77,5.09)*(1-sm(t,5.61,5.82));
+    alvo.set(-.33,-.075,.365).applyQuaternion(maleta.quaternion).add(maleta.position);
+    b.peito.worldToLocal(scene.localToWorld(alvo)).sub(b.bracoE.position).normalize();
+    esquerdaTeo(scene.localToWorld(pulso),antecipar,lerp(.66,alvo.x,guiar),
+      lerp(-.65,alvo.y,guiar),lerp(-.77,alvo.z,guiar));
+    fecharTeo(sm(t,4.97,T_PEGA),maleta);
+  }
+
   function pose(time, original = false, corrigido = false) {
     const chave = time.toFixed(4) + (original ? "o" : corrigido ? "k" : "c");
     if (chave === ultimo) return;
     ultimo = chave;
     posarRafael(time);
+    partidaRafael(time,original || corrigido);
     maleta.position.copy(naMesa); maleta.quaternion.copy(qMesa);
 
+    fecharMao(0, maleta);
     if (original) {
       // Original: Rafael sai de mãos vazias; quem pega a maleta é o Téo.
       tempoTeo = time;
       fantasmaTeo.visible = mostrar && time > 4.1;
       if (time <= 4.1) return;
       posarTeo(time);
-      guiarMao(teo, time, [4.92, T_PEGA], caminhoTeo);
-      if (time > T_PEGA) pendurar(teo, simTeo, betaTeo(time), time);
+      if (time > T_PEGA) {
+        guiarMao(teo, time, [4.92, T_PEGA], caminhoTeo);
+        pendurar(teo, simTeo, betaTeo(time), time);
+      }
+      encontroTeo(time);
       return;
     }
     if (corrigido) return; // a maleta não sai da mesa
 
-    // Montagem da Central: Rafael estica a mão, pega pela alça e leva.
+    // Antes do contato, a mão passa pela frente da borda e desce até a pega.
+    if (time <= R_ERGUE[0]) {
+      const preparar = sm(time,.23,.81), descer = sm(time, R_ALCANCA[0], R_ALCANCA[1]);
+      const fechar = sm(time,.81,R_ERGUE[0]);
+      // O punho parte do colo e contorna a frente da alça. Segura o trecho
+      // mais próximo da esquerda de Rafael, onde o peso entra na mão.
+      punhoNaAlca(rig,maleta,alcaMundo,pulso);
+      pulso.x -= .042 + .061*preparar*(1-descer);
+      pulso.y += .147*(1-descer) - .251*(1-preparar);
+      pulso.y += .003*sm(time,.96,1.10)*(1-sm(time,1.10,1.29));
+      pulso.z += .143*(1-descer) - .006;
+      livreRafael(scene.localToWorld(pulso),1,.66,-.58,-.70);
+      fecharMao(fechar,maleta);
+      return;
+    }
+    // A montagem leva a maleta; a mão vazia do fragmento é independente.
     guiarMao(rig, time, R_ALCANCA, caminhoRafael);
     if (time > R_ERGUE[0]) pendurar(rig, simRafael, betaRafael(time), time);
   }

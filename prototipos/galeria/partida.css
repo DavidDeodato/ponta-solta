@@ -1,0 +1,19 @@
+html,body.lembranca {margin:0;overflow:hidden;background:#171123;width:100%;height:100%;color:#ffedc7}
+body.lembranca canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+body.lembranca canvas:active{cursor:grabbing}
+#trajeto{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 "Segoe UI",sans-serif;user-select:none;color:#ffedc7}
+#trajeto [hidden],#trajeto[hidden]{display:none}
+#trajeto .local,#trajeto .controles,#trajeto aside,#trajeto button{position:absolute;background:#1c142ae8;border:1px solid #f7d8b549;box-shadow:0 3px 12px #1c132434;border-radius:7px}
+#trajeto .local{display:flex;align-items:center;top:18px;left:18px;gap:12px;padding-right:18px}
+#trajeto a,#trajeto button{pointer-events:auto;cursor:pointer;color:inherit}
+#trajeto a{line-height:36px;display:block;text-decoration:none;width:36px;text-align:center;background:#f1c8ff1f;font-size:24px}
+#trajeto a:hover,#trajeto button:hover{background:#5a416c;color:#fff9e3}
+#trajeto h1{font:700 17px/1.2 "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.02em;margin:0}
+#trajeto #enter{top:18px;right:18px;font:inherit;padding:8px 15px;background:#ffe2a9;color:#22182f}
+#trajeto aside{bottom:70px;left:50%;transform:translateX(-50%);padding:10px 16px}
+#trajeto aside button{position:static;padding:7px;font:inherit}
+#trajeto.passagem .local{opacity:0;visibility:hidden}
+#trajeto .controles{bottom:14px;right:18px;color:#f3e8fe;font-size:13px;line-height:1.7;pointer-events:auto}
+#trajeto .controles summary{cursor:pointer;color:#ffdf9f;padding:6px 12px}
+#trajeto .controles div{padding:0 12px 10px}
+@media(max-width:580px),(max-height:450px){#trajeto .local{top:8px;left:8px;gap:6px;padding-right:8px}#trajeto h1{font-size:13px}#trajeto #enter{font-size:12px;right:8px;top:8px}#trajeto .controles{right:7px;bottom:6px}}

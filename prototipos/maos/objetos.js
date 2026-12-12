@@ -1,4 +1,6 @@
 import * as T from "../../demo/assets/three.module.min.js";
+import { criarCartuchoDeTeste } from "../hospital/leitor.js";
+import { LUPA_CAFE } from "../cafe-memoria/pegadas-cafe.js";
 
 /*
   Objetos de teste com formas de contato e pegadas (mão direita; a esquerda é espelhada).
@@ -23,6 +25,18 @@ const mat = (c, r = .7) => new T.MeshStandardMaterial({ color: c, roughness: r, 
 
 export function criarObjetos() {
   const lista = [];
+  const cartucho = criarCartuchoDeTeste();
+  cartucho.name = "cartucho";
+  cartucho.userData.formas = [
+    { tipo: "caixa", centro: [0, 0, 0], meio: [.055, .0095, .057] },
+    { tipo: "caixa", centro: [0, .011, .001], meio: [.0525, .002, .054] },
+    { tipo: "caixa", centro: [0, .014, -.047], meio: [.0495, .002, .0075] },
+    { tipo: "caixa", centro: [0, .004, .058], meio: [.0315, .009, .004] }
+  ];
+  cartucho.userData.pegadas = {
+    borda: pegadaPor([-1, 0, 0], [0, 0, -1], [.059, 0, .022], { base: "chapa", fechar: "punho" })
+  };
+  lista.push(cartucho);
 
   // ---- celular (X largura, Y espessura/tela em +Y, Z comprimento)
   {
@@ -97,11 +111,11 @@ export function criarObjetos() {
     const g = new T.Group(); g.name = "lupa";
     const aro = new T.Mesh(new T.TorusGeometry(.07, .011, 10, 32), mat(0x5ff2ff, .3));
     const vidro = new T.Mesh(new T.CircleGeometry(.066, 28), new T.MeshStandardMaterial({ color: 0x5ff2ff, transparent: true, opacity: .25, side: T.DoubleSide }));
-    const cabo = new T.Mesh(new T.CylinderGeometry(.012, .014, .11, 10), mat(0x2b6f7a, .5)); cabo.position.y = -.125;
+    const cabo = new T.Mesh(new T.CylinderGeometry(.012, .014, .11, 8), mat(0x2b6f7a, .5)); cabo.position.y = -.125;
     g.add(aro, vidro, cabo);
     g.userData.formas = [{ tipo: "cilindro", centro: [0, -.125, 0], raio: .013, meiaAltura: .055, eixo: "y" }];
     g.userData.pegadas = {
-      punho: pegadaPor([0, 0, 1], [1, 0, 0], [0, -.13, -.0175], { base: "cilindro", fechar: "punho" }),
+      punho: structuredClone(LUPA_CAFE),
     };
     lista.push(g);
   }

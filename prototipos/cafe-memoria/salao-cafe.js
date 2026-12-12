@@ -1,5 +1,6 @@
 import * as THREE from "../../demo/assets/three.module.min.js";
 import { criarPersonagemAnimado } from "./personagens-animados.js";
+import { criarAlcance } from "./pegada-rapaz.js";
 import {
   criarAcucareiro, criarCadernoLapis, criarCelular, criarLivroAberto,
   criarLivroFechado, criarPortaGuardanapos,
@@ -15,7 +16,7 @@ const cube = new THREE.BoxGeometry(1, 1, 1);
 const facet = new THREE.IcosahedronGeometry(1, 1);
 
 export const LOCAIS_SALAO = {
-  barista: { x: 4.30, z: -4.25, rotacao: -.15 },
+  barista: { x: 4.14, z: -4.01, rotacao: -.06 },
   leitora: { x: -3.5, z: -1.84, rotacao: Math.PI },
   cliente: { x: 3.34, z: .05, rotacao: Math.PI * .83 },
   leitura: { x: -3.60, z: -2.52, rotacao: Math.PI },
@@ -196,14 +197,22 @@ const ALTURAS = {leitora:1.65, cliente:1.76, barista:1.78};
 
 // Café extras stay alive with a few bone rotations per frame (no clips, Quest-cheap).
 const vivos = [];
-const alvoPano = new THREE.Vector3();
+const maoBarista = new THREE.Vector3();
 function olhada(t, periodo, duracao) {
   const u = ((t % periodo) + periodo) % periodo;
   return THREE.MathUtils.smoothstep(u, 0, .7) * (1 - THREE.MathUtils.smoothstep(u, duracao - .7, duracao));
 }
 // Olhar do barista (cena-cafe.js): alvo em coordenadas de mundo, misturado com a animação parada.
 let alvoOlhar = null, pesoOlhar = 0, olharYaw = 0, olharPitch = 0, ultimoTempoSalao = null;
+let tempoGestoBarista = Infinity, duracaoFala = 5, assunto = "";
+let indicacao = 0, lembrar = 0, afirmacao = 0;
 const _olhar = new THREE.Vector3();
+const qPalma = new THREE.Quaternion(), qCotovelo = new THREE.Quaternion();
+const ePalma = new THREE.Euler(0,0,0,"ZXY");
+const suave = THREE.MathUtils.smoothstep;
+function gesto(t,a,b,c,d) {
+  return suave(t,a,b)*(1-suave(t,c,d));
+}
 export function olharBarista(posMundo) {
   if (!posMundo) { alvoOlhar = null; return; }
   (alvoOlhar ??= new THREE.Vector3()).copy(posMundo);
@@ -212,32 +221,67 @@ export function cabecaBarista(destino = new THREE.Vector3()) {
   const v = vivos.find(p => p.tipo === "barista");
   return v ? v.rig.bones.cabeca.getWorldPosition(destino) : null;
 }
+export function gesticularBarista(segundos = 5, referencia = "") {
+  tempoGestoBarista = 0;
+  duracaoFala = Math.max(.5, segundos);
+  assunto = referencia;
+}
+
+// O atendente reconhece quem chegou, busca a lembrança no salão e indica
+// o pedido com a mão próxima à registradora. A mão volta à pedra entre falas.
+function atender(rig, direita, t, dt) {
+  const b = rig.bones, raiz = rig.root;
+  const u = tempoGestoBarista/duracaoFala;
+  const comanda = assunto === "comanda", indica = comanda || assunto === "mesa";
+  const escutar = pesoOlhar, trabalho = olhada(t + 2, 9, 3.4) * (1 - escutar);
+  const k = 1-Math.exp(-dt*12);
+  lembrar += ((indica ? gesto(u,.21,.285,.49,.65) : 0)-lembrar)*k;
+  indicacao += ((indica ? gesto(u,.32,.445,.57,.74) : 0)-indicacao)*k;
+  afirmacao += (gesto(u,.035,.093,.103,.171) + .72*gesto(u,.72,.786,.8,.9) - afirmacao)*k;
+  rig.posarEmPe(t);
+  if (alvoOlhar) {
+    raiz.worldToLocal(_olhar.copy(alvoOlhar));
+    const yaw = THREE.MathUtils.clamp(Math.atan2(_olhar.x, _olhar.z), -1.19, 1.19);
+    // Olhos acima da articulação do pescoço, inclusive com jogador sentado.
+    const pitch = THREE.MathUtils.clamp(Math.atan2(1.61-_olhar.y, Math.hypot(_olhar.x, _olhar.z)), -.43, .55);
+    const seguir = 1-Math.exp(-dt*7);
+    olharYaw += (yaw-olharYaw)*seguir;
+    olharPitch += (pitch-olharPitch)*seguir;
+  }
+  const respirar = Math.sin(t*1.67);
+  const giro = .24*olharYaw*escutar - .22*indicacao;
+  const inclinacao = .105 + .061*escutar + .045*trabalho + .012*respirar;
+  b.torso.rotation.set(.65*inclinacao,.38*giro,-.038*escutar+.034*indicacao);
+  b.peito.rotation.set(.35*inclinacao,.62*giro,.025*indicacao);
+  const rosto = THREE.MathUtils.lerp(-.23*trabalho+.08*Math.sin(t*.51),olharYaw,escutar);
+  const altura = THREE.MathUtils.lerp(.07+.42*trabalho,olharPitch,escutar);
+  b.cabeca.rotation.set(
+    THREE.MathUtils.lerp(altura,comanda?.21:.09,lembrar)-inclinacao+.125*afirmacao,
+    THREE.MathUtils.lerp(rosto,comanda?-.86:-.98,lembrar)-giro,
+    .067*escutar-.104*lembrar-.021*afirmacao, "YXZ");
+
+  // O cotovelo acompanha a rotação do tórax sem levar os dedos junto.
+  // Deixa a mão no vão entre o moinho e o peito, até vista do caixa.
+  const lateral = comanda ? .152 : .102;
+  maoBarista.set(-.205-lateral*indicacao+.043*trabalho*Math.sin(t*2.1),
+    1.2845+(comanda ? .106 : .185)*indicacao+.012*trabalho, .47-.054*indicacao);
+  direita(raiz.localToWorld(maoBarista),1,-.74,-.84,-.72);
+  b.antebracoD.getWorldQuaternion(qCotovelo);
+  ePalma.set(-1.54+.14*indicacao,-.04-.84*indicacao,-1.39+1.42*indicacao,"YZX");
+  qPalma.setFromEuler(ePalma).premultiply(raiz.quaternion);
+  b.maoD.quaternion.copy(qCotovelo.invert()).multiply(qPalma);
+  b.bracoE.rotation.z += .075*escutar+.054*indicacao;
+  b.antebracoE.rotation.x -= .13*escutar;
+}
 export function animarSalao(tempo) {
   const dtSalao = ultimoTempoSalao === null ? 0 : THREE.MathUtils.clamp(tempo - ultimoTempoSalao, 0, .1);
   ultimoTempoSalao = tempo;
   pesoOlhar += ((alvoOlhar ? 1 : 0) - pesoOlhar) * Math.min(1, dtSalao * 4);
-  for (const { rig, tipo, fase } of vivos) {
+  tempoGestoBarista += dtSalao;
+  for (const { rig, tipo, fase, direita } of vivos) {
     const t = tempo + fase, b = rig.bones;
     if (tipo === "barista") {
-      rig.posarEmPe(t);
-      b.peito.rotation.x += .012 * Math.sin(t * 1.6);
-      const pausa = Math.max(olhada(t, 9, 3), pesoOlhar), trabalho = 1 - pausa, w = t * 2.4;
-      b.cabeca.rotation.x += .26 * trabalho;
-      b.cabeca.rotation.y = -.10 * trabalho + .38 * pausa * Math.sin(t * .5 + 1);
-      rig.root.updateMatrixWorld(true);
-      alvoPano.set(-.16 + .08 * Math.cos(w), 1.08, .46 + .05 * Math.sin(w));
-      rig.segurar("direita", rig.root.localToWorld(alvoPano), .92 * trabalho);
-      if (pesoOlhar > .001) {
-        if (alvoOlhar) {
-          b.peito.worldToLocal(_olhar.copy(alvoOlhar)).sub(b.cabeca.position);
-          const yaw = THREE.MathUtils.clamp(Math.atan2(_olhar.x, _olhar.z), -1.15, 1.15);
-          const pitch = THREE.MathUtils.clamp(-Math.atan2(_olhar.y, Math.hypot(_olhar.x, _olhar.z)), -.5, .55);
-          const k = Math.min(1, dtSalao * 6);
-          olharYaw += (yaw - olharYaw) * k; olharPitch += (pitch - olharPitch) * k;
-        }
-        b.cabeca.rotation.y = THREE.MathUtils.lerp(b.cabeca.rotation.y, olharYaw, pesoOlhar);
-        b.cabeca.rotation.x = THREE.MathUtils.lerp(b.cabeca.rotation.x, olharPitch, pesoOlhar);
-      } else { olharYaw = b.cabeca.rotation.y; olharPitch = b.cabeca.rotation.x; }
+      atender(rig, direita, t, dtSalao);
       continue;
     }
     const leitura = tipo === "leitora";
@@ -260,7 +304,8 @@ function criarPessoaDaCena(tipo, dados) {
   const root = rig.root;
   root.name = NOMES_PESSOAS[tipo];
   root.userData.texturasProntas = rig.ready;
-  vivos.push({ rig, tipo, fase: vivos.length * 2.37 });
+  const direitaDoBalcao = tipo === "barista" ? criarAlcance(rig,"D") : null;
+  vivos.push({ rig, tipo, fase: vivos.length * 2.37, direita: direitaDoBalcao });
   if (tipo === "barista") {
     rig.posarEmPe(0);
     return root;
@@ -359,11 +404,6 @@ export function povoarSalao(scene) {
     asset.position.set(placement.x, person ? 0 : TABLE_TOP, placement.z);
     asset.rotation.y = placement.rotacao;
     if (globalThis.PersonagensCafe?.[tipo] && (tipo === "leitora" || tipo === "cliente")) asset.translateZ(.10);
-    if (tipo === "barista") {
-      // The 1.24 m counter hid the barista's hands: stand him on a duckboard behind it.
-      asset.position.y = .20;
-      box(group, C.ink, 3.0, .10, -4.28, 3.1, .20, .44);
-    }
     group.add(asset);
   }
   return group;

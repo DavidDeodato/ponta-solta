@@ -8,20 +8,29 @@
   <link rel="stylesheet" href="vr.css">
 </head>
 <body>
+  <style>
+    .formando nav,.formando header>*:not(#enter),.encerrando header,.encerrando nav button:not(#ensaiar):not(#voltarSala){display:none}
+    .encerrando nav{justify-content:center}
+  </style>
   <canvas id="cafe" aria-label="Salão 3D do Café da Estação"></canvas>
   <header>
-    <p class="brand">PONTA SOLTA</p>
-    <h1>Café da Estação</h1>
-    <p class="help">Use o analógico esquerdo para andar, na direção do seu olhar.</p>
-    <p class="help">Tudo que é <b style="color:#ffc94a">dourado</b> dá para tocar ou pegar (botão lateral). Caderno e lupa flutuam ao lado da fita do tempo.</p>
+    <h1><a id="menu-cafe" aria-label="Voltar ao início">‹</a>Café da Estação</h1>
     <button id="enter" class="primary" disabled>Entrar em VR ↗</button>
-    <p id="status" role="status">Carregando o salão…</p>
+    <details id="ajuda-cafe"><summary>Controles</summary>
+      <p id="status" role="status">Carregando o salão…</p>
+      <p><b>No Quest</b> · O analógico esquerdo move você. O direito gira. Aproxime a mão e aperte o botão lateral para pegar.</p>
+      <p><b>No PC</b> · Ande com WASD, arraste para olhar e clique para interagir. Arraste a alça para rever a cena.</p>
+      <p>O dourado indica onde você pode tocar. A lupa e o caderno ficam junto à fita do tempo.</p>
+    </details>
   </header>
   <nav aria-label="Pontos de exploração">
     <button data-spot="0" aria-pressed="true">Entrada</button>
     <button data-spot="1" aria-pressed="false">Mesas</button>
     <button data-spot="2" aria-pressed="false">Cadeira</button>
     <button id="replay">Rever o rapaz</button>
+    <button id="reverEntrada" hidden>Rever entrada</button>
+    <button id="ensaiar" hidden>Rever efeito</button>
+    <button id="voltarSala" hidden>Voltar à sala de reconstrução</button>
   </nav>
   <script defer src="./personagens/protagonista.js"></script>
 <script defer src="./personagens/leitora.js"></script>

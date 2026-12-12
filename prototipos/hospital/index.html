@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ponta Solta · Despertar</title><link rel="icon" href="data:,"><link rel="stylesheet" href="hospital.css"></head>
+<body>
+<canvas id="hospital" aria-label="Vista do paciente no leito"></canvas>
+<section id="cinema" hidden aria-label="A noite do jantar"><video id="filme" playsinline preload="none" aria-label="A noite do jantar"></video><button type="button" id="pular-prologo" aria-keyshortcuts="Escape">Pular abertura · Esc</button></section>
+<main id="entrada">
+  <div class="entrada-conteudo">
+    <p>PONTA SOLTA</p>
+    <h1>Despertar</h1>
+    <section id="perfis" hidden aria-label="Partida">
+      <div class="perfis-escolha">
+        <label for="perfil-jogador">Perfil local</label>
+        <select id="perfil-jogador" aria-describedby="perfis-descricao">
+          <option value="">Jogar sem salvar</option>
+        </select>
+        <label for="perfil-marco" hidden>Ponto de partida</label>
+        <select id="perfil-marco" hidden></select>
+      </div>
+      <small id="perfis-descricao">Escolha um perfil para salvar neste navegador.</small>
+      <details id="perfil-criacao">
+        <summary>Novo perfil</summary>
+        <form id="perfil-form">
+          <label for="perfil-nome">Apelido (opcional)</label>
+          <div>
+            <input id="perfil-nome" type="text" maxlength="32" autocomplete="off" />
+            <button type="submit">Criar perfil</button>
+          </div>
+        </form>
+      </details>
+      <small id="perfis-aviso" role="status" hidden></small>
+    </section>
+    <div class="entrada-acoes"><button type="button" id="entrar-vr" hidden>Entrar em VR</button> <button type="button" id="acordar" disabled>Abrir os olhos</button></div>
+    <small id="controles-quest" hidden>Analógico esquerdo para andar · direito para virar 30°</small>
+    <small id="erro" role="status"></small>
+  </div>
+</main>
+<p id="ajuda-cartucho" hidden>Arraste para girar · E encaixa · Esc devolve</p>
+<p id="legenda" class="sr" aria-live="polite"></p>
+<audio id="recado" preload="auto" src="../abertura-memoria/audio/recado.mp3"></audio>
+<script type="module" src="hospital.js"></script></body></html>

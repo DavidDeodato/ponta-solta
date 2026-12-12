@@ -4,6 +4,7 @@
 // Corpos começam dormindo; só corpos acordados (soltos/arremessados) custam CPU.
 import * as T from "../../demo/assets/three.module.min.js";
 import { criarSons, vibrar } from "./sons-memoria.js";
+import { segurarPista } from "./pegadas-cafe.js";
 
 const G = 9.81;
 const LIMIAR_QUEBRA = 3.2;      // m/s de impacto normal
@@ -23,12 +24,13 @@ const CILINDROS = MESAS.flatMap(([x, z]) => [
   { x, z, r: .08, y0: 0, y1: .76 },      // coluna
 ]);
 const CAIXAS = [
-  { x0: .025, x1: 4.655, y0: 0, y1: 1.235, z0: -4.11, z1: -2.835 },     // balcão
+  { x0: .056, x1: 3.124, y0: 0, y1: 1.235, z0: -4.075, z1: -2.845 },   // tampo da vitrine
+  { x0: 3.096, x1: 4.624, y0: 0, y1: 1.235, z0: -3.615, z1: -2.845 },  // tampo recuado do caixa
   { x0: .115, x1: 1.765, y0: 1.235, y1: 1.3685, z0: -3.91, z1: -3.13 }, // vitrine: base + bandeja
   { x0: .165, x1: 1.715, y0: 1.596, y1: 1.624, z0: -3.815, z1: -3.325 },// vitrine: bandeja de cima
   { x0: 2.22, x1: 3.15, y0: 1.235, y1: 1.92, z0: -3.71, z1: -3.36 },    // máquina de café
   { x0: 2.22, x1: 3.15, y0: 1.235, y1: 1.33, z0: -3.71, z1: -3.22 },    // pingadeira
-  { x0: 2.015, x1: 4.225, y0: 2.0265, y1: 2.0935, z0: -4.34, z1: -4.02 },// prateleira do fundo
+  { x0: 1.895, x1: 3.605, y0: 2.0265, y1: 2.0935, z0: -4.34, z1: -4.02 },// prateleira do fundo
   { x0: 5.715, x1: 6.1, y0: 1.7575, y1: 1.8025, z0: 3.35, z1: 4.85 },   // prateleiras da parede direita
   { x0: 5.715, x1: 6.1, y0: 2.3375, y1: 2.3825, z0: 3.35, z1: 4.85 },
   { x0: -5.45, x1: -.95, y0: 0, y1: .64, z0: -4.21, z1: -3.59 },       // banco do fundo
@@ -131,7 +133,7 @@ function geometriaCaco() {
   return g;
 }
 
-export function criarFisica({ scene, hands = null, sons = null, canvas = null } = {}) {
+export function criarFisica({ scene, rig = null, hands = null, sons = null, canvas = null } = {}) {
   if (!sons) {
     sons = criarSons();
     const destravar = () => sons.destravar();
@@ -140,6 +142,9 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
   }
   const dados = canvas?.dataset ?? {};
   const corpos = [];
+  const puxaveis = [], obstaculos = [];
+  const ray = new T.Raycaster(), impactos = [];
+  const direcaoDaMao = new T.Vector3(), ateObjeto = new T.Vector3();
   const cacos = [];
   const maos = new Map();
   const geoCaco = geometriaCaco();
@@ -181,6 +186,7 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
     };
     obj.userData.corpoFisica = c;
     corpos.push(c);
+    if (opts.alcanceDePuxada) puxaveis.push(c);
     dados.corposFisica = String(corpos.length);
     return c;
   }
@@ -395,6 +401,15 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
       const k = 1 + T.MathUtils.clamp(.006 / Math.max(c.raio, .01), .035, .14);
       casca.scale.setScalar(k);
       casca.position.copy(c.centroLocal).divide(c.obj.scale).multiplyScalar(1 - k);
+      if (c.opts.alcanceDePuxada) {
+        const anel = new T.Mesh(
+          new T.RingGeometry(.075, .081, 32).rotateX(-Math.PI / 2),
+          new T.MeshBasicMaterial({ color: 0xffc55a, side: T.DoubleSide, depthWrite: false }),
+        );
+        anel.position.y = .01;
+        anel.raycast = () => {};
+        casca.add(anel);
+      }
       casca.visible = false;
       c.obj.add(casca);
       c.casca = casca;
@@ -421,26 +436,69 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
     }
     return melhor;
   }
-  function pegar(c, h, m) {
+  function trajetoLivre(origem, destino, corpo) {
+    ateObjeto.copy(destino).sub(origem);
+    ray.far = ateObjeto.length() - .015;
+    if (ray.far <= .02) return true;
+    ray.set(origem, ateObjeto.normalize());
+    impactos.length = 0;
+    ray.intersectObjects(obstaculos, false, impactos);
+    return !impactos.some(({ object, face }) => {
+      const material = Array.isArray(object.material) ? object.material[face.materialIndex] : object.material;
+      if (!material?.visible || material.transparent) return false;
+      for (let o = object; o; o = o.parent) {
+        if (!o.visible || o === corpo.obj || o === rig) return false;
+        if (o === scene) return true;
+      }
+      return false;
+    });
+  }
+  function alvoParaPuxar(h) {
+    direcaoDaMao.set(0, 0, -1).applyQuaternion(h.mira ?? h.quat);
+    for (const c of puxaveis) {
+      if (c.dono || c.quebrado || !c.obj.parent || !c.obj.visible) continue;
+      ateObjeto.copy(c.centro).sub(h.midpoint);
+      if (ateObjeto.lengthSq() > c.opts.alcanceDePuxada ** 2) continue;
+      const profundidade = ateObjeto.dot(direcaoDaMao);
+      // Margem lateral de 10 cm em torno da mira, medida no plano do crachá.
+      if (profundidade <= 0 || ateObjeto.addScaledVector(direcaoDaMao, -profundidade).lengthSq() > .10 ** 2) continue;
+      if (trajetoLivre(h.midpoint, c.centro, c)) return c;
+    }
+    return null;
+  }
+  function pegar(c, h, m, puxando = false) {
     if (c.dono === "pc") pc = null;
     c.dono = h; c.dormindo = false; c.parado = 0;
     m.corpo = c; h.ocupada = true;
+    m.n = 1; // O movimento anterior à pegada não conta como arremesso.
     m.offQ.copy(h.quat).invert().multiply(c.q);
     m.offP.copy(c.obj.position).sub(h.midpoint).applyQuaternion(_q.copy(h.quat).invert());
+    if (puxando) {
+      m.puxada = { origem: c.obj.position.clone(), tempo: 0 };
+      m.offP.set(0, -.012, -.025);
+    }
     destacar(c, false);
     sons.destravar?.(); sons.pegar?.();
     vibrar(h.source, .55, 40);
     try { c.opts.aoPegar?.(h); } catch (e) { console.warn("[fisica] aoPegar", e); }
   }
-  function soltarDaMao(h, m) {
+  function soltarDaMao(h, m, interrompida = false) {
     const c = m.corpo;
+    const puxadaIncompleta = Boolean(m.puxada);
+    m.puxada = null;
     m.corpo = null; h.ocupada = false;
     if (!c) return;
+    h.soltarObjeto?.(c.obj);
     c.dono = null; c.dormindo = false; c.parado = 0; c.ultimaMao = h;
     // velocidade média dos últimos ~4 quadros
     const N = Math.min(4, m.n - 1);
     c.v.set(0, 0, 0); c.w.set(0, 0, 0);
-    if (N >= 1) {
+    if (interrompida) {
+      // Deixar cair do último ponto ainda quebraria um copo. Devolva ao
+      // apoio registrado, sem velocidade nem vibração para outro controle.
+      c.ultimaMao = null;
+      restaurar(c);
+    } else if (N >= 1 && !puxadaIncompleta) {
       const atual = m.hist[(m.i + 5) % 6];
       const velho = m.hist[(m.i + 5 - N) % 6];
       let soma = 0;
@@ -464,9 +522,11 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
     const focados = new Set();
     for (const h of lista) {
       const m = estadoMao(h);
-      if (!h.frameReady) {
-        if (m.corpo) soltarDaMao(h, m);
-        m.n = 0; m.antes = false; m.foco = null;
+      if (!h.frameReady || h.aguardaSoltura || h.pegadaInterrompida || (m.corpo && !h.ocupada)) {
+        // Durante a tolerância, o dono continua com grip fechado. Pare a
+        // puxada e descarte velocidades que atravessariam a falha de pose.
+        if (m.corpo && (!h.closed || !h.ocupada)) soltarDaMao(h, m, true);
+        m.n = 0; m.antes = h.closed; m.foco = null;
         continue;
       }
       const apertou = h.closed && !m.antes;
@@ -478,19 +538,41 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
       m.i = (m.i + 1) % 6; m.n = Math.min(6, m.n + 1);
       if (m.corpo) {
         const c = m.corpo;
+        const puxada = m.puxada;
+        if (puxada && !trajetoLivre(h.midpoint, c.centro, c)) {
+          soltarDaMao(h, m);
+          continue;
+        }
+        // A pinça só assume a peça quando termina a viagem até a mão.
+        if (!puxada && segurarPista(h, c.obj)) {
+          atualizarCentro(c);
+          continue;
+        }
         c.q.copy(h.quat).multiply(m.offQ);
         c.obj.position.copy(m.offP).applyQuaternion(h.quat).add(h.midpoint);
+        if (puxada) {
+          puxada.tempo += dt;
+          const t = T.MathUtils.smoothstep(puxada.tempo, 0, .24);
+          c.obj.position.lerp(puxada.origem, 1 - t);
+          if (t === 1) m.puxada = null;
+        }
         atualizarCentro(c);
         continue;
       }
-      const alvo = h.ocupada ? null : maisProximo(h.midpoint);
-      if (alvo && apertou) { pegar(alvo, h, m); m.foco = null; continue; }
+      const perto = h.ocupada ? null : maisProximo(h.midpoint);
+      const longe = !perto && !h.ocupada && (!h.closed || apertou) ? alvoParaPuxar(h) : null;
+      const alvo = perto ?? longe;
+      if (apertou && (perto || (longe && longe === m.foco))) {
+        pegar(alvo, h, m, !perto);
+        m.foco = null;
+        continue;
+      }
       const foco = h.closed ? null : alvo;
       if (foco && foco !== m.foco) { sons.foco?.(); vibrar(h.source, .15, 14); }
       m.foco = foco;
       if (foco) focados.add(foco);
     }
-    for (const c of corpos) if (c.casca || focados.has(c)) destacar(c, focados.has(c));
+    for (const c of corpos) if (c.casca || focados.has(c)) destacar(c, !c.dono && focados.has(c));
   }
 
   // ---------------- desktop ----------------
@@ -567,7 +649,14 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
   }
 
   function reset() {
-    for (const [h, m] of maos) { if (m.corpo) { m.corpo.dono = null; h.ocupada = false; } m.corpo = null; m.foco = null; m.n = 0; m.antes = false; }
+    for (const [h, m] of maos) {
+      if (m.corpo) {
+        h.soltarObjeto?.(m.corpo.obj);
+        m.corpo.dono = null;
+        h.ocupada = false;
+      }
+      m.corpo = null; m.foco = null; m.puxada = null; m.n = 0; m.antes = false;
+    }
     pc = null;
     for (const c of corpos) { c.dono = null; destacar(c, false); restaurar(c); }
     while (cacos.length) removerCacos(cacos.pop());
@@ -576,6 +665,9 @@ export function criarFisica({ scene, hands = null, sons = null, canvas = null } 
   }
 
   varrer();
+  // O salão e a cadeira já existem aqui. A mira consulta os móveis renderizados,
+  // inclusive a cadeira móvel, sem colocar uma malha de laser na cena.
+  scene.traverse(obj => { if (obj.isMesh) obstaculos.push(obj); });
   function voltarCasa(obj) { const c = obj?.userData?.corpoFisica; if (!c || c.dono) return false; destacar(c, false); restaurar(c); return true; }
   return { registrar, varrer, atualizar, cliquePC, soltarPC, segurando, reset, corpos, voltarCasa };
 }

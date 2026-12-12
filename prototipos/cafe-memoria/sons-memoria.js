@@ -2,7 +2,7 @@
 // Uso: import { criarSons, vibrar } from './sons-memoria.js'; const sons = criarSons(); sons.destravar();
 // Todos os métodos são no-op antes de destravar() e nunca lançam exceção.
 
-const URL_AMBIENTE = new URL('./audio/escuta-cafe.wav', import.meta.url).href;
+const URL_AMBIENTE = new URL('./audio/salao-distante.ogg', import.meta.url).href;
 
 export function vibrar(source, intensidade = 0.5, ms = 40) {
   try {
@@ -16,12 +16,13 @@ export function vibrar(source, intensidade = 0.5, ms = 40) {
 }
 
 export function criarSons(opcoes = {}) {
+  const vida = new AbortController();
   let ctx = null, master, comp, rev, revIn, ruido = null;
   let vol = opcoes.volume ?? 0.8;
   // estado contínuo
   let amb = null, ambQuer = false, ambCarregando = false;
   let reb = null, lens = null, lensQuer = false;
-  let ultimoFoco = 0;
+  let ultimoFoco = 0, amostraCadeira = null;
 
   const seguro = (fn) => (...a) => { try { if (ctx && ctx.state !== 'closed') return fn(...a); } catch (e) { console.warn('[sons]', e); } };
 
@@ -97,6 +98,7 @@ export function criarSons(opcoes = {}) {
     ambCarregando = true;
     try {
       const resp = await fetch(URL_AMBIENTE);
+      if (!resp.ok) throw new Error('Ambiente indisponível');
       const buf = await ctx.decodeAudioData(await resp.arrayBuffer());
       // crossfade do fim sobre o início (1.2 s) para loop sem emenda
       const sr = buf.sampleRate, X = Math.min(Math.floor(sr * 1.2), Math.floor(buf.length / 3));
@@ -313,8 +315,20 @@ export function criarSons(opcoes = {}) {
     quebrar: seguro(quebrar),
     bater: seguro(bater),
     destravar() {
+      if (vida.signal.aborted) return;
       try {
-        if (!ctx) montar();
+        if (!ctx) {
+          montar();
+          if (ctx) {
+            fetch(new URL('./audio/clipes/arrasto.wav', import.meta.url))
+              .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+              .then(data => ctx.decodeAudioData(data)).then(buf => { amostraCadeira = buf; }).catch(() => {});
+            document.addEventListener('visibilitychange', () => {
+              if (document.hidden) ctx.suspend().catch(() => {});
+              else ctx.resume().catch(() => {});
+            }, {signal: vida.signal});
+          }
+        }
         if (!ctx) return;
         if (ctx.state === 'suspended') ctx.resume();
         if (ambQuer) carregarAmbiente();
@@ -325,12 +339,21 @@ export function criarSons(opcoes = {}) {
       ambQuer = !!ligado;
       try { if (!ctx) return; if (!amb) { if (ambQuer) carregarAmbiente(); } else aplicarAmbiente(); } catch (e) {}
     },
+    cadeira: seguro(() => {
+      if (!amostraCadeira || document.hidden) return;
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = amostraCadeira; g.gain.value = .25;
+      s.connect(g); g.connect(master); s.onended = () => g.disconnect(); s.start();
+    }),
     foco: seguro(foco),
     pegar: seguro(pegar),
     soltar: seguro(soltar),
     tique: seguro(tique),
     rebobinar: seguro(rebobinar),
-    fragmento(l) { lensQuer = !!l; try { if (ctx) fragmento(l); } catch (e) { console.warn('[sons]', e); } },
+    fragmento(l) {
+      if (!ctx) { lensQuer = !!l; return; }
+      try { fragmento(l); } catch (e) { console.warn('[sons]', e); }
+    },
     glitch: seguro(glitch),
     pista: seguro(pista),
     central: seguro((texto) => central(texto)),
@@ -339,6 +362,13 @@ export function criarSons(opcoes = {}) {
     volume(v) {
       vol = Math.max(0, Math.min(1, Number(v) || 0));
       try { if (ctx) { const t = ctx.currentTime; master.gain.setTargetAtTime(vol, t, 0.05); } } catch (e) {}
+    },
+    encerrar() {
+      if (vida.signal.aborted) return;
+      vida.abort();
+      ambQuer = lensQuer = false;
+      if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
+      amostraCadeira = ruido = null;
     },
     get contexto() { return ctx; },
   };

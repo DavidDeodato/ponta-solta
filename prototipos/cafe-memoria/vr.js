@@ -1,7 +1,13 @@
+import { criarEntrada } from "../efeitos-memoria/entrada.js";
+import { criarFinale } from "../efeitos-memoria/finale.js";
+import { criarDetalhes } from "../efeitos-memoria/detalhes.js";
+import { completa } from "../efeitos-memoria/conclusao.js";
+import { criarMarcador } from "../efeitos-memoria/colapso/marcador.js";
+import { criarCostura } from "../efeitos-memoria/colapso/costura.js";
 import * as T from "../../demo/assets/three.module.min.js";
 import { buildShop, buildWitness } from "./padaria.js";
 export { prepararSalaoEntreQuadros } from "./padaria.js";
-import { moverNoCafe } from "./percurso.js";
+import { criarCaminhadaCafe } from "./percurso.js";
 import { criarXicaraPires } from "./mesa-v2.js";
 import { createHandInteraction } from "./maos-xr.js";
 import { criarInvestigacao } from "./investigacao.js";
@@ -15,10 +21,12 @@ import { criarTransicaoDeMemoria } from "../hospital/transicao-memoria.js";
 import { criarGiroXR } from "../giro-xr.js";
 
 export function prepararCafe(rendererCompartilhado,{
-  revelarMemoria=false,interfaceCafe=document,canvasCafe=interfaceCafe.querySelector("#cafe"),medicaoXR=null,salao=null
+  revelarMemoria=false,interfaceCafe=document,canvasCafe=interfaceCafe.querySelector("#cafe"),medicaoXR=null,salao=null,perfis=null
 }={}) {
 const canvas = canvasCafe;
 const enter = interfaceCafe.querySelector("#enter");
+const inicio = interfaceCafe.querySelector("#menu-cafe");
+if(inicio)inicio.href = new URL("../../index.html",import.meta.url);
 const status = interfaceCafe.querySelector("#status");
 const replay = interfaceCafe.querySelector("#replay");
 const buttons = [...interfaceCafe.querySelectorAll("[data-spot]")];
@@ -32,6 +40,7 @@ renderer.xr.setFramebufferScaleFactor(.85);
 
 const scene = salao ?? new T.Scene();
 const transicao=revelarMemoria?criarTransicaoDeMemoria(scene,1):null;
+const envelope=transicao ? scene.children.at(-1) : null;
 const olhosDaTransicao=new T.Vector3();
 let revelando=revelarMemoria;
 scene.background = new T.Color(0xc7afc6);
@@ -61,8 +70,9 @@ let posicionarNaEntrada = true;
 let alturaHerdada = false;
 const trackedHead = new T.Vector3();
 const orientacao = new T.Quaternion();
-const frente = new T.Vector3();
-const destino = new T.Vector3();
+const caminhada = criarCaminhadaCafe(rig,camera,canvas,witness.chair);
+const eventos = new AbortController();
+const ouvir = (alvo,tipo,fn)=>alvo.addEventListener(tipo,fn,{signal:eventos.signal});
 const handTable = { x: -3.57, z: .40, y: .879, radius: .50 };
 const handCup = criarXicaraPires({ comPires: false });
 handCup.position.set(-3.10, handTable.y, .50);
@@ -70,32 +80,6 @@ handCup.scale.setScalar(1.25);
 handCup.rotation.y = -.4;
 scene.add(handCup);
 const hands = createHandInteraction(rig, handCup, handTable, canvas);
-
-function andar(session, pose, dt) {
-  if (session.visibilityState !== "visible") return;
-  for (const source of session.inputSources) {
-    if (source.handedness !== "left" || source.gamepad?.mapping !== "xr-standard") continue;
-    const side = source.gamepad.axes[2] ?? 0;
-    const advance = -(source.gamepad.axes[3] ?? 0);
-    const magnitude = Math.hypot(side, advance);
-    if (magnitude <= .18) return;
-
-    orientacao.copy(pose.transform.orientation);
-    frente.set(0, 0, -1).applyQuaternion(orientacao).applyQuaternion(rig.quaternion);
-    frente.y = 0;
-    if (frente.lengthSq() < .001) return;
-    frente.normalize();
-    const speed = 1.25 * dt * (Math.min(1, magnitude) - .18) / (.82 * magnitude);
-    const x = rig.position.x + trackedHead.x;
-    const z = rig.position.z + trackedHead.z;
-    moverNoCafe(x, z, (frente.x * advance - frente.z * side) * speed,
-      (frente.z * advance + frente.x * side) * speed, destino);
-    rig.position.set(destino.x - trackedHead.x, rig.position.y, destino.z - trackedHead.z);
-    canvas.dataset.posicaoX = destino.x.toFixed(3);
-    canvas.dataset.posicaoZ = destino.z.toFixed(3);
-    return;
-  }
-}
 
 function sign(text, width) {
   const image = document.createElement("canvas");
@@ -111,7 +95,7 @@ function sign(text, width) {
   ctx.font = "bold 50px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 256, 70);
+  ctx.fillText(text, 256, 70, 466);
   const texture = new T.CanvasTexture(image);
   texture.colorSpace = T.SRGBColorSpace;
   const sprite = new T.Sprite(new T.SpriteMaterial({ map: texture }));
@@ -138,10 +122,98 @@ const targets = spots.map((spot, index) => {
 
 const sons = criarSons();
 const cena = criarCenaCafe(scene);
-const fisica = criarFisica({ scene, hands, canvas, sons });
+const fisica = criarFisica({ scene, rig, hands, canvas, sons });
 const investigacao = criarInvestigacao({ scene, rig, camera, witness, hands, canvas, renderer, fisica, cena, sons });
+const marcador=criarMarcador({scene,investigacao});
+const costura=criarCostura({witness,investigacao});
+const detalhes = criarDetalhes({scene,investigacao,witness,lote:3});
+const finale = criarFinale({interfaceCafe,scene,rig,camera,renderer,canvas,investigacao,hands,sons,sign,
+  aoReconstruir:()=>perfis?.avancar("poscafe"), aoRetornar:continuarNaBancada});
+const entrada = criarEntrada({scene,ignorar:obj=>obj===rig || obj===envelope});
+const emEnsaio=new URLSearchParams(location.search).get("ensaio")==="1";
+const limite=Number(new URLSearchParams(location.search).get("tensao"));
+const situacao={pistas:0,falhas:0,maos:hands.estados()};
+let instabilidade=null, interrompida=false, encerrado=false;
+if(limite>0 && Number.isFinite(limite)){
+  import("../efeitos-memoria/instabilidade.js").then(({criarInstabilidade})=>{
+    if(encerrado || finale.ativo)return;
+    instabilidade=criarInstabilidade({scene,camera,renderer,rig,canvas,
+      duracao:T.MathUtils.clamp(limite,12,3600),aoColapsar(){
+        interrompida=true;
+        document.body.classList.add("colapso");
+        investigacao.suspender();
+        fisica.soltarPC();
+        caminhada.limpar();
+        sons.volume(.13);
+        canvas.dataset.tensao="colapso";
+      }});
+    canvas.dataset.tensao="espera";
+  }).catch(erro=>{console.error(erro);canvas.dataset.tensao="indisponivel"});
+}
+function tempoNaMemoria(dt,cabeca,direcao){
+  if(!instabilidade || entrada.ativo || revelando || document.hidden)return;
+  const e=investigacao.estado;
+  if(e.introAberta)return;
+  if(finale.ativo || completa(e)){
+    instabilidade.encerrar();
+    instabilidade=null;
+    canvas.dataset.tensao="concluida";
+    return;
+  }
+  situacao.pistas=e.pistas.size;
+  situacao.falhas=e.falhas.size;
+  instabilidade.atualizar(interrompida?0:dt,cabeca,direcao,situacao);
+  const valor=String(Math.ceil(instabilidade.restante));
+  if(canvas.dataset.segundos!==valor)canvas.dataset.segundos=valor;
+  if(instabilidade.colapsou)return;
+  if(interrompida){
+    interrompida=false;
+    investigacao.retomar();
+    document.body.classList.remove("colapso");
+    caminhada.limpar();
+    sons.volume(1);
+  }
+  if(canvas.dataset.tensao!=="ativa")canvas.dataset.tensao="ativa";
+}
+const reverEntrada=interfaceCafe.querySelector("#reverEntrada");
+const placaEntrada=sign("Rever entrada",.23);
+placaEntrada.name="Rever entrada";
+placaEntrada.position.set(.54,1.10,-.45);
+placaEntrada.visible=false;
+scene.add(placaEntrada);
+const pesEntrada=new T.Vector3(), frenteEntrada=new T.Vector3();
+const cartoesEntrada=scene.children.filter(o=>o.material?.map?.image?.width===1024 && o.material.map.image.height===480);
+const visiveisEntrada=new Set();
+const escuroXR=new T.Scene();
+escuroXR.background=new T.Color(0x100e18);
+let esperaPose=true, primeiroQuadro=true, tocavaEntrada=false;
+function iniciarEntrada(olhos,rotacao){
+  if(finale.ativo||interrompida)return;
+  for(const o of cartoesEntrada){if(o.visible)visiveisEntrada.add(o);o.visible=false}
+  placaEntrada.visible=false;reverEntrada.hidden=true;
+  frenteEntrada.set(0,0,-1).applyQuaternion(rotacao);frenteEntrada.y=0;
+  if(frenteEntrada.lengthSq()<.0001)frenteEntrada.set(0,0,-1);
+  const alturaOlhos=olhos.y;frenteEntrada.normalize();pesEntrada.set(olhos.x,0,olhos.z);
+  entrada.iniciar(pesEntrada,frenteEntrada,alturaOlhos);
+  primeiroQuadro=true;
+  canvas.dataset.entrada="formando";document.body.classList.add("formando");
+}
+function atualizarEntrada(dt){
+  if(!entrada.ativo)return;
+  entrada.atualizar(primeiroQuadro?0:dt);primeiroQuadro=false;
+  if(!entrada.ativo){
+    for(const o of visiveisEntrada)o.visible=true;
+    visiveisEntrada.clear();
+    canvas.dataset.entrada="pronta";document.body.classList.remove("formando");
+    placaEntrada.visible=emEnsaio;reverEntrada.hidden=!emEnsaio;
+  }
+}
+function iniciarEntradaPC(){
+  iniciarEntrada(camera.getWorldPosition(pesEntrada),camera.getWorldQuaternion(orientacao));
+}
+reverEntrada.onclick=iniciarEntradaPC;
 fisica.registrar(handCup, { material: "ceramica", quebravel: true, cafe: true });
-window.__cafe = { investigacao, fisica, cena, camera, rig, scene, witness };
+window.__cafe = { investigacao, fisica, cena, camera, rig, scene, witness, finale, entrada, renderer };
 let ultimoPC = performance.now();
 
 function goTo(index) {
@@ -250,23 +322,29 @@ if(renderer.xr.isPresenting){
   camera.rotation.set(0,0,0);
 }
 resize();
-addEventListener("resize", resize);
+ouvir(window,"resize",resize);
 goTo(0);
+if(!renderer.xr.isPresenting)iniciarEntradaPC();
 
 let dragStart;
-canvas.addEventListener("pointerdown", event => {
+ouvir(canvas,"pointerdown", event => {
   investigacao.destravarAudio();
   let consumido = null;
   if (!renderer.xr.isPresenting) {
     mouse.set(event.clientX * 2 / innerWidth - 1, 1 - event.clientY * 2 / innerHeight);
     ray.setFromCamera(mouse, camera);
-    consumido = investigacao.cliquePC(ray) || (fisica.cliquePC(ray, camera) ? "consumido" : null);
+    if(interrompida){
+      instabilidade?.clicar(ray);
+      dragStart=null;
+      return;
+    }
+    if(!entrada.ativo && !finale.ativo) consumido = investigacao.cliquePC(ray) || (fisica.cliquePC(ray, camera) ? "consumido" : null);
   }
   dragStart = { x: event.clientX, y: event.clientY, moved: false, consumido };
   canvas.setPointerCapture(event.pointerId);
 });
-canvas.addEventListener("pointermove", event => {
-  if (!dragStart || renderer.xr.isPresenting) return;
+ouvir(canvas,"pointermove", event => {
+  if (!dragStart || renderer.xr.isPresenting || interrompida) return;
   const dx = event.clientX - dragStart.x;
   const dy = event.clientY - dragStart.y;
   if (dragStart.consumido === "alca") { investigacao.arrastePC(dx); dragStart = { ...dragStart, x: event.clientX, y: event.clientY, moved: true }; return; }
@@ -276,7 +354,7 @@ canvas.addEventListener("pointermove", event => {
   camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * .005, -1.48, 1.48);
   dragStart = { x: event.clientX, y: event.clientY, moved: true };
 });
-canvas.addEventListener("pointerup", event => {
+ouvir(canvas,"pointerup", event => {
   investigacao.soltarPC();
   if (dragStart && !dragStart.moved && !dragStart.consumido && !renderer.xr.isPresenting) {
     mouse.set(event.clientX * 2 / innerWidth - 1, 1 - event.clientY * 2 / innerHeight);
@@ -285,22 +363,25 @@ canvas.addEventListener("pointerup", event => {
   }
   dragStart = null;
 });
-canvas.addEventListener("pointercancel", () => { dragStart = null; investigacao.soltarPC(); fisica.soltarPC(); });
-buttons.forEach((button, index) => button.addEventListener("click", () => {if(!renderer.xr.isPresenting)goTo(index)}));
-replay.addEventListener("click",()=>{if(!renderer.xr.isPresenting)play()});
+ouvir(canvas,"pointercancel", () => { dragStart = null; investigacao.soltarPC(); fisica.soltarPC(); });
+buttons.forEach((button, index) => button.addEventListener("click", () => {if(!interrompida && !entrada.ativo && !finale.ativo && !renderer.xr.isPresenting)goTo(index)}));
+replay.addEventListener("click",()=>{if(!interrompida && !entrada.ativo && !finale.ativo && !renderer.xr.isPresenting)play()});
 
 async function checkVR() {
   try {
     const supported = isSecureContext && await navigator.xr?.isSessionSupported("immersive-vr");
     enter.disabled = !supported;
-    status.textContent = supported ? "Pronto para entrar." : "Use os botões abaixo pra explorar no PC.";
+    enter.hidden = !supported;
+    status.textContent = supported ? "Pronto para entrar." : "WASD para andar. Arraste para olhar e clique para investigar.";
   } catch {
     status.textContent = "O navegador não conseguiu verificar o modo VR.";
   }
 }
 checkVR();
 
-renderer.xr.addEventListener("sessionend", () => {
+function iniciarXR(){esperaPose=true;caminhada.limpar()}
+function encerrarXR(){
+  caminhada.limpar();
   lastFrame = null;
   posicionarNaEntrada = true;
   alturaHerdada = false;
@@ -318,8 +399,13 @@ renderer.xr.addEventListener("sessionend", () => {
     link.style.color="inherit";
     status.append(" ",link);
   }
+}
+renderer.xr.addEventListener("sessionstart",iniciarXR);
+renderer.xr.addEventListener("sessionend",encerrarXR);
+eventos.signal.addEventListener("abort",()=>{
+  renderer.xr.removeEventListener("sessionstart",iniciarXR);
+  renderer.xr.removeEventListener("sessionend",encerrarXR);
 });
-
 enter.addEventListener("click", async () => {
   enter.disabled = true;
   investigacao.destravarAudio();
@@ -342,13 +428,39 @@ enter.addEventListener("click", async () => {
 });
 
 const cabecaXR = new T.Vector3(), cabecaXRQ = new T.Quaternion(), quatXR = new T.Quaternion();
+let anteriorEfeito=null;
+// Cada figurante conserva a pose que tinha no instante em que a frente o atingiu.
+const figurantes=["Cliente lendo","Cliente à mesa","Barista do balcão"].map(nome=>scene.getObjectByName(nome)).filter(Boolean);
+const posesFixadas=new Map();
+function animarFigurantes(t) {
+  if(!finale.ativo){animarSalao(t);return}
+  for(const ator of figurantes){
+    if(!finale.congelou(ator)){posesFixadas.delete(ator);continue}
+    if(!posesFixadas.has(ator)){
+      const pose=[];
+      ator.traverse(no=>{if(no.children.length || no.isBone)pose.push([no,no.position.clone(),no.quaternion.clone()])});
+      posesFixadas.set(ator,pose);
+    }
+  }
+  if(figurantes.length && posesFixadas.size===figurantes.length)return;
+  animarSalao(t);
+  for(const pose of posesFixadas.values())for(const [no,pos,rot] of pose){no.position.copy(pos);no.quaternion.copy(rot)}
+}
 renderer.setAnimationLoop((time, frame) => {
+  // A sessão vem do hospital. Religar o loop com o XR já ativo também
+  // pode acordar o RAF da janela. Só a vista em uso deve avançar a memória.
+  if(encerrado || renderer.xr.isPresenting!==Boolean(frame))return;
+  const deltaEfeito=anteriorEfeito===null?0:T.MathUtils.clamp((time-anteriorEfeito)/1000,0,.25);
+  anteriorEfeito=time;
+  if(!entrada.ativo)finale.quadro(deltaEfeito);
+  detalhes(deltaEfeito,!entrada.ativo && !finale.ativo && !interrompida);
+  if(finale.ativo)placaEntrada.visible=false;
   if (frame && renderer.xr.isPresenting) {
     const space = renderer.xr.getReferenceSpace();
     const pose = frame.session.visibilityState === "visible" ? frame.getViewerPose(space) : null;
-    medicaoXR?.quadro(time,frame,revelando?"Entrada na memória":"Café",!!pose);
+    medicaoXR?.quadro(time,frame,revelando||esperaPose||entrada.ativo?"Entrada na memória":finale.ativo?"Onda do café":"Café",!!pose);
     const dt = lastFrame === null ? 0 : T.MathUtils.clamp((time - lastFrame) / 1000, 0, .05);
-    giro.atualizar(frame, pose?.transform, !revelando);
+    giro.atualizar(frame, pose?.transform, !revelando&&!entrada.ativo&&!finale.ativo&&!interrompida);
     if (pose) {
       trackedHead.copy(pose.transform.position).applyQuaternion(rig.quaternion);
       if (posicionarNaEntrada) {
@@ -356,10 +468,14 @@ renderer.setAnimationLoop((time, frame) => {
         goTo(active);
         posicionarNaEntrada = false;
       } else {
-        if(!revelando)andar(frame.session, pose, dt);
+        if(!revelando && !entrada.ativo && !finale.ativo && !interrompida)caminhada.xr(frame.session,pose,trackedHead,dt);
       }
       lastFrame = time;
     } else {
+      if(esperaPose){renderer.render(escuroXR,camera);return}
+      hands.update(frame,null);
+      fisica.atualizar(0);
+      if(hands.estados().every(h=>!h.closed))investigacao.soltarControles();
       lastFrame = null;
     }
     if (pose) {
@@ -367,17 +483,36 @@ renderer.setAnimationLoop((time, frame) => {
       const o = pose.transform.orientation;
       cabecaXR.copy(trackedHead).add(rig.position);
       cabecaXRQ.copy(rig.quaternion).multiply(quatXR.set(o.x, o.y, o.z, o.w));
-      investigacao.quadro(dt, { frame, space, headPos: cabecaXR, headQuat: cabecaXRQ });
-      fisica.atualizar(dt); cena.atualizar(dt, cabecaXR);
+      if(esperaPose){esperaPose=false;iniciarEntrada(cabecaXR,cabecaXRQ)}
+      if(placaEntrada.visible){
+        const tocando=hands.estados().some(h=>h.frameReady && h.tip.distanceToSquared(placaEntrada.position)<.0064);
+        if(tocando && !tocavaEntrada)iniciarEntrada(cabecaXR,cabecaXRQ);
+        tocavaEntrada=tocando;
+      }
+      atualizarEntrada(deltaEfeito);
+      if(!entrada.ativo && !interrompida){
+        if(!finale.congelou(witness.actor)) investigacao.quadro(dt, { frame, space, headPos: cabecaXR, headQuat: cabecaXRQ });
+        if(!finale.congelou(handCup)) fisica.atualizar(dt);
+        if(!finale.congelou(cena.pistas.relogio)) cena.atualizar(dt, cabecaXR);
+      }
+      tempoNaMemoria(deltaEfeito,cabecaXR,cabecaXRQ);
     }
   } else {
     const agora = performance.now();
     const dtPC = Math.min(.05, (agora - ultimoPC) / 1000);
-    investigacao.quadro(dtPC); fisica.atualizar(dtPC);
-    cena.atualizar(dtPC, camera.getWorldPosition(cabecaXR));
+    atualizarEntrada(deltaEfeito);
+    if(!entrada.ativo && !interrompida){
+      if(!finale.ativo)caminhada.pc(dtPC);
+      if(!finale.congelou(witness.actor)) investigacao.quadro(dtPC);
+      if(!finale.congelou(handCup)) fisica.atualizar(dtPC);
+      if(!finale.congelou(cena.pistas.relogio)) cena.atualizar(dtPC, camera.getWorldPosition(cabecaXR));
+    }
+    if(instabilidade)tempoNaMemoria(deltaEfeito,camera.getWorldPosition(cabecaXR),camera.getWorldQuaternion(cabecaXRQ));
     ultimoPC = agora;
   }
-  animarSalao(time / 1000);
+  marcador.atualizar(deltaEfeito,!entrada.ativo && !finale.ativo && !interrompida);
+  costura.atualizar(deltaEfeito,!entrada.ativo && !finale.ativo && !interrompida);
+  if(!entrada.ativo && !interrompida)animarFigurantes(time / 1000);
   if(transicao){
     if(frame)olhosDaTransicao.copy(trackedHead).add(rig.position);
     else camera.getWorldPosition(olhosDaTransicao);
@@ -387,6 +522,27 @@ renderer.setAnimationLoop((time, frame) => {
   renderer.render(scene, camera);
 });
 
+}
+async function continuarNaBancada(){
+  const { iniciarCampanha, liberarCena } = await import("../campanha.js");
+  await iniciarCampanha({etapa:"poscafe",canvas,renderer,perfis,medicaoXR,antesDeEntrar(){
+    renderer.setAnimationLoop(null);
+    encerrado=true;
+    instabilidade?.encerrar();
+    marcador.encerrar();
+    costura.encerrar();
+    eventos.abort();
+    caminhada.encerrar();
+    finale.encerrar();
+    investigacao.suspender();
+    hands.reset();
+    sons.ambiente(false);
+    sons.fragmento(false);
+    sons.encerrar();
+    liberarCena(scene);
+    delete window.__cafe;
+    document.querySelector('link[href$="vr.css"]')?.remove();
+  }});
 }
 return {aquecer,renderizarPrevia,iniciar};
 }

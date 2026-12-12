@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#181222">
+  <link rel="icon" href="../../titulo/arte/icone.png">
+  <title>Ponta Solta · Reconstrução</title>
+  <style>
+    body{background:#181222;color:#ffe6ac;margin:0;font:600 18px system-ui}
+    #carregando{position:fixed;top:46%;width:100%;text-align:center;letter-spacing:.05em}
+  </style>
+</head>
+<body>
+  <div id="carregando" role="status">Recuperando o fragmento…</div>
+  <canvas id="memoria" aria-label="Reconstrução em três dimensões"></canvas>
+  <script type="module">
+    import { iniciarCampanha } from '../campanha.js';
+    const fase = new URLSearchParams(location.search).get('fase') || 'galeria';
+    iniciarCampanha({etapa:fase,canvas:document.querySelector('#memoria')}).catch(erro=>{
+      console.error(erro);
+      const aviso = document.querySelector('#carregando');
+      if (aviso) aviso.innerHTML='O fragmento não carregou. <a style="color:inherit" href="">Tentar de novo</a>';
+    });
+  </script>
+</body>
+</html>

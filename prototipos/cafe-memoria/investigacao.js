@@ -4,37 +4,39 @@
 // Affordance em camadas: contorno ao chegar a mão (fisica.js) · poeira de memória em quem tem
 // informação · pessoas olham para você · falhas "costuram" (piscam lilás) de vez em quando.
 import * as T from "../../demo/assets/three.module.min.js";
+import { completa } from "../efeitos-memoria/conclusao.js";
 import { criarMaleta, criarComprovante } from "./pecas-cafe.js";
 import { criarSons, vibrar } from "./sons-memoria.js";
-import { PEGADAS, prepararObjetoLab } from "./pegadas-cafe.js";
+import { PEGADAS, prepararObjetoLab, segurarPista } from "./pegadas-cafe.js";
 
 const OURO = "#ffc94a", CIANO = "#5ff2ff", LILAS = "#c79bff", TINTA = "#2a2140", PAPEL = "#f3e7cf";
-const DURACAO = 6.0;          // trecho lembrado (s)
-const DIFERE = 1.6;           // montagem e original divergem sobre a maleta
-const TEO_PEGA = 4.6;         // no original, o Téo pega a maleta
+// No meio da fita o rapaz já se levantou. No fim, a prova é o movimento
+// da alça no original, não a chegada de outra pessoa perto da mesa.
+const SAIDA = 2.4, CHEGADA = 4.1;
+const TEMPO_LUPA = .8;
 
 // ---------- Conteúdo do Café (o que muda de uma memória para outra) ----------
 const PISTAS = {
   xicaraTeo: { titulo: "Minha xícara", texto: "Escrito \"Téo\". Eu sentei na mesa 7." },
   placa4:    { titulo: "Mesa do rapaz", texto: "A mesa dele é a 4." },
-  comanda:   { titulo: "Comanda da mesa 4", texto: "\"Rafael · coado · 15:38\"." },
-  comandaTeo:{ titulo: "Minha comanda", texto: "\"Mesa 7 · Téo · 15:31\". Foi nessa hora." },
+  comanda:   { titulo: "Comanda da mesa 4", texto: "Mesa 4 · Rafael · coado · 15h38." },
+  comandaTeo:{ titulo: "Minha comanda", texto: "Mesa 7 · Téo · dois coados · 15h31." },
   cracha:    { titulo: "Crachá caído", texto: "\"Manutenção · Estação\", turno das 16h. Nome riscado." },
-  fala1:     { titulo: "A barista", texto: "\"O nome dele tá na comanda.\"" },
-  fala2:     { titulo: "A barista", texto: "\"Saiu correndo, atrasado... largou tudo na mesa.\"" },
-  voce:      { titulo: "No original...", texto: "Quem pega a maleta da mesa 4 sou EU." },
+  fala1:     { titulo: "O pedido", texto: "A barista confirmou o coado da mesa 4." },
+  fala2:     { titulo: "A saída", texto: "A barista viu o rapaz sair sem levar nada." },
+  voce:      { titulo: "A mão na alça", texto: "Fui eu que ergui a maleta da mesa 4." },
   ordens:    { titulo: "Dentro da maleta", texto: "Ordens de serviço do portão de carga. Via original." },
   recibo:    { titulo: "Verso do recibo", texto: "Galeria da Estação · armário 12 · 17h." },
 };
 const FALHAS = {
-  maleta:  { titulo: "A maleta", texto: "A Central diz que ele levou. No original, ficou na mesa." },
+  maleta:  { titulo: "A maleta", texto: "Ele saiu de mãos vazias. A maleta ficou na mesa." },
   vulto:   { titulo: "O homem na janela", texto: "Não havia ninguém lá fora. Foi o meu medo." },
   relogio: { titulo: "O relógio", texto: "Não eram 17h. Eram 15h40." },
 };
 const RESPOSTAS = [
-  { texto: "Queria me assaltar", certa: false, contra: "Um assaltante não larga a própria maleta na mesa." },
+  { texto: "Queria me assaltar", certa: false, contra: "O que ele tentava tirar de você? Repare em quem saiu com a maleta." },
   { texto: "Queria a maleta de volta", certa: true },
-  { texto: "Me confundiu com outra pessoa", certa: false, contra: "Ele foi atrás de quem levou a maleta dele: você." },
+  { texto: "Me confundiu com outra pessoa", certa: false, contra: "Você saiu com algo da mesa dele. O que ele procuraria?" },
 ];
 
 // ---------- utilidades de desenho ----------
@@ -101,14 +103,15 @@ function criarPoeira(scene) {
 }
 
 export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, renderer, fisica = null, cena = null, sons = criarSons() }) {
+  const DURACAO = witness.duracao ?? 6;
   const estado = {
     tempo: 0, loop: true, pausaLoop: 0, tocouFita: false, corrigido: false, terminou: false, introAberta: true,
-    pistas: new Set(), falhas: new Set(), lidas: new Map(), respondida: false,
+    pistas: new Set(), falhas: new Set(), descartadas: new Set(), respondida: false, lendoPC: false,
     fechos: [false, false], tampa: 0, aberta: false, reciboLido: false,
     seguros: new Map(), pc: null, arrastandoPC: false, versoPC: false,
     olhar: { alvo: null, t: 0 }, semProgresso: 0, nivelDica: 0, novidade: false,
     central: "Explore o café. O que você descobrir aparece aqui.",
-    falouBarista: 0, tempoAnterior: 0, leituraRecibo: 0,
+    falouBarista: 0, tempoAnterior: 0, leituraRecibo: 0, instantes: {},
   };
   canvas.dataset.investigacao = "intro";
   const cabeca = new T.Vector3(), cabecaQ = new T.Quaternion(), frenteCab = new T.Vector3();
@@ -116,6 +119,8 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   const maleta = witness.maleta, { tampa, fechos } = maleta.userData;
   const reciboDentro = witness.receipt;
   const posMaleta = new T.Vector3(), posOriginal = new T.Vector3(), posCarregada = new T.Vector3();
+  const posFantasma = new T.Vector3(), alcaOriginal = new T.Vector3();
+  const alcaNaMesa = new T.Vector3(0, .03, .215).applyQuaternion(witness.qMesa).add(witness.naMesa);
   const P = cena?.pistas ?? {};
 
   // ---------- Fita do Tempo (perto da mesa 4) ----------
@@ -140,15 +145,23 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   placaFita.mesh.position.set(coluna.position.x, FITA.y + .17, FITA.z); fita.add(placaFita.mesh);
   let ultimoRotulo = "";
   function desenharPlacaFita() {
-    const rot = `${estado.tempo.toFixed(1)}${estado.loop ? "L" : ""}`;
+    const saiu = estado.falhas.has("maleta"), pegou = estado.pistas.has("voce");
+    const rot = `${estado.tempo.toFixed(1)}-${estado.loop}-${saiu}-${pegou}`;
     if (rot === ultimoRotulo) return; ultimoRotulo = rot;
     placaFita.desenhar((g, w, h) => {
       caixa(g, 6, 6, w - 12, h - 12, 22, "rgba(29,22,40,.92)", OURO, 5);
-      g.fillStyle = OURO; g.font = "bold 40px sans-serif"; g.textAlign = "center"; g.fillText("FITA DO TEMPO", w / 2, 58);
-      g.fillStyle = "#f3e6ff"; g.font = "bold 30px sans-serif";
-      g.textAlign = "left"; g.fillText("◀ voltar", 28, 116); g.textAlign = "right"; g.fillText("avançar ▶", w - 28, 116);
-      g.textAlign = "center"; g.fillStyle = "#f3e6ff"; g.font = "bold 42px monospace";
-      g.fillText(estado.loop ? `▶ ${estado.tempo.toFixed(1)} s` : `${estado.tempo.toFixed(1)} s`, w / 2, 174);
+      g.fillStyle = OURO; g.font = "bold 31px sans-serif"; g.textAlign = "left"; g.fillText("FITA DO TEMPO", 26, 52);
+      g.textAlign = "right"; g.fillStyle = "#f3e6ff"; g.font = "bold 34px monospace";
+      g.fillText((estado.loop ? "▶ " : "Ⅱ ") + tempoCurto(estado.tempo), w - 26, 52);
+      const passo = (x, titulo, pronto, ativo) => {
+        caixa(g, x, 74, 220, 64, 12, ativo ? "#53416b" : "#33293f", pronto ? CIANO : ativo ? OURO : "#705e83", 3);
+        g.textAlign = "center"; g.font = "bold 29px sans-serif"; g.fillStyle = pronto ? CIANO : "#fff4dc";
+        g.fillText((pronto ? "✓ " : "") + titulo, x + 110, 116);
+      };
+      passo(26, "A saída", saiu, estado.olhar.faixa === "saida");
+      passo(266, "A alça", pegou, estado.olhar.faixa === "pega");
+      g.fillStyle = "#eedfff"; g.font = "bold 26px sans-serif";
+      g.fillText("◀    Deslize para rever    ▶", w / 2, 176);
     });
   }
   function posicionarAlca() {
@@ -160,26 +173,43 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
 
   // ---------- Lupa do fragmento ----------
   const lupa = new T.Group(); lupa.name = "Lupa do fragmento";
-  const aro = new T.Mesh(new T.TorusGeometry(.07, .011, 10, 32), new T.MeshBasicMaterial({ color: CIANO }));
+  const aro = new T.Mesh(new T.TorusGeometry(.07, .0065, 10, 48), new T.MeshBasicMaterial({ color: CIANO, transparent: true, depthWrite: false }));
   const vidro = new T.Mesh(new T.CircleGeometry(.066, 28), new T.MeshBasicMaterial({ color: CIANO, transparent: true, opacity: .18, side: T.DoubleSide, depthWrite: false }));
   const cabo = new T.Mesh(new T.CylinderGeometry(.012, .014, .11, 8), new T.MeshBasicMaterial({ color: 0x2b6f7a }));
   cabo.position.y = -.125;
-  lupa.add(aro, vidro, cabo, aura(CIANO, .3));
+  const brilhoLupa = aura(CIANO, .3);
+  lupa.add(aro, vidro, cabo, brilhoLupa);
   const BERCO = new T.Vector3(FITA.x1 + .12, FITA.y + .1, FITA.z);
   lupa.position.copy(BERCO); scene.add(lupa); prepararObjetoLab(lupa, "lupa");
   // anel de progresso na lupa enquanto examina
-  const anel = new T.Mesh(new T.RingGeometry(.075, .085, 32, 1, 0, .01), new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthTest: false, side: T.DoubleSide }));
+  const anel = new T.Mesh(new T.RingGeometry(.075, .08, 64, 1, Math.PI / 2, -2 * Math.PI), new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthTest: false, side: T.DoubleSide }));
   anel.renderOrder = 22; lupa.add(anel);
-  const selo = painel(256, 96, .11); selo.mesh.position.set(0, .11, 0); selo.mesh.visible = false; lupa.add(selo.mesh);
+  const selo = painel(400, 96, .14); selo.mesh.position.set(0, .11, 0); selo.mesh.visible = false; lupa.add(selo.mesh);
   function mostrarSelo(texto, cor) {
-    selo.desenhar((g, w, h) => { caixa(g, 4, 4, w - 8, h - 8, 20, "rgba(20,16,30,.9)", cor, 5); g.fillStyle = cor; g.font = "bold 44px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(texto, w / 2, h / 2 + 2); });
+    selo.desenhar((g, w, h) => { caixa(g, 4, 4, w - 8, h - 8, 20, "rgba(20,16,30,.9)", cor, 5); g.fillStyle = cor; g.font = "bold 44px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(texto, w / 2, h / 2 + 2, w - 32); });
     selo.mesh.visible = true; selo.ate = relogio + 1.8;
   }
 
   // Maleta-fantasma ciano (original).
   const fantasma = criarMaleta();
-  const matFantasma = new T.MeshBasicMaterial({ color: CIANO, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
-  fantasma.traverse(o => { if (o.isMesh) { o.material = matFantasma; o.renderOrder = 9; } });
+  fantasma.name = "Maleta do fragmento";
+  fantasma.userData.pasta?.removeFromParent();
+  // A soma aditiva das faces apagava a alça. Preserve o volume e o contraste
+  // das ferragens sob a tintura do fragmento, inclusive contra o tampo claro.
+  const tintaFragmento = new T.Color("#09839a"), materiaisOriginais = new Map();
+  function tingirFragmento(base) {
+    if (!materiaisOriginais.has(base)) {
+      const mat = base.clone();
+      mat.color?.lerp(tintaFragmento, .58);
+      mat.emissive?.setHex(0x073e47);
+      materiaisOriginais.set(base, mat);
+    }
+    return materiaisOriginais.get(base);
+  }
+  fantasma.traverse(o => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material) ? o.material.map(tingirFragmento) : tingirFragmento(o.material);
+  });
   fantasma.visible = false; scene.add(fantasma);
 
   // ---------- Recibo na mão ----------
@@ -198,21 +228,30 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   });
   recibo.add(verso.mesh); recibo.visible = false; scene.add(recibo);
 
-  // ---------- Cartão flutuante (só a introdução e o fim) ----------
-  const cartao = painel(1024, 480, .86); cartao.mesh.visible = false; scene.add(cartao.mesh);
-  let cartaoInfo = null;
-  function mostrarCartao(titulo, texto, { cor = OURO, rodape = "", fixo = false, segundos = 10 } = {}) {
-    cartaoInfo = { fixo, resta: segundos, idade: 0 };
+  // ---------- Abertura. Os gestos são apresentados quando se tornam úteis. ----------
+  const cartao = painel(1024, 480, .86);
+  cartao.mesh.name = "Café da Estação · abertura";
+  scene.add(cartao.mesh);
+  let idadeIntro = 0, modoIntro = null;
+  function desenharAbertura() {
+    const xr = renderer.xr.isPresenting;
+    if (xr === modoIntro) return;
+    modoIntro = xr;
     cartao.desenhar((g, w, h) => {
-      caixa(g, 8, 8, w - 16, h - 16, 34, "rgba(24,18,34,.94)", cor, 7);
-      g.fillStyle = cor; g.font = "bold 40px sans-serif"; g.textAlign = "left"; g.fillText(titulo, 44, 70, w - 88);
-      let tam = 44;
-      for (; tam > 26; tam -= 2) { g.font = `bold ${tam}px sans-serif`; if (125 + (Math.ceil(g.measureText(texto).width / (w - 100)) + 1) * tam * 1.22 < h - (rodape ? 80 : 30)) break; }
-      g.fillStyle = "#f6eefc"; g.font = `bold ${tam}px sans-serif`;
-      const fim = quebrar(g, texto, 44, 135, w - 88, tam * 1.22, 12);
-      if (rodape) { g.fillStyle = OURO; g.font = "bold 36px sans-serif"; g.fillText(rodape, 44, Math.min(h - 34, fim + 10)); }
+      caixa(g, 8, 8, w - 16, h - 16, 34, "rgba(24,18,34,.96)", OURO, 6);
+      g.textAlign = "left"; g.fillStyle = OURO; g.font = "bold 34px sans-serif";
+      g.fillText("01   /   CAFÉ DA ESTAÇÃO", 54, 73);
+      g.fillStyle = LILAS; g.font = "bold 32px sans-serif"; g.textAlign = "right";
+      g.fillText("ÁUDIO DE TÉO", w - 54, 73);
+      g.textAlign = "left"; g.fillStyle = "#f4e6ff"; g.font = "italic 53px Georgia";
+      g.fillText("“Mano, acho que o cara do café", 54, 159, w - 108);
+      g.fillText("veio atrás de mim.”", 54, 220);
+      g.fillStyle = "#fff4dc"; g.font = "bold 58px sans-serif";
+      g.fillText("Quem era o rapaz da mesa 4?", 54, 320, w - 108);
+      caixa(g, 52, 360, w - 104, 76, 17, "#483446");
+      g.textAlign = "center"; g.fillStyle = OURO; g.font = "bold 39px sans-serif";
+      g.fillText(xr ? "Aperte um botão para investigar" : "Clique para investigar", w / 2, 412);
     });
-    cartao.mesh.visible = true; colocarCartao(1); sons.central();
   }
   function colocarCartao(mistura) {
     frenteCab.set(0, 0, -1).applyQuaternion(cabecaQ); frenteCab.y = 0;
@@ -232,7 +271,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     voos.push({ p, idade: 0, de: p.mesh.position.clone() });
   }
 
-  // ---------- CADERNO no pulso esquerdo (fecha longe dos olhos, abre perto) ----------
+  // ---------- Caderno de Téo (fecha longe dos olhos, abre perto) ----------
   const livro = new T.Group(); livro.name = "Caderno do Téo"; scene.add(livro);
   const capa = new T.Mesh(new T.BoxGeometry(.17, .22, .012), new T.MeshLambertMaterial({ color: "#5a2d3a" }));
   const capaTitulo = painel(340, 440, .15, { semProfundidade: false });
@@ -246,7 +285,22 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   const luzNovidade = aura(OURO, .12, .0); luzNovidade.position.set(.06, .08, .02); capa.add(luzNovidade);
   const paginas = painel(1400, 1000, .36);       // aberto: duas páginas lado a lado
   paginas.mesh.material.depthTest = false; paginas.mesh.renderOrder = 23;
-  livro.add(capa, paginas.mesh);
+  const abaLivro = painel(480, 80, .192);
+  abaLivro.mesh.name = "Ler caderno";
+  abaLivro.mesh.position.set(-.082, .144, .011); abaLivro.mesh.renderOrder = 24;
+  livro.add(capa, paginas.mesh, abaLivro.mesh);
+  function ampliarCaderno(ativo) {
+    abaLivro.mesh.position.x = ativo ? 0 : -.082;
+    abaLivro.mesh.scale.setScalar(ativo ? .72 : 1);
+    estado.lendoPC = ativo;
+    canvas.dataset.caderno = ativo ? "aberto" : "canto";
+    abaLivro.desenhar((g, w, h) => {
+      caixa(g, 5, 5, w - 10, h - 10, 17, "#35223a", OURO, 5);
+      g.textAlign = "center"; g.fillStyle = "#ffdf91"; g.font = "bold 46px sans-serif";
+      g.fillText(ativo ? "Fechar caderno  ×" : "Ler caderno  +", w / 2, 56);
+    });
+  }
+  ampliarCaderno(false);
   prepararObjetoLab(livro, "caderno");
   // Casas das ferramentas: lupa e caderno flutuam ao lado da fita. Ao pegar, fica uma sombra
   // no lugar (dá para devolver ali); soltos longe, ficam flutuando onde foram deixados.
@@ -263,6 +317,11 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   let abertura = 0;                               // 0 fechado · 1 aberto
   const botoesResp = [];                          // regiões clicáveis nas páginas (uv)
 
+  function tempoCurto(t) { return t.toFixed(1).replace(".", ",") + " s"; }
+  function podeResponder() {
+    return ["placa4", "comanda", "cracha", "voce"].every(id => estado.pistas.has(id)) && estado.falhas.has("maleta");
+  }
+
   function desenharCaderno() {
     botoesResp.length = 0;
     paginas.desenhar((g, w, h) => {
@@ -274,8 +333,8 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       // --- Página esquerda: Central + perguntas com lacunas
       g.textAlign = "left";
       caixa(g, 30, 26, w / 2 - 60, 100, 14, "rgba(42,33,64,.92)", estado.novidade ? OURO : "#6a5a86", 4);
-      g.fillStyle = LILAS; g.font = "bold 24px sans-serif"; g.fillText("CENTRAL", 48, 54);
-      g.fillStyle = "#fff4dc"; g.font = "bold 26px sans-serif"; quebrar(g, estado.central, 48, 86, w / 2 - 100, 30, 2);
+      g.fillStyle = LILAS; g.font = "bold 23px sans-serif"; g.fillText(completa(estado) ? "MEMÓRIA RECONSTRUÍDA" : "CENTRAL", 48, 53);
+      g.fillStyle = "#fff4dc"; g.font = "bold 26px sans-serif"; quebrar(g, estado.central, 48, 84, w / 2 - 100, 29, 2);
       let y = 172;
       const linha = (rot, val, ok) => {
         g.font = "bold 30px Georgia"; g.fillStyle = TINTA; g.fillText(rot, 50, y);
@@ -287,39 +346,81 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         g.font = "bold 32px Georgia"; g.fillStyle = resolvida ? "#2f7a55" : TINTA;
         g.fillText((resolvida ? "✓ " : "• ") + t, 40, y, w / 2 - 80); y += 50;
       };
-      const nome = estado.pistas.has("comanda") && estado.pistas.has("placa4");
-      const trab = estado.pistas.has("cracha");
+      const s = estado.pistas, f = estado.falhas;
+      const nome = s.has("comanda") && s.has("placa4");
+      const trab = s.has("cracha");
       titulo("Quem é o rapaz da mesa 4?", nome && trab);
       linha("Nome:", "Rafael", nome); linha("Trabalho:", "manutenção da estação", trab);
       y += 14;
-      const ficou = estado.falhas.has("maleta"), levou = estado.pistas.has("voce");
-      titulo("O que houve com a maleta dele?", ficou && levou);
-      linha("A Central diz:", "ele levou", true); linha("O original:", "ficou na mesa", ficou); linha("Quem levou:", "eu, por engano", levou);
+      const ficou = f.has("maleta"), levou = s.has("voce");
+      titulo(`A maleta na fita    ${Number(ficou) + Number(levou)}/2`, ficou && levou);
+      linha("Na montagem", "ele levou a maleta", true);
+      const momento = (instante, rotulo, texto, visto) => {
+        const tempo = estado.instantes[instante];
+        const carimbo = visto && tempo != null ? tempoCurto(tempo) : rotulo;
+        linha(carimbo, texto, visto);
+      };
+      momento("saida", "Na saída", "Ele saiu de mãos vazias.", ficou);
+      momento("pega", "No fim", "Eu ergui a maleta.", levou);
       y += 14;
-      const q3 = nome && trab && ficou && levou;
-      titulo(q3 ? "Por que ele estaria atrás de mim?" : "? ? ?", estado.respondida);
+      const q3 = podeResponder();
+      titulo("Por que ele estaria atrás de mim?", estado.respondida);
       if (q3 && !estado.respondida) {
-        g.font = "26px sans-serif"; g.fillStyle = "#6b5a45"; g.fillText("Toque na resposta (página da direita).", 50, y); y += 40;
-      } else if (estado.respondida) linha("", "queria a maleta de volta", true);
+        g.font = "28px sans-serif"; g.fillStyle = "#6b5a45"; g.fillText("Escolha uma resposta na outra página.", 50, y); y += 46;
+      } else if (estado.respondida) linha("", "Queria a maleta de volta.", true);
+      else linha("Minha hipótese", "", false);
+      y += 14;
+      titulo("Meu pedido", s.has("xicaraTeo") && s.has("comandaTeo"));
+      linha("Na xícara", "Téo · mesa 7", s.has("xicaraTeo"));
+      linha("Na comanda", "dois coados · 15h31", s.has("comandaTeo"));
+      if (estado.reciboLido) {
+        caixa(g, 36, 798, 624, 150, 12, "#eee0be", "#92652e", 3);
+        g.font = "bold 27px sans-serif"; g.fillStyle = "#75451a"; g.fillText("VERSO DO RECIBO", 56, 838);
+        g.font = "italic bold 36px Georgia"; g.fillStyle = "#2f2a5c";
+        g.fillText("Galeria da Estação", 56, 884);
+        g.fillText("Armário 12 · 17h", 56, 926);
+      } else {
+        y += 14;
+        titulo("O que a barista viu?", s.has("fala2"));
+        linha("Pedido", "um coado na mesa 4", s.has("fala1"));
+        linha("Na saída", "“Largou tudo na mesa.”", s.has("fala2"));
+      }
       // --- Página direita: pistas + falhas (+ respostas)
       const x0 = w / 2 + 34, larg = w / 2 - 70;
-      g.font = "bold 30px Georgia"; g.fillStyle = TINTA; g.fillText(`Pistas ${estado.pistas.size}`, x0, 62);
+      g.font = "bold 30px Georgia"; g.fillStyle = TINTA; g.fillText(`Pistas ${estado.pistas.size}/${Object.keys(PISTAS).length}`, x0, 62);
       g.textAlign = "right"; g.fillStyle = estado.falhas.size === 3 ? "#1f7a8a" : TINTA;
       g.fillText(`Falhas da Central ${estado.falhas.size}/3`, w - 40, 62); g.textAlign = "left";
       let yy = 110;
+      const pendente = estado.respondida && !estado.reciboLido && falhaParaInvestigar();
+      if (pendente) {
+        g.fillStyle = "#345f70"; g.font = "italic 26px Georgia";
+        yy = quebrar(g, pendente.pergunta ?? pendente.dica, x0, yy, larg, 32, 2) + 20;
+      }
       if (q3 && !estado.respondida) {
         g.font = "bold 30px Georgia"; g.fillStyle = TINTA; g.fillText("Por que ele estaria atrás de mim?", x0, yy); yy += 26;
         RESPOSTAS.forEach((r, i) => {
           const by = yy + 16 + i * 110;
-          caixa(g, x0, by, larg, 90, 16, "rgba(255,201,74,.22)", "#c08a1a", 4);
-          g.fillStyle = TINTA; g.font = "bold 32px sans-serif"; g.fillText(r.texto, x0 + 24, by + 56, larg - 40);
+          const descartada = estado.descartadas.has(i);
+          caixa(g, x0, by, larg, 90, 16, descartada ? "#ebd3be" : "#f8df9c", descartada ? "#a54d34" : "#c08a1a", 4);
+          g.fillStyle = descartada ? "#84361f" : TINTA; g.font = "bold 32px sans-serif";
+          g.fillText(r.texto, x0 + 24, by + 56, larg - 74);
+          if (descartada) g.fillText("×", x0 + larg - 46, by + 56);
           botoesResp.push({ i, u0: x0 / w, u1: (x0 + larg) / w, v0: 1 - (by + 90) / h, v1: 1 - by / h });
         });
         yy += 16 + 3 * 110 + 20;
       }
       const lista = [...[...estado.falhas].map(id => ({ ...FALHAS[id], falha: true })).reverse(), ...[...estado.pistas].map(id => PISTAS[id]).reverse()];
+      // Quando o espaço diminui, conservar cada prova em uma linha.
+      // Assim um achado novo não empurra a primeira pista para fora da folha.
+      const passo = Math.floor((h - yy - 22) / Math.max(1, lista.length));
       for (const item of lista) {
-        if (yy > h - 90) break;
+        if (passo < 110) {
+          g.fillStyle = item.falha ? "#165f75" : "#744209";
+          g.font = "bold 27px sans-serif"; g.fillText(item.falha ? "◆" : "●", x0, yy + 8);
+          g.font = "bold 28px Georgia"; g.fillText(item.texto, x0 + 34, yy + 8, larg - 36);
+          yy += Math.min(passo, 70);
+          continue;
+        }
         g.font = "bold 26px sans-serif"; g.fillStyle = item.falha ? "#1f7a8a" : "#7a4b14";
         g.fillText((item.falha ? "◆ FALHA · " : "● ") + item.titulo, x0, yy + 6); yy += 34;
         g.font = "26px Georgia"; g.fillStyle = TINTA; yy = quebrar(g, item.texto, x0 + 22, yy + 4, larg - 30, 32, 2) + 6;
@@ -328,29 +429,32 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     });
   }
   desenharCaderno();
-  function anotar(texto, { novidade = true } = {}) {
+  function anotar(texto, { novidade = true, audivel = true } = {}) {
     estado.central = texto; estado.novidade = novidade; desenharCaderno();
-    sons.central(); vibrarMao("left", .35, 50);
+    if (audivel) sons.central(); vibrarMao("left", .35, 50);
   }
+  function progresso() { estado.semProgresso = 0; estado.nivelDica = 0; }
 
   // ---------- Fluxo de descobertas ----------
   function ganharPista(id, origem) {
     if (estado.pistas.has(id)) return false;
-    estado.pistas.add(id); estado.semProgresso = 0; estado.nivelDica = 0;
+    estado.pistas.add(id); progresso();
     sons.pista(); vibrarTodas(.6, 80);
-    voarAteCaderno(origem ?? cabeca, "+ " + PISTAS[id].titulo, OURO);
+    if (id !== "recibo" && id !== "fala1" && id !== "fala2") voarAteCaderno(origem ?? cabeca, "+ " + PISTAS[id].titulo, OURO);
     reagir(id); desenharCaderno();
     canvas.dataset.pistas = [...estado.pistas].join(",");
+    atualizarDesfecho();
     return true;
   }
   function ganharFalha(id, origem) {
     if (estado.falhas.has(id)) return false;
-    estado.falhas.add(id); estado.semProgresso = 0; estado.nivelDica = 0;
-    sons.glitch(); setTimeout(() => sons.pista(), 350); vibrarTodas(.8, 120);
+    estado.falhas.add(id); progresso();
+    sons.glitch(); estado.somPista = relogio + .35; vibrarTodas(.8, 120);
     voarAteCaderno(origem ?? cabeca, `FALHA ${estado.falhas.size}/3 · ${FALHAS[id].titulo}`, CIANO);
     if (id === "maleta") estado.corrigido = true;
     reagir(id); desenharCaderno();
     canvas.dataset.falhas = [...estado.falhas].join(",");
+    atualizarDesfecho();
     return true;
   }
   // A Central comenta cada descoberta e aponta o próximo "porquê".
@@ -358,36 +462,41 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     const s = estado.pistas, f = estado.falhas;
     const nome = s.has("comanda") && s.has("placa4");
     const txt = {
-      xicaraTeo: "Essa era a sua mesa, a 7. O rapaz sentou na mesa 4, perto do balcão.",
-      placa4: s.has("comanda") ? "Mesa 4 + comanda da mesa 4: ele se chama Rafael." : "Mesa 4. A barista anota cada pedido numa comanda...",
-      comanda: s.has("placa4") ? "Mesa 4 + comanda da mesa 4: ele se chama Rafael." : "Comanda da mesa 4. Qual é a mesa do rapaz?",
-      comandaTeo: "Você pediu às 15:31. Guarde esse horário.",
-      cracha: (nome ? "Rafael trabalha na manutenção da estação." : "Alguém da manutenção da estação, nome rasgado. Será o rapaz da mesa 4?") + " Saiu com tanta pressa que deixou cair isso... e eu montei ele levando a maleta com calma?",
-      fala1: "O nome está numa comanda no balcão.",
-      fala2: "\"Largou tudo na mesa\"... mas eu montei ele levando a maleta. Confira com a lupa.",
-      voce: "Você pegou a maleta dele achando que era a sua. Elas são quase iguais.",
-      maleta: "Errei: a maleta ficou na mesa. Corrigi a cena. Mas quem a levou depois? Avance a fita.",
-      vulto: "Não havia ninguém na janela. Preenchi com o seu medo.",
-      relogio: "Eram 15h40, não 17h. Dava tempo de chegar a outro lugar às 17h.",
+      xicaraTeo: s.has("comandaTeo") ? "A xícara confirma a comanda. Você estava na mesa 7." : "Téo, mesa 7. Sua comanda ainda está no balcão?",
+      placa4: nome ? "A mesa bate com a comanda. O rapaz é Rafael." : "Mesa 4. De quem é a comanda desse número?",
+      comanda: nome ? "Rafael pediu um coado na mesa 4 às 15h38." : "Rafael, mesa 4. É a mesa do rapaz?",
+      comandaTeo: s.has("comanda") ? "Você pediu às 15h31. Rafael, sete minutos depois." : "Mesa 7. Você pediu dois coados às 15h31.",
+      cracha: nome ? "O turno de Rafael começava às 16h. Que horas eram?" : "Um crachá da manutenção. De quem era a cadeira?",
+      fala1: s.has("comanda") ? "A barista reconheceu o pedido da mesa 4." : "Qual comanda do balcão tem o nome do rapaz?",
+      fala2: f.has("maleta") ? "A barista confirma o que você viu na saída." : "“Largou tudo na mesa.” E a maleta que eu mostrei?",
+      voce: f.has("maleta") ? "Ele saiu de mãos vazias. Depois, você pegou a maleta." : "Você ergueu a maleta. Volte à saída do rapaz na fita.",
+      maleta: s.has("voce") ? "Ele saiu de mãos vazias. Depois, você pegou a maleta." : "Ele saiu de mãos vazias. E a alça no fim da fita?",
+      vulto: "O vulto sumiu. Quem você achava que estava ali?",
+      relogio: s.has("comanda") ? "15h40. Só dois minutos depois do pedido de Rafael." : "Os ponteiros pararam em 15h40. De onde vieram as 17h?",
+      recibo: "Galeria da Estação. Armário 12, às 17h.",
     }[id];
     if (txt) anotar(txt);
-    const q3 = nome && s.has("cracha") && f.has("maleta") && s.has("voce");
-    if (q3 && !estado.respondida && (id === "voce" || id === "maleta" || id === "cracha" || id === "comanda" || id === "placa4"))
-      setTimeout(() => anotar("Você já sabe quem ele é e o que aconteceu. Responda no caderno: por que ele estaria atrás de você?"), 2500);
+    if (podeResponder() && !estado.respondida && !estado.chamouCaderno) {
+      estado.chamouCaderno = true;
+      voarAteCaderno(posMaleta, "Hipótese no caderno", OURO);
+    }
   }
   function responder(i) {
-    if (estado.respondida) return;
+    if (estado.respondida || !podeResponder()) return;
     const r = RESPOSTAS[i];
-    if (!r.certa) { sons.erro(); vibrarTodas(.2, 60); anotar("Não se sustenta: " + r.contra); return; }
-    estado.respondida = true; sons.pista(); vibrarTodas(.7, 90);
-    anotar("Ele queria a maleta de volta. Mas por que ela importa tanto? Abra a maleta (está na mesa 4).");
+    if (!r.certa) { estado.descartadas.add(i); sons.erro(); vibrarTodas(.2, 60); anotar(r.contra, { audivel: false }); return; }
+    estado.respondida = true; progresso(); sons.pista(); vibrarTodas(.7, 90);
+    anotar("O que havia na maleta? Solte os dois fechos na mesa 4.");
     voarAteCaderno(posMaleta, "RESPOSTA ✓", CIANO);
   }
   function abrirFecho(i) {
-    if (!estado.respondida) { anotar("A maleta não é minha... preciso entender por que ele viria atrás de mim primeiro."); sons.erro(); return; }
+    if (!estado.respondida) {
+      anotar(podeResponder() ? "Por que ele te seguiu? Escolha uma hipótese no caderno." : "De quem é essa maleta? Compare dois momentos com a lupa.");
+      sons.erro(); return;
+    }
     if (estado.fechos[i]) return;
-    estado.fechos[i] = true; sons.tique(); sons.pegar(); vibrarTodas(.5, 40);
-    if (estado.fechos.every(Boolean)) anotar("Os fechos abriram. Levante a tampa.");
+    estado.fechos[i] = true; progresso(); sons.tique(); sons.pegar(); vibrarTodas(.5, 40);
+    anotar(estado.fechos.every(Boolean) ? "Os fechos abriram. Levante a tampa." : "Um fecho aberto. Falta o outro.");
   }
   function checarTampa() {
     if (!estado.aberta && estado.tampa > 1.15) {
@@ -397,15 +506,21 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   }
   function lerRecibo() {
     if (estado.reciboLido) return;
-    estado.reciboLido = true; ganharPista("recibo", recibo.position); finalizar();
+    estado.reciboLido = true; ganharPista("recibo", recibo.position);
   }
-  function finalizar() {
-    estado.terminou = true; desenharCaderno();
-    setTimeout(() => sons.concluir(), 900);
-    const extra = estado.falhas.size < 3 ? ` Ainda há ${3 - estado.falhas.size} falha(s) da Central escondida(s) no café.` : " Você achou todas as falhas da Central.";
-    mostrarCartao("MEMÓRIA CONCLUÍDA", "Rafael não te perseguia: queria a maleta de volta, com as ordens de serviço do portão de carga. Alguém mais queria esses papéis. No recibo: Galeria da Estação, armário 12, 17h." + extra,
-      { cor: CIANO, segundos: 18, rodape: "Próxima memória: a Galeria." });
-    canvas.dataset.investigacao = "concluida";
+  function atualizarDesfecho() {
+    if (!estado.reciboLido || estado.terminou) return;
+    if (completa(estado)) {
+      estado.terminou = true;
+      if (estado.lendoPC) ampliarCaderno(false);
+      estado.somPista = 0;
+      anotar("Galeria da Estação · armário 12 · 17h.", { audivel: false, novidade: false });
+      canvas.dataset.investigacao = "concluida";
+      sons.concluir();
+      return;
+    }
+    const pista = sugestao();
+    if (pista) anotar(pista.pergunta ?? pista.dica, { audivel: false });
   }
   function vibrarTodas(i, ms) { for (const h of maos()) if (h.source) vibrar(h.source, i, ms); }
   function vibrarMao(lado, i, ms) { for (const h of maos()) if (h.side === lado && h.source) vibrar(h.source, i, ms); }
@@ -430,22 +545,21 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   function explicarLupa() {
     if (estado.explicouLupa) return;
     estado.explicouLupa = true;
-    anotar("Essa lupa mostra o fragmento ORIGINAL. Olhe através dela para algo da cena: se eu montei errado, você vê a verdade em ciano. A fita ao lado muda o momento.");
+    anotar("O ciano mostra o original. Mire na mesa 4 e acompanhe a fita.");
   }
   function chamarFita() {
     if (estado.tocouFita) return;
-    estado.chamaFita = relogio + 4; sons.tique(); setTimeout(() => sons.tique(), 220);
+    estado.chamaFita = relogio + 4; sons.tique(); estado.somFita = relogio + .22;
   }
   function comecar() {
     if (!estado.introAberta) return;
-    estado.introAberta = false; cartao.mesh.visible = false; cartaoInfo = null;
+    estado.introAberta = false; cartao.mesh.visible = false;
     sons.destravar(); sons.ambiente(true); sons.tique();
     canvas.dataset.investigacao = "explorando";
-    anotar("Este é o seu caderno: pegue, solte onde quiser, ou devolva na sombra. Primeira pergunta: quem era o rapaz da mesa 4?");
+    anotar(renderer.xr.isPresenting ? "Pegue a placa da mesa 4 com o botão lateral. Veja seu caderno." : "Clique na placa da mesa 4. Clique no caderno para ampliar.");
   }
-  mostrarCartao("CENTRAL · MEMÓRIA 1 · CAFÉ DA ESTAÇÃO",
-    "No áudio você disse: \"acho que o cara do café veio atrás de mim\". Montei essa lembrança com o que sobrou, mas algo nela não bate. Recriei duas ferramentas num formato que sua mente reconhece: um CADERNO, onde eu anoto o que você descobre, e uma LUPA, que mostra o fragmento original. Estão flutuando ao lado da fita do tempo.",
-    { fixo: true, rodape: renderer.xr.isPresenting ? "Aperte qualquer botão para começar" : "Clique na tela para começar" });
+  desenharAbertura();
+  colocarCartao(1);
 
   // ---------- Objetos com informação (exame = segurar perto) ----------
   const examinaveis = [
@@ -458,12 +572,14 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   ].filter(e => e.obj);
   for (const e of examinaveis) e.poeira = e.id ? criarPoeira(scene) : null;
   const poeiraMaleta = criarPoeira(scene);
+  const poeiraDica = criarPoeira(scene);
   function segurado(obj) { return fisica?.segurando?.(obj) ?? null; }
 
   // ---------- Falhas: alvos da lupa ----------
   const alvosLupa = () => [
     { id: "maleta", ponto: posOriginal, raio: .3 },
-    !estado.corrigido && estado.tempo > DIFERE && estado.tempo < TEO_PEGA && { id: "maleta", ponto: posCarregada, raio: .3 },
+    !estado.corrigido && estado.tempo >= 1.6 && estado.tempo <= CHEGADA && { id: "maleta", ponto: posCarregada, raio: .3 },
+    estado.tempo > CHEGADA && { id: "maleta", ponto: posFantasma, raio: .3 },
     cena?.pontos?.vulto && { id: "vulto", ponto: cena.pontos.vulto, raio: .5 },
     cena?.pontos?.relogio && { id: "relogio", ponto: cena.pontos.relogio, raio: .3 },
     P.placa4 && { id: "confere", ponto: P.placa4.getWorldPosition(new T.Vector3()), raio: .2 },
@@ -471,13 +587,16 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     { id: "confere", ponto: witness.actor.getWorldPosition(new T.Vector3()).setY(1.2), raio: .15 },
   ].filter(Boolean);
   const lupaNaMao = () => estado.seguros.has(lupa) || estado.pc === lupa;
+  const comPose = obj => estado.seguros.get(obj)?.frameReady !== false;
   function alvoDaLupa() {
-    if (!lupaNaMao()) return null;
+    if (!lupaNaMao() || !comPose(lupa) || estado.terminou || estado.lendoPC) return null;
     const L = lupa.position; let melhor = null, dMelhor = Infinity;
     v.set(0, 0, -1).applyQuaternion(lupa.quaternion);
+    frenteCab.set(0, 0, -1).applyQuaternion(cabecaQ);
     for (const a of alvosLupa()) {
       // (1) a lupa está entre o olho e o alvo, ou (2) a lupa aponta para o alvo
       v2.subVectors(a.ponto, cabeca); const comp = v2.length(); v2.normalize();
+      if (v2.dot(frenteCab) <= 0) continue;
       const t = v3.subVectors(L, cabeca).dot(v2);
       let d = Infinity;
       if (t > .05 && t < comp) d = v3.addScaledVector(v2, -t).length() / Math.max(.3, t) * comp;  // distância no alvo
@@ -503,29 +622,37 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   ].filter(Boolean);
   function soltarObjeto(obj, h) {
     estado.seguros.delete(obj); if (h) h.ocupada = false;
+    if (obj === recibo) h?.soltarObjeto?.(obj);
     if (obj === lupa || obj === livro) {
       h?.soltarObjeto?.(obj);
       const nome = obj === lupa ? "lupa" : "livro", casa = obj === lupa ? BERCO : CASA_LIVRO;
-      if (obj.position.distanceTo(casa) < .35) { parada[nome].copy(casa); sons.tique(); }   // devolvido à sombra
+      if (h?.pegadaInterrompida) { parada[nome].copy(casa); obj.position.copy(casa); }
+      else if (obj.position.distanceTo(casa) < .35) { parada[nome].copy(casa); sons.tique(); }   // devolvido à sombra
       else parada[nome].copy(obj.position);                                            // fica flutuando ali
     }
-    if (obj === recibo && !estado.reciboLido) { recibo.visible = false; reciboDentro.visible = true; estado.leituraRecibo = 0; }
-    if (obj === recibo && estado.reciboLido) { recibo.visible = false; }
+    if (obj === recibo) {
+      if (estado.pc === recibo) estado.pc = null;
+      recibo.visible = false; reciboDentro.visible = !estado.reciboLido;
+      estado.leituraRecibo = 0; estado.versoPC = false;
+    }
     sons.soltar();
   }
   function liberarMao(h) {
     for (const [obj, mao] of estado.seguros) if (mao === h) soltarObjeto(obj, h);
-    h.ocupada = false;
+    h.ocupada = h.tocouResp = h.avisouFecho = false;
   }
   function atualizarMaos() {
     for (const h of maos()) {
       const era = anteriorFechada.get(h) || false;
       anteriorFechada.set(h, h.closed);
-      if (!h.frameReady) { if (!h.closed) liberarMao(h); continue; }
+      if (!h.frameReady || h.pegadaInterrompida || h.aguardaSoltura) {
+        if (!h.closed || h.pegadaInterrompida) liberarMao(h);
+        continue;
+      }
       const apertou = h.closed && !era, soltou = !h.closed && era;
       const segurando = [...estado.seguros].find(([, m]) => m === h)?.[0];
       // respostas no caderno: tocar com a ponta do dedo da mão direita
-      if (estado.seguros.get(livro) !== h && abertura > .8 && botoesResp.length) {
+      if (comPose(livro) && estado.seguros.get(livro) !== h && abertura > .8 && botoesResp.length) {
         paginas.mesh.worldToLocal(v.copy(h.tip));
         const pw = paginas.mesh.geometry.parameters.width, ph = paginas.mesh.geometry.parameters.height;
         if (Math.abs(v.z) < .025) {
@@ -535,13 +662,11 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
           if (!b) h.tocouResp = false;
         } else h.tocouResp = false;
       }
-      // fechos: encostar
-      fechos.forEach((f, i) => {
-        if (!estado.fechos[i] && (h.tip.distanceTo(f.getWorldPosition(v)) < .06 || h.midpoint.distanceTo(v) < .08)) {
-          if (!h.avisouFecho) abrirFecho(i);
-          h.avisouFecho = !estado.respondida;
-        }
-      });
+      // Um aviso por contato. Tirar a mão permite tentar de novo depois da resposta.
+      const contato = fechos.findIndex((f, i) => !estado.fechos[i] &&
+        (h.tip.distanceTo(f.getWorldPosition(v)) < .06 || h.midpoint.distanceTo(v) < .08));
+      if (contato >= 0 && !h.avisouFecho) abrirFecho(contato);
+      h.avisouFecho = contato >= 0 && !estado.respondida;
       if (apertou && !segurando && !h.ocupada) {
         let melhor = null, dMelhor = Infinity;
         for (const p of PEGAVEIS()) {
@@ -578,6 +703,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (h.objetoNaMao?.() === livro) return;
       alinharLivro(h);
     } else if (obj === recibo) {
+      if (segurarPista(h, recibo, "recibo")) return;
       recibo.position.copy(h.midpoint).add(v.set(0, .05, -.06).applyQuaternion(h.quat));
       recibo.quaternion.copy(h.quat).multiply(q.setFromEuler(new T.Euler(-1.1, 0, 0)));
     } else if (obj === tampa) {
@@ -591,7 +717,9 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   const qAberto = new T.Quaternion().setFromEuler(new T.Euler(-1.05, 0, 0));
   function posicionarCaderno(frame, space, dt) {
     let perto = false;
+    abaLivro.mesh.visible = !renderer.xr.isPresenting;
     if (renderer.xr.isPresenting && frame) {
+      if (estado.lendoPC) ampliarCaderno(false);
       if (livro.parent !== scene) { scene.add(livro); livro.position.copy(parada.livro); }
       livro.visible = !estado.introAberta;
       livro.scale.setScalar(1);
@@ -608,8 +736,12 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       perto = d < (naMao ? .75 : .95) && v2.dot(v3) > .2;
     } else if (!renderer.xr.isPresenting) {
       if (livro.parent !== camera) camera.add(livro);
-      livro.position.set(-.21, -.12, -.42); livro.quaternion.identity();
-      livro.scale.setScalar(.62 * Math.min(1, camera.aspect / 1.5));
+      const altura = .8 * Math.tan(T.MathUtils.degToRad(camera.fov * .5));
+      const largura = altura * camera.aspect;
+      const escala = estado.lendoPC ? Math.min(.8 * altura / (.36 / 1.4), .94 * largura / .36) : .62 * Math.min(1, camera.aspect / 1.5);
+      if (estado.lendoPC) livro.position.set(0, -.012, -.42);
+      else livro.position.set(Math.max(-.21, -largura * .5 + escala * .18 + .008), -.12, -.42);
+      livro.quaternion.identity(); livro.scale.setScalar(escala);
       livro.visible = !estado.introAberta; perto = true;
     }
     abertura = T.MathUtils.lerp(abertura, perto ? 1 : 0, 1 - Math.exp(-10 * dt));
@@ -621,14 +753,72 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     luzNovidade.material.opacity = estado.novidade ? .5 + .4 * Math.sin(relogio * 6) : 0;
   }
 
+  const posBarista = cena?.pontos?.barista;
+  const balao = cena?.raiz?.getObjectByName("Balão do barista");
+  const escalaDoBalao = balao?.scale.clone();
+  function enquadrarFala() {
+    if (!balao?.visible) return;
+    // Da cadeira a letra ficava com 6 px. Ancore a ponta na cabeça ao
+    // ampliar de longe no PC, preservando as dimensões físicas no XR.
+    const fator = renderer.xr.isPresenting ? 1 : T.MathUtils.clamp(cabeca.distanceTo(posBarista) * .44, 1, 2.85);
+    balao.scale.copy(escalaDoBalao).multiplyScalar(fator);
+    balao.center.y = .5 / fator;
+  }
+  let atencaoBarista = 0, destacarComandaAte = 0;
+  function conversar() {
+    if (!cena?.barista?.falar || !posBarista || relogio < estado.falouBarista) return;
+    const s = estado.pistas;
+    let id, frase;
+    if (s.has("comanda") && !s.has("fala2")) {
+      id = "fala2";
+      frase = s.has("cracha")
+        ? "O turno do Rafael já ia começar. Saiu correndo, largou tudo na mesa."
+        : "O Rafael? Saiu correndo, atrasado pro turno. Largou tudo na mesa.";
+      if (!estado.falhas.has("maleta") || !s.has("voce")) estado.chamaFita = relogio + 9;
+    } else if (!s.has("fala1")) {
+      id = "fala1";
+      frase = s.has("comanda")
+        ? "Essa é a comanda dele, sim. Um coado na mesa 4, como sempre."
+        : "O rapaz da mesa 4? Pediu um coado. O nome tá na comanda, ali no balcão.";
+      if (!s.has("comanda")) destacarComandaAte = relogio + 9;
+    } else return;
+    cena.barista.falar(frase, 5.5);
+    estado.falouBarista = relogio + 5.5;
+    atencaoBarista = 0;
+    ganharPista(id, posBarista);
+  }
+
+  function registrarMomento(faixa) {
+    if (faixa === "inicio" || faixa === "aproximacao") {
+      const antes = faixa === "inicio";
+      mostrarSelo(antes ? "Veja a saída" : "Veja a alça", OURO);
+      if (!estado.loop && !podeResponder()) {
+        anotar(antes ? "O rapaz ainda está aqui. Avance até a saída." : "A mão está chegando. Avance um pouco mais e observe a alça.", { audivel: false });
+      }
+      return;
+    }
+    const saiu = faixa === "saida";
+    const repetido = saiu ? estado.falhas.has("maleta") : estado.pistas.has("voce");
+    if (repetido) { mostrarSelo("✓ Anotado", CIANO); return; }
+    estado.instantes[faixa] = estado.tempo;
+    if (saiu) ganharFalha("maleta", posOriginal);
+    else ganharPista("voce", posFantasma);
+    mostrarSelo(saiu ? "Mãos vazias" : "Minha mão", CIANO);
+  }
+
   // ---------- Quadro ----------
+  let suspensa = false;
+  let ouvirCadeiraNoReplay = false;
   let relogio = 0, proximaCostura = 6, costura = null;
   const flashCostura = aura(LILAS, .6, 0); scene.add(flashCostura);
   function quadro(dt, { frame = null, space = null, headPos, headQuat } = {}) {
+    if (suspensa || estado.terminou) return;
     relogio += dt;
+    if (estado.somPista && relogio >= estado.somPista) { estado.somPista = 0; sons.pista(); }
+    if (estado.somFita && relogio >= estado.somFita) { estado.somFita = 0; sons.tique(); }
     if (headPos) { cabeca.copy(headPos); cabecaQ.copy(headQuat); }
     else { camera.getWorldPosition(cabeca); camera.getWorldQuaternion(cabecaQ); }
-    if (estado.introAberta && frame && (cartaoInfo?.idade ?? 0) > 1.5) {
+    if (estado.introAberta && frame && idadeIntro > 1.5) {
       for (const s of frame.session.inputSources) if (s.gamepad?.buttons.some(b => b.pressed)) { comecar(); break; }
     }
     if (frame) atualizarMaos();
@@ -638,63 +828,96 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (estado.pausaLoop > 0) { estado.pausaLoop -= dt; if (estado.pausaLoop <= 0) estado.tempo = 0; }
       else { estado.tempo += dt; if (estado.tempo >= DURACAO) { estado.tempo = DURACAO; estado.pausaLoop = 2.5; } }
     }
+    if (ouvirCadeiraNoReplay && !estado.loop) ouvirCadeiraNoReplay = false;
+    if (ouvirCadeiraNoReplay && estado.tempo >= 1.15) {
+      ouvirCadeiraNoReplay = false;
+      sons.cadeira();
+    }
     const vel = dt > 0 ? (estado.tempo - estado.tempoAnterior) / dt : 0;
     sons.rebobinar(estado.seguros.has(alca) || estado.arrastandoPC ? vel : 0);
     estado.tempoAnterior = estado.tempo;
 
-    // lupa: o que ela mostra
-    const alvo = alvoDaLupa();
-    const original = !!alvo && alvo.id !== "confere";
-    // montagem + original
-    witness.pose(estado.tempo, true, false);
-    fantasma.position.copy(maleta.position); fantasma.quaternion.copy(maleta.quaternion);
-    if (estado.tempo > 4.1) posOriginal.copy(witness.naMesa); else posOriginal.copy(maleta.position);  // a mesa 4, onde tudo acontece
-    posOriginal.y += .06;
-    witness.pose(estado.tempo, false, estado.corrigido);
-    posMaleta.copy(estado.corrigido ? witness.naMesa : maleta.position); posMaleta.y += .06;
-    posCarregada.copy(maleta.position); posCarregada.y += .06;
-    if (estado.aberta) estado.tampa = Math.max(estado.tampa, 1.9);
-    tampa.rotation.x = -estado.tampa;
-    fechos.forEach((f, i) => { f.rotation.x = T.MathUtils.lerp(f.rotation.x, estado.fechos[i] ? -1.3 : 0, 1 - Math.exp(-12 * dt)); });
-    const verMaleta = alvo?.id === "maleta";
-    fantasma.visible = verMaleta && (!estado.corrigido || estado.tempo > TEO_PEGA - .2);
-    matFantasma.opacity = .4 + .2 * Math.sin(relogio * 6);
-    witness.mostrarFantasma?.(verMaleta && estado.tempo > 4.1);
-    cena?.vulto?.mostrar(alvo?.id === "vulto");
-    cena?.relogio?.mostrar(alvo?.id === "relogio");
-    sons.fragmento(original);
-    vidro.material.opacity = alvo ? .38 : .18;
-
-    // examinar com a lupa: segurar a mira ~0.8 s
-    const faixa = estado.tempo < DIFERE ? 0 : estado.tempo < TEO_PEGA ? 1 : 2;   // mudar de trecho reexamina
-    const mesmo = alvo && estado.olhar.alvo && alvo.id === estado.olhar.alvo.id && alvo.ponto.distanceTo(estado.olhar.alvo.ponto) < .3 && (alvo.id !== "maleta" || estado.olhar.faixa === faixa);
-    if (!mesmo) estado.olhar.faixa = faixa;
-    if (mesmo) { estado.olhar.t += dt; estado.olhar.alvo.ponto.copy(alvo.ponto); }
-    else { estado.olhar.alvo = alvo ? { id: alvo.id, ponto: alvo.ponto.clone() } : null; estado.olhar.t = 0; estado.olhar.feito = false; }
-    if (alvo && !estado.olhar.feito) { anel.geometry.dispose(); anel.geometry = new T.RingGeometry(.075, .085, 32, 1, Math.PI / 2, -Math.PI * 2 * Math.min(1, estado.olhar.t / .8) - .001); }
-    anel.material.color.set(original ? CIANO : "#ffffff"); anel.visible = !!alvo && !estado.olhar.feito;
-    if (alvo && estado.olhar.t > .8 && !estado.olhar.feito) {
-      estado.olhar.feito = true;
-      if (alvo.id === "confere") { mostrarSelo("✓ confere", CIANO); sons.tique(); }
-      else if (alvo.id === "maleta") {
-        if (estado.tempo < DIFERE) { mostrarSelo("✓ por enquanto", CIANO); if (!estado.falhas.has("maleta")) anotar("Até aqui as duas versões batem. E depois que ele levanta?"); }
-        else if (estado.tempo < TEO_PEGA) { if (!ganharFalha("maleta", posMaleta)) mostrarSelo("já anotado", CIANO); else mostrarSelo("FALHA!", CIANO); }
-        else { if (!estado.falhas.has("maleta")) ganharFalha("maleta", posMaleta); ganharPista("voce", posMaleta); mostrarSelo("sou eu!", CIANO); }
-      } else { if (ganharFalha(alvo.id, alvo.ponto)) mostrarSelo("FALHA!", CIANO); else mostrarSelo("já anotado", CIANO); }
-    }
-    if (selo.mesh.visible && relogio > selo.ate) selo.mesh.visible = false;
-
-    // PC: lupa e recibo presos à câmera
+    // A mira e a prova devem pertencer ao mesmo quadro, inclusive ao rebobinar.
     if (estado.pc === lupa) { camera.localToWorld(lupa.position.set(0, -.02, -.32)); camera.getWorldQuaternion(lupa.quaternion); }
     if (estado.pc === recibo) { camera.localToWorld(recibo.position.set(.05, -.03, -.3)); camera.getWorldQuaternion(recibo.quaternion); recibo.rotateY(estado.versoPC ? Math.PI : 0); }
     if (!lupaNaMao()) { lupa.position.lerp(parada.lupa, .15); lupa.quaternion.slerp(q.identity(), .15); lupa.position.y += .0005 * Math.sin(relogio * 2); }
 
+    posOriginal.copy(witness.naMesa); posOriginal.y += .06;
+    if (lupaNaMao()) {
+      witness.pose(estado.tempo, true);
+      fantasma.position.copy(maleta.position); fantasma.quaternion.copy(maleta.quaternion);
+      posFantasma.copy(maleta.position); posFantasma.y += .06;
+      alcaOriginal.set(0, .03, .215).applyQuaternion(maleta.quaternion).add(maleta.position);
+    }
+    witness.pose(estado.tempo, false, estado.corrigido);
+    posCarregada.copy(maleta.position); posCarregada.y += .06;
+    const alvo = alvoDaLupa();
+    const verMaleta = alvo?.id === "maleta";
+    const original = !!alvo && alvo.id !== "confere";
+    if (verMaleta && !estado.corrigido) witness.pose(estado.tempo, false, true);
+    posMaleta.copy(maleta.position); posMaleta.y += .06;
+    if (estado.aberta) estado.tampa = Math.max(estado.tampa, 1.9);
+    tampa.rotation.x = -estado.tampa;
+    fechos.forEach((f, i) => { f.rotation.x = T.MathUtils.lerp(f.rotation.x, estado.fechos[i] ? -1.3 : 0, 1 - Math.exp(-12 * dt)); });
+
+    // A alça está parada durante a aproximação. Só reconhecer a autoria
+    // quando a mão de Téo de fato a tirou da posição de repouso.
+    const ergueu = lupaNaMao() && estado.tempo > CHEGADA && alcaOriginal.distanceToSquared(alcaNaMesa) >= .10 ** 2;
+    const faixa = estado.tempo < SAIDA ? "inicio" : estado.tempo <= CHEGADA ? "saida" : ergueu ? "pega" : "aproximacao";
+    fantasma.visible = verMaleta && (!estado.respondida || ergueu);
+    maleta.visible = !fantasma.visible || estado.respondida;
+    aro.material.opacity = alvo ? .48 : 1;
+    brilhoLupa.visible = !lupaNaMao();
+    witness.mostrarFantasma?.(verMaleta && estado.tempo > CHEGADA);
+    cena?.vulto?.mostrar(alvo?.id === "vulto");
+    cena?.relogio?.mostrar(alvo?.id === "relogio");
+    sons.fragmento(original);
+    vidro.material.opacity = alvo ? .08 : .13;
+
+    // Cada trecho fecha seu próprio anel. Seguir a mão ou manter a mira
+    // sobre a mesa são duas formas de observar a mesma ação no replay.
+    const olhar = estado.olhar;
+    const mesmo = alvo && alvo.id === olhar.alvo?.id &&
+      (verMaleta ? olhar.faixa === faixa : alvo.ponto.distanceTo(olhar.alvo.ponto) < .3);
+    if (comPose(lupa)) olhar.faixa = faixa;
+    if (!comPose(lupa)) {
+      // O rastreamento pode voltar com a mesma pegada. O tempo congelado
+      // não conta como observação e também não apaga o que já foi visto.
+      selo.mesh.visible = false;
+    } else if (mesmo) {
+      olhar.t += dt;
+      olhar.alvo.ponto.copy(alvo.ponto);
+    } else {
+      olhar.alvo = alvo ? { id: alvo.id, ponto: alvo.ponto.clone() } : null;
+      olhar.t = 0; olhar.feito = false; selo.mesh.visible = false;
+    }
+    const movendoPonteiros = alvo?.id === "relogio" && cena.relogio?.minutos > 15 * 60 + 40;
+    const progressoLupa = movendoPonteiros ? Math.min(.96, olhar.t / 1.48) : Math.min(1, olhar.t / TEMPO_LUPA);
+    anel.material.color.set(original ? CIANO : "#ffffff");
+    anel.visible = !!alvo && !olhar.feito;
+    if (anel.visible) anel.geometry.setDrawRange(0, Math.ceil(progressoLupa * 64) * 6);
+    if (alvo && !olhar.feito && progressoLupa >= 1) {
+      olhar.feito = true;
+      if (alvo.id === "confere") { mostrarSelo("✓ Confere", CIANO); sons.tique(); }
+      else if (verMaleta) registrarMomento(faixa);
+      else if (ganharFalha(alvo.id, alvo.ponto)) mostrarSelo(alvo.id === "relogio" ? "15h40" : "Janela vazia", CIANO);
+      else mostrarSelo("✓ Anotado", CIANO);
+    }
+    if (selo.mesh.visible && relogio > selo.ate) selo.mesh.visible = false;
+
     // exame dos objetos com informação: segurar ~0.5 s
+    const focoDica = estado.nivelDica >= 2 ? sugestao() : null;
     for (const e of examinaveis) {
       const mao = segurado(e.obj);
       e.obj.getWorldPosition(v);
-      if (e.poeira) { e.poeira.centro.copy(v); e.poeira.alvo = estado.pistas.has(e.id) ? 0 : (estado.nivelDica >= 2 && e.id === sugestao()?.id ? 1 : .45); e.poeira.atualizar(relogio, dt); }
+      if (e.poeira) {
+        const destaque = (e.id === "comanda" && relogio < destacarComandaAte) || e.id === focoDica?.id;
+        e.poeira.centro.copy(v);
+        e.poeira.alvo = estado.pistas.has(e.id) ? 0 : destaque ? 1 : .45;
+        e.poeira.atualizar(relogio, dt);
+      }
       if (mao) {
+        if (mao.frameReady === false || mao.pegadaInterrompida) continue;
         e.t = (e.t || 0) + dt;
         if (e.t > .5) {
           if (e.id) { if (ganharPista(e.id, v)) {} }
@@ -705,34 +928,40 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (!e.casa) e.casa = v.clone();
       const longe = !mao && v.distanceTo(e.casa) > .6;
       e.fora = longe ? (e.fora || 0) + dt : 0;
-      if (e.fora > (e.id && !estado.pistas.has(e.id) ? 15 : 40) && fisica?.voltarCasa?.(e.obj)) { e.fora = 0; sons.tique(); }
+      if (e.fora > (e.id && !estado.pistas.has(e.id) ? 15 : 40) && fisica?.voltarCasa?.(e.obj)) { e.fora = 0; }
     }
     poeiraMaleta.centro.copy(posMaleta); poeiraMaleta.alvo = estado.respondida && !estado.aberta ? .8 : 0; poeiraMaleta.atualizar(relogio, dt);
 
     // recibo: ler o verso
-    if (recibo.visible && !estado.reciboLido) {
+    if (recibo.visible && (estado.pc === recibo || estado.seguros.has(recibo)) &&
+        !estado.reciboLido && !estado.lendoPC && comPose(recibo)) {
       v.set(0, 0, -1).applyQuaternion(recibo.quaternion); v2.subVectors(cabeca, recibo.position).normalize();
-      if (v.dot(v2) > .35 || estado.versoPC) estado.leituraRecibo += dt; else estado.leituraRecibo = Math.max(0, estado.leituraRecibo - dt * .5);
+      if (v.dot(v2) > .35) estado.leituraRecibo += dt;
+      else estado.leituraRecibo = Math.max(0, estado.leituraRecibo - dt * .5);
       if (estado.leituraRecibo > .8) lerRecibo();
     }
 
-    // barista: olha para você quando chega perto e fala o que sabe
-    const baristaPos = cena?.pontos?.barista ?? new T.Vector3(4.3, 1.6, -4.25);
-    const pertoBarista = Math.hypot(cabeca.x - baristaPos.x, cabeca.z - baristaPos.z) < 3.5;
-    cena?.barista?.olhar(pertoBarista ? cabeca : null);
-    if (pertoBarista && !estado.baristaViu) { sons.foco(); sons.tique(); }
-    estado.baristaViu = pertoBarista;
-    if (pertoBarista && !estado.introAberta && relogio > estado.falouBarista) {
-      estado.falouBarista = relogio + 9;
-      if (!estado.pistas.has("comanda")) { cena?.barista?.falar("O rapaz da mesa 4? Sempre pede coado. O nome tá na comanda, ali no balcão.", 6); ganharPista("fala1", baristaPos); }
-      else if (!estado.pistas.has("fala2")) { cena?.barista?.falar("O Rafael? Saiu correndo, atrasado pro turno... largou tudo na mesa.", 6); ganharPista("fala2", baristaPos); }
-      else cena?.barista?.falar(estado.respondida ? "Se achar o Rafael, devolve as coisas dele, tá?" : "Mais um café?", 4);
+    // A barista reconhece a aproximação, mas só dá depoimento quando
+    // recebe atenção. O conteúdo é único e depende da comanda examinada.
+    if (!estado.introAberta && !estado.terminou && cena?.barista && posBarista) {
+      const perto = Math.hypot(cabeca.x - posBarista.x, cabeca.z - posBarista.z) < 3.5;
+      cena.barista.olhar(perto ? cabeca : null);
+      if (perto && !estado.baristaViu) sons.foco();
+      estado.baristaViu = perto;
+      frenteCab.set(0, 0, -1).applyQuaternion(cabecaQ);
+      const atento = perto && !estado.lendoPC && frenteCab.dot(v.subVectors(posBarista, cabeca).normalize()) > .91;
+      atencaoBarista = atento ? atencaoBarista + dt : 0;
+      if (atencaoBarista >= .45) conversar();
+      enquadrarFala();
     }
 
     // costura: as falhas da Central piscam lilás de vez em quando (sutil)
     if (relogio > proximaCostura && !estado.introAberta) {
-      const op = [!estado.falhas.has("vulto") && cena?.pontos?.vulto, !estado.falhas.has("relogio") && cena?.pontos?.relogio, !estado.falhas.has("maleta") && estado.tempo > DIFERE && estado.tempo < TEO_PEGA && maleta.getWorldPosition(new T.Vector3())].filter(Boolean);
-      if (op.length) { costura = { p: op[Math.floor(Math.random() * op.length)], t: 0 }; }
+      const op = [!estado.falhas.has("vulto") && cena?.pontos?.vulto, !estado.falhas.has("relogio") && cena?.pontos?.relogio, !estado.falhas.has("maleta") && faixa === "saida" && posOriginal].filter(Boolean);
+      if (op.length) {
+        const foco = estado.reciboLido && estado.nivelDica >= 2 && falhaParaInvestigar();
+        costura = { p: foco ? foco.alvo : op[Math.floor(Math.random() * op.length)], t: 0 };
+      }
       proximaCostura = relogio + 6 + Math.random() * 3;
     }
     if (costura) {
@@ -744,21 +973,32 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     // dicas em níveis: 40 s → Central sugere · 80 s → poeira forte · 120 s → trilha no chão
     if (!estado.introAberta && !estado.terminou) {
       estado.semProgresso += dt;
-      const nivel = estado.semProgresso > 120 ? 3 : estado.semProgresso > 80 ? 2 : estado.semProgresso > 40 ? 1 : 0;
-      if (nivel > estado.nivelDica) { estado.nivelDica = nivel; const s = sugestao(); if (s && nivel !== 2) anotar("Dica: " + s.dica); }
+      const nivel = estado.semProgresso >= 120 ? 3 : estado.semProgresso >= 80 ? 2 : estado.semProgresso >= 40 ? 1 : 0;
+      if (nivel > estado.nivelDica) {
+        estado.nivelDica = nivel;
+        const s = sugestao();
+        if (s && nivel !== 2) anotar("Dica: " + (nivel === 1 && s.pergunta ? s.pergunta : s.dica), { audivel: false });
+      }
     }
-    atualizarTrilha(dt);
+    // A lupa, a fita e a barista não são objetos examináveis. Também
+    // precisam responder ao segundo nível, mesmo sem texto novo.
+    const destinoDica = estado.nivelDica >= 2 ? focoDica ?? sugestao() : null;
+    poeiraDica.alvo = destinoDica?.alvo && !destinoDica.id ? 1 : 0;
+    if (poeiraDica.alvo) poeiraDica.centro.copy(destinoDica.alvo);
+    poeiraDica.atualizar(relogio, dt);
+    atualizarTrilha(estado.nivelDica >= 3 ? destinoDica?.alvo : null);
     atualizarVoos(dt);
 
     // marcadores de ferramenta (fita/lupa): aura dourada pulsando
-    const chamando = relogio < estado.chamaFita;
+    const chamando = relogio < estado.chamaFita || destinoDica?.alvo === alca.position;
     alcaAura.material.opacity = estado.seguros.has(alca) || estado.arrastandoPC ? .9 : chamando ? .6 + .4 * Math.sin(relogio * 12) : .3 + .2 * Math.sin(relogio * 4);
     alcaAura.scale.setScalar(chamando ? .32 : .22);
     posicionarAlca(); desenharPlacaFita();
 
-    if (cartaoInfo) {
-      cartaoInfo.idade += dt; colocarCartao(1 - Math.exp(-2.5 * dt));
-      if (!cartaoInfo.fixo) { cartaoInfo.resta -= dt; if (cartaoInfo.resta <= 0) { cartao.mesh.visible = false; cartaoInfo = null; } }
+    if (estado.introAberta) {
+      idadeIntro += dt;
+      desenharAbertura();
+      colocarCartao(1 - Math.exp(-2.5 * dt));
     }
     posicionarCaderno(frame, space, dt);
     // sombras das ferramentas: aparecem quando a ferramenta saiu de casa
@@ -769,34 +1009,68 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     if (sombraLivro.visible) sombraLivro.lookAt(cabeca.x, sombraLivro.position.y, cabeca.z);
     if (sombraLupa.visible) sombraLupa.lookAt(cabeca.x, sombraLupa.position.y, cabeca.z);
     canvas.dataset.tempoMemoria = estado.tempo.toFixed(2);
+    if (estado.terminou) {
+      // Não deixar a lente e os avisos congelados sobre o painel de retorno.
+      selo.mesh.visible = anel.visible = fantasma.visible = false;
+      if (lupaNaMao()) lupa.visible = false;
+      for (let i = voos.length - 1; i >= 0; i--) removerVoo(i);
+    }
   }
 
-  // Próximo passo útil (para dicas): sempre um "porquê", nunca uma ordem seca.
+  function falhaParaInvestigar() {
+    const pontos = cena?.pontos;
+    if (!estado.falhas.has("relogio") && pontos?.relogio) {
+      return { alvo: pontos.relogio, pergunta: "A hora na parede bate com a da comanda?", dica: "Mire no relógio com a lupa até os ponteiros pararem." };
+    }
+    if (!estado.falhas.has("vulto") && pontos?.vulto) {
+      return { alvo: pontos.vulto, pergunta: "Tinha mesmo alguém do outro lado do vidro?", dica: "Use a lupa no vulto da janela até o anel fechar." };
+    }
+    return null;
+  }
+
+  // Um único próximo passo alimenta a nota, a poeira e a trilha.
   function sugestao() {
     const s = estado.pistas, f = estado.falhas;
     const pos = o => o?.getWorldPosition(new T.Vector3());
-    if (!s.has("placa4")) return { id: "placa4", alvo: pos(P.placa4), dica: "Cada mesa tem um número. Qual é a mesa do rapaz?" };
-    if (!s.has("comanda")) return { id: "comanda", alvo: pos(P.comandaRafael), dica: "A barista prende as comandas no balcão. Procure a da mesa 4." };
-    if (!s.has("cracha")) return { id: "cracha", alvo: pos(P.cracha), dica: "Ele saiu com pressa. Deixou cair alguma coisa perto da cadeira?" };
-    if (!f.has("maleta")) return { id: null, alvo: lupa.position, dica: "A barista disse que ele largou tudo. Pegue a lupa e olhe a maleta depois que ele levanta." };
-    if (!s.has("voce")) return { id: null, alvo: alca.position, dica: "Se a maleta ficou, quem a levou? Avance a fita até o fim e olhe a mesa pela lupa." };
-    if (!estado.respondida) return { id: null, alvo: livro.position, dica: "Chegue perto do caderno e toque na resposta com o dedo." };
-    if (!estado.aberta) return { id: null, alvo: posMaleta, dica: "Encoste nos dois fechos dourados da maleta e levante a tampa." };
-    return { id: null, alvo: reciboDentro.getWorldPosition(new T.Vector3()), dica: "Pegue o recibo e vire para ler o verso." };
+    if (estado.terminou) return null;
+    if (estado.reciboLido) {
+      const falha = falhaParaInvestigar();
+      if (falha) return falha;
+      if (!s.has("xicaraTeo")) return { id: "xicaraTeo", alvo: pos(P.xicaraTeo), pergunta: "Qual xícara tem seu nome?", dica: "Pegue a xícara da mesa 7. O que está escrito nela?" };
+      if (!s.has("comandaTeo")) return { id: "comandaTeo", alvo: pos(P.comandaTeo), pergunta: "Quando você pediu seu café?", dica: "Procure a comanda da mesa 7 no balcão." };
+      if (!s.has("fala1") || !s.has("fala2")) return { alvo: posBarista, pergunta: s.has("fala2") ? "A barista reconhece o pedido?" : "O que a barista viu na saída?", dica: "Aproxime-se do balcão e olhe para a barista." };
+      return null;
+    }
+    if (!s.has("placa4")) return { id: "placa4", alvo: pos(P.placa4), pergunta: "Que número identifica a mesa do rapaz?", dica: "Pegue a placa ao lado da maleta." };
+    if (!s.has("comanda")) return { id: "comanda", alvo: pos(P.comandaRafael), pergunta: "Quem pediu o café da mesa 4?", dica: "Pegue a comanda da mesa 4 no balcão." };
+    if (!s.has("cracha")) return { id: "cracha", alvo: pos(P.cracha), pergunta: "O que caiu perto da cadeira dele?", dica: "Procure o crachá debaixo da cadeira da mesa 4." };
+    if (!f.has("maleta") || !s.has("voce")) {
+      const faltaSaida = !f.has("maleta");
+      const pergunta = !faltaSaida ? "Quem chegou à mesa depois que ele saiu?" :
+        s.has("fala2") ? "A barista viu a saída. A fita confirma o depoimento?" : "O que ele tem nas mãos quando sai?";
+      return { alvo: lupaNaMao() ? alca.position : lupa.position, pergunta,
+        dica: faltaSaida ? "Use a lupa na mesa 4 perto dos 3 s da fita." : "Use a lupa na mesa 4 entre 5,5 s e o fim da fita." };
+    }
+    if (!estado.respondida) return { alvo: pos(livro), pergunta: "Que motivo ele teria para seguir você?", dica: "Toque na hipótese na página direita do caderno." };
+    if (!estado.aberta) return { alvo: posMaleta, pergunta: "O que ele guardava na maleta?", dica: estado.fechos.every(Boolean) ? "Levante a tampa da maleta." : "Toque nos fechos dourados da maleta e levante a tampa." };
+    return { alvo: recibo.visible ? recibo.position : pos(reciboDentro), pergunta: "Tem algo escrito atrás do recibo?", dica: "Pegue o recibo e vire para ler o verso." };
   }
   const pontosTrilha = [];
   for (let i = 0; i < 14; i++) {
     const m = new T.Mesh(new T.CircleGeometry(.05, 14), new T.MeshBasicMaterial({ color: OURO, transparent: true, opacity: 0, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = 7; scene.add(m); pontosTrilha.push(m);
   }
-  function atualizarTrilha() {
-    const s = estado.nivelDica >= 3 ? sugestao() : null, alvo = s?.alvo;
+  function atualizarTrilha(alvo) {
     pontosTrilha.forEach((p, i) => {
       if (!alvo) { p.material.opacity = 0; return; }
       const u = (i + 1) / (pontosTrilha.length + 1);
       p.position.set(T.MathUtils.lerp(cabeca.x, alvo.x, u), .02, T.MathUtils.lerp(cabeca.z, alvo.z, u));
       p.material.opacity = .25 + .6 * Math.max(0, Math.sin(relogio * 5 - i * .6));
     });
+  }
+  function removerVoo(i) {
+    const m = voos[i].p.mesh;
+    scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); voos.splice(i, 1);
   }
   function atualizarVoos(dt) {
     for (let i = voos.length - 1; i >= 0; i--) {
@@ -805,25 +1079,39 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       if (o.idade > 1.2) {
         livro.getWorldPosition(v); m.position.lerp(v, 1 - Math.exp(-6 * dt)); m.scale.multiplyScalar(1 - 2.5 * dt);
       } else m.position.y += dt * .05;
-      if (o.idade > 2) { scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); voos.splice(i, 1); estado.novidade = true; }
+      if (o.idade > 2) { removerVoo(i); estado.novidade = true; }
     }
   }
 
   // ---------- PC (mouse) ----------
-  const clicaveis = () => [maleta, alca, ...(estado.pc !== lupa ? [lupa] : []), ...(recibo.visible ? [recibo] : []), paginas.mesh];
+  let inicioGiro = null;
+  const clicaveis = () => estado.lendoPC ? [paginas.mesh, abaLivro.mesh] :
+    estado.pc === recibo ? [recibo, paginas.mesh, abaLivro.mesh] :
+    [maleta, alca, ...(estado.pc !== lupa ? [lupa] : []), paginas.mesh, abaLivro.mesh];
   function cliquePC(ray) {
+    if (suspensa || estado.terminou) return "consumido";
+    inicioGiro = null;
     if (estado.introAberta) { comecar(); return "consumido"; }
     sons.destravar();
+    // O próximo clique solta a pista em poder da física. Não equipar outra
+    // ferramenta com a mesma mão, ainda que ela esteja atrás do ponteiro.
+    if (fisica?.corpos?.some(c => c.dono === "pc")) return null;
     const hit = ray.intersectObjects(clicaveis(), true)[0];
     if (!hit) {
-      if (estado.pc === lupa) { estado.pc = null; sons.soltar(); return "consumido"; }
-      if (estado.pc === recibo && estado.reciboLido) { estado.pc = null; recibo.visible = false; sons.soltar(); return "consumido"; }
+      if (estado.lendoPC) { ampliarCaderno(false); return "consumido"; }
+      if (!estado.pc && posBarista && cabeca.distanceTo(posBarista) < 6.5 && ray.ray.distanceToPoint(posBarista) < .42) {
+        conversar(); return "consumido";
+      }
+      if (estado.pc === lupa) inicioGiro = camera.quaternion.clone();
+      if (estado.pc === recibo) { soltarObjeto(recibo); return "consumido"; }
       return null;
     }
     const o = hit.object; const sobe = alvo => { for (let x = o; x; x = x.parent) if (x === alvo) return true; return false; };
+    if (o === abaLivro.mesh) { ampliarCaderno(!estado.lendoPC); return "consumido"; }
     if (o === paginas.mesh && hit.uv) {
       const b = botoesResp.find(b => hit.uv.x > b.u0 && hit.uv.x < b.u1 && hit.uv.y > b.v0 && hit.uv.y < b.v1);
       if (b) responder(b.i);
+      else ampliarCaderno(!estado.lendoPC);
       return "consumido";
     }
     if (sobe(alca)) { estado.arrastandoPC = true; estado.loop = false; estado.tocouFita = true; sons.pegar(); return "alca"; }
@@ -839,15 +1127,42 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     return null;
   }
   function arrastePC(dxPixels) {
-    if (!estado.arrastandoPC) return;
+    if (suspensa || !estado.arrastandoPC) return;
     estado.tempo = T.MathUtils.clamp(estado.tempo + dxPixels * .015, 0, DURACAO);
   }
-  function soltarPC() { if (estado.arrastandoPC) { estado.arrastandoPC = false; sons.soltar(); } }
+  function soltarPC() {
+    if (suspensa) return;
+    if (estado.arrastandoPC) { estado.arrastandoPC = false; sons.soltar(); }
+    if (inicioGiro && estado.pc === lupa && inicioGiro.angleTo(camera.quaternion) < .001) {
+      estado.pc = null; sons.soltar();
+    }
+    inicioGiro = null;
+  }
+
+  function suspender() {
+    if (suspensa) return;
+    suspensa = true;
+    if (estado.lendoPC) ampliarCaderno(false);
+    for (const [obj, h] of estado.seguros) soltarObjeto(obj, h);
+    if (estado.pc === recibo) soltarObjeto(recibo);
+    estado.pc = null; estado.arrastandoPC = false; estado.versoPC = false;
+    estado.somPista = estado.somFita = estado.leituraRecibo = 0;
+    inicioGiro = null; ouvirCadeiraNoReplay = false;
+    estado.olhar = { alvo: null, t: 0 };
+    anel.visible = selo.mesh.visible = fantasma.visible = false;
+    maleta.visible = true;
+    witness.mostrarFantasma?.(false);
+    sons.fragmento(false); sons.rebobinar(0);
+  }
 
   return {
     quadro, cliquePC, arrastePC, soltarPC, sons, estado,
+    suspender, retomar() { suspensa = false; },
     soltarControles() { maos().forEach(liberarMao); },
-    destravarAudio() { sons.destravar(); },
-    reproduzir() { estado.loop = true; estado.tempo = 0; estado.pausaLoop = 0; },
+    destravarAudio() { if (!suspensa) sons.destravar(); },
+    reproduzir() {
+      if (suspensa || estado.terminou) return;
+      ouvirCadeiraNoReplay = true; sons.destravar(); estado.loop = true; estado.tempo = 0; estado.pausaLoop = 0;
+    },
   };
 }

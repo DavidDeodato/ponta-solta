@@ -65,6 +65,70 @@ const _q = new T.Quaternion(), _q2 = new T.Quaternion(), _v = new T.Vector3(), _
 const _e = new T.Euler();
 const EIXO_X = new T.Vector3(1, 0, 0), EIXO_Y = new T.Vector3(0, 1, 0), EIXO_Z = new T.Vector3(0, 0, 1);
 
+// Pose da mão livre. A inclinação é local à malha e espelhada entre as mãos.
+// O gripSpace original segue sendo a referência de mira e de encaixe.
+const REPOUSO_CONTROLE = {
+  thumb: P([.06, .14, .14], -.03, .12),
+  "index-finger": POSES.repouso["index-finger"],
+  "middle-finger": P([.14, .20, .10]),
+  "ring-finger": P([.21, .30, .14]),
+  "pinky-finger": P([.30, .39, .19], .04),
+};
+
+export function animarMaoLivre(mao, lado) {
+  const sinal = lado === "left" ? 1 : -1;
+  const rolagem = T.MathUtils.degToRad(18) * sinal;
+  const desvio = T.MathUtils.degToRad(-10) * sinal;
+  const orientacao = new T.Quaternion(), inclinada = new T.Quaternion();
+  const dedos = Object.fromEntries(DEDOS.map(d => [d, P([0, 0, 0])]));
+  let abertura = 1;
+
+  return (pulso, gripQ, pressao, dt) => {
+    abertura = T.MathUtils.lerp(abertura, 1 - pressao, 1 - Math.exp(-22 * dt));
+    inclinada.setFromAxisAngle(EIXO_Z, rolagem * abertura);
+    orientacao.copy(gripQ).multiply(inclinada);
+    inclinada.setFromAxisAngle(EIXO_Y, desvio * abertura);
+    orientacao.multiply(inclinada);
+    mao.posicionar(pulso, orientacao);
+    for (const dedo of DEDOS) {
+      const de = REPOUSO_CONTROLE[dedo], para = POSES.punho[dedo], pose = dedos[dedo];
+      for (let i = 0; i < 3; i++) pose.f[i] = T.MathUtils.lerp(de.f[i], para.f[i], pressao);
+      pose.a = T.MathUtils.lerp(de.a, para.a, pressao);
+      pose.g = T.MathUtils.lerp(de.g, para.g, pressao);
+    }
+    mao.pose(dedos, 22);
+    mao.atualizar(dt);
+  };
+}
+
+const apoioCartucho = {
+  thumb: { f: [.27782, .16, .14], a: -.1, g: .58 },
+  "index-finger": { f: [.07476, .15, .11], a: .06 },
+  "middle-finger": { f: [.09317, .12, .11] },
+  "ring-finger": { f: [.09565, .17, .11], a: .06 },
+  "pinky-finger": { f: [.11842, .25, .15], a: .13 },
+};
+
+// Seguir a carcaça montada pelo leitor, inclusive o batente e a rotação
+// relativa da coleta. O leitor continua responsável por posse e encaixe.
+const posicaoCartucho = new T.Vector3(), giroCartucho = new T.Quaternion();
+const baseCartucho = new T.Matrix4(), ordemCartucho = new T.Quaternion();
+export function encaixarCartucho(mao, objeto, dt) {
+  const sinal = mao.lado === "left" ? -1 : 1;
+  objeto.updateWorldMatrix(true, false);
+  const pai = mao.grupo.parent;
+  if (pai) {
+    pai.updateWorldMatrix(true, false);
+    baseCartucho.copy(pai.matrixWorld).invert().multiply(objeto.matrixWorld);
+  } else baseCartucho.copy(objeto.matrixWorld);
+  posicaoCartucho.set(.085 * sinal, -.041, .102).applyMatrix4(baseCartucho);
+  giroCartucho.setFromRotationMatrix(baseCartucho)
+    .multiply(ordemCartucho.set(.32838, .003775 * sinal, .943632 * sinal, -.041359)).normalize();
+  mao.posicionar(posicaoCartucho, giroCartucho);
+  mao.pose(apoioCartucho, 24);
+  mao.atualizar(dt);
+}
+
 export async function criarMao(lado = "right", {
   pele = null, manga = 0x3a3466, punho = 0x2b2650, sombreamento = "facetado",
 } = {}) {
@@ -144,22 +208,36 @@ export async function criarMao(lado = "right", {
   ajuste.updateMatrixWorld(true);
   malha.bind(new T.Skeleton(ossos)); // modo "attached": a malha anda junto com os ossos
 
-  // ---------------- manga da jaqueta (presa ao pulso, cobre o antebraço)
+  // Jaqueta no quadro local do pulso. O punho cobre a união com a pele
+  // e a manga perde opacidade antes do limite do antebraço virtual.
   if (manga !== null) {
-    const perfil = [[.029, -.002], [.033, .004], [.035, .012], [.037, .05], [.040, .12], [.039, .19], [0, .19]]
-      .map(([r, z]) => new T.Vector2(r, z));
-    const mg = new T.LatheGeometry(perfil, 12);
-    mg.rotateX(Math.PI / 2); // eixo do torno -> Z (antebraço em +Z)
-    mg.scale(1, .78, 1);
-    const tecido = new T.MeshStandardMaterial({ color: manga, roughness: .92, flatShading: true, side: T.DoubleSide });
-    const m = new T.Mesh(mg, tecido);
-    m.position.set(.003 * sx, -.002, .028);
-    m.castShadow = true;
-    const borda = new T.Mesh(new T.TorusGeometry(.0335, .0042, 6, 14), new T.MeshStandardMaterial({ color: punho, roughness: .9, flatShading: true }));
-    borda.scale.set(1, .78, 1);
-    borda.position.set(.003 * sx, -.002, .008);
-    // manga no quadro do pulso WebXR (sem o ajuste do osso)
-    pulso.add(m, borda);
+    function costurar(perfil, cor, suave) {
+      const pontos = perfil.map(([raio, z]) => new T.Vector2(raio, z));
+      const geo = new T.LatheGeometry(pontos, 14);
+      geo.rotateX(Math.PI / 2);
+      geo.scale(1, .78, 1);
+      const mat = new T.MeshStandardMaterial({ color: cor, roughness: .92, flatShading: true });
+      if (suave) {
+        const pos = geo.attributes.position, cores = [];
+        for (let i = 0; i < pos.count; i++) {
+          const z = pos.getZ(i);
+          const opacidade = 1 - T.MathUtils.smoothstep(z, .112, .327);
+          cores.push(1, 1, 1, opacidade);
+        }
+        geo.setAttribute("color", new T.Float32BufferAttribute(cores, 4));
+        mat.vertexColors = mat.transparent = true;
+        mat.depthWrite = false;
+        mat.side = T.DoubleSide;
+        mat.forceSinglePass = true;
+      }
+      const parte = new T.Mesh(geo, mat);
+      parte.position.set(.003 * sx, -.002, 0);
+      pulso.add(parte);
+    }
+    costurar([[.017, .006], [.032, .006], [.035, .009], [.035, .014],
+      [.034, .016], [.034, .028], [.035, .03], [.035, .034], [0, .034]], punho, false);
+    costurar([[.033, .029], [.037, .033], [.0395, .04], [.038, .047], [.039, .056],
+      [.04, .084], [.042, .12], [.043, .159], [.045, .208], [.046, .25], [.045, .29], [.042, .327]], manga, true);
   }
 
   const grupo = new T.Group();

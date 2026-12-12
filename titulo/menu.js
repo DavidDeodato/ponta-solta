@@ -66,9 +66,14 @@
     endHold();
     byId("control-list").hidden = kind !== "controls";
     byId("setting-list").hidden = kind !== "settings";
-    byId("panel-title").textContent = kind === "controls" ? "Controles" : "Configurações";
-    dialog.showModal();byId("close").focus();tickSound();
+    byId("slice-list").hidden = kind !== "vertical-slice";
+    byId("panel-title").textContent = byId(kind).textContent;
+    dialog.showModal();
+    const first = kind === "vertical-slice" ? byId("slice-list").querySelector("a") : byId("close");
+    first.focus();
+    tickSound();
   }
+  byId("vertical-slice").onclick=()=>showPanel("vertical-slice");
   byId("controls").onclick=()=>showPanel("controls");
   byId("settings").onclick=()=>showPanel("settings");
   byId("close").onclick=()=>dialog.close();

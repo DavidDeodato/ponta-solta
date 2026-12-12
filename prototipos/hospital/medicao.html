@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Última sessão VR · Ponta Solta</title>
+  <style>
+    :root{color-scheme:dark;font:18px/1.55 system-ui;background:#201923;color:#fff0d8}
+    body{max-width:65rem;margin:auto;padding:clamp(1rem,5vw,4rem)}
+    h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1}
+    #resultado{overflow-x:auto} table{border-collapse:collapse;width:100%}
+    th,td{text-align:left;padding:.65rem .9rem;border-bottom:1px solid #655566}
+    th{color:#b7decc} nav{margin-top:2rem} a{color:#ffbe97}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Última sessão VR</h1>
+    <section id="resultado" aria-label="Tempos por trecho da partida"></section>
+    <nav><a href="index.html?historia=1&amp;maos=lab&amp;medir=1">Abrir o jogo com medição</a></nav>
+  </main>
+  <script type="module">
+    import {mostrarUltimaMedicao} from "./medicao-xr.js";
+    mostrarUltimaMedicao(document.querySelector("#resultado"));
+  </script>
+</body>
+</html>

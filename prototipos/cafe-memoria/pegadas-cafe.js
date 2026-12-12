@@ -1,7 +1,33 @@
-// Pegadas do caderno e da lupa, montadas no laboratório das mãos (prototipos/maos, objetos
-// "caderno" e "lupa"). Cole aqui o JSON do lab ("Copiar JSON"). No mesmo navegador do lab,
-// o que estiver salvo lá (localStorage) tem prioridade, para ajustar e testar na hora.
+// Os contatos são definidos no espaço local das peças, antes da escala da cena.
+// O lab usa a mesma pega de lupa. Uma edição salva continua tendo precedência.
+import * as T from "../../demo/assets/three.module.min.js";
+import { pegadaDoLado } from "../maos/pegada.js";
+import { unirVersoDoRecibo } from "./pecas-cafe.js";
 
+export const LUPA_CAFE = {
+  pos: [.045652, -.134594, .070693], rot: [.062071, -.029971, .725521, -.68474],
+  base: "cilindro", fechar: "punho",
+  pose: {
+    thumb: { f: [.36715, .46863, .1092], a: -.0768, g: .5402 },
+    "index-finger": { f: [1.04217, 1.08684, .58667], a: -.0011 },
+    "middle-finger": { f: [1.15368, 1.23206, .60188] },
+    "ring-finger": { f: [.98545, 1.24985, .52169], a: .0005 },
+    "pinky-finger": { f: [.51927, 1.12429, .37996], a: -.0745 },
+  },
+};
+
+// Pressão das polpas em lados opostos do papel. Mantém o horário longe
+// do polegar e deixa os três dedos livres em flexão progressiva.
+function pinca(pos, rot, polegar, indicador) {
+  return { pos, rot, base: "pinca", pose: {
+    thumb: { f: [.257, polegar, .214], a: -.1, g: .382 },
+    "index-finger": { f: [.672, indicador, .612], a: .017 },
+    "middle-finger": { f: [.744, 1.134, .444] },
+    "ring-finger": { f: [.78, 1.15, .5], a: .03 },
+    "pinky-finger": { f: [.86, 1.23, .5], a: .06 },
+  } };
+}
+const inclinar = angulo => new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), angulo);
 
 const PADRAO = {
   caderno: {
@@ -12,9 +38,48 @@ const PADRAO = {
   },
   lupa: {
     formas: [{ tipo: "cilindro", centro: [0, -.125, 0], raio: .013, meiaAltura: .055, eixo: "y" }],
-    // ajustada no lab em 11/12 (dedos fixos; vidro virado para frente)
-    pegadas: { punho: {"pos":[-0.0437,-0.135,-0.072],"rot":[-0.7374,0.6686,0.0873,-0.0372],"base":"cilindro","fechar":"punho","pose":{"thumb":{"f":[0.3,0.412,-0.242],"a":-0.05,"g":0.6},"index-finger":{"f":[1.077,1.149,0.618],"a":0,"g":0},"middle-finger":{"f":[1.26015625,1.353106689453125,0.699615478515625],"a":0,"g":0},"ring-finger":{"f":[0.97041015625,1.4113189697265625,0.7298858642578125],"a":0,"g":0},"pinky-finger":{"f":[-0.35,1.521,0.681],"a":-0.245,"g":0}},"esquerda":{"pos":[-0.0437,-0.135,0.072],"rot":[0.0873,0.0372,-0.7374,-0.6686],"pose":{"thumb":{"f":[0.3,0.412,-0.242],"a":-0.05,"g":0.6},"index-finger":{"f":[1.077,1.149,0.618],"a":0,"g":0},"middle-finger":{"f":[1.26015625,1.353106689453125,0.699615478515625],"a":0,"g":0},"ring-finger":{"f":[0.97041015625,1.4113189697265625,0.7298858642578125],"a":0,"g":0},"pinky-finger":{"f":[-0.35,1.317,0.705],"a":0.265,"g":0}}}} },
+    pegadas: { punho: LUPA_CAFE },
     usar: "punho",
+  },
+  comanda: {
+    formas: [
+      { tipo: "caixa", centro: [0, -.06, -.0003], meio: [.04, .06, .0003] },
+      { tipo: "caixa", centro: [0, -.004, .003], meio: [.015, .007, .003] },
+    ],
+    pegadas: { pinca: pinca([.102857, -.187962, .054114], [.233125, .243856, -.656429, .67475], .383, 1.152) },
+    usar: "pinca", giro: inclinar(-.23),
+  },
+  cracha: {
+    // O cartão no chão tem a inscrição em +Y e está em escala 1,20.
+    formas: [{ tipo: "caixa", centro: [0, .002, 0], meio: [.054, .002, .0355] }],
+    pegadas: { pinca: pinca([.098778, .04909, .094094], [-.295505, -.308438, -.644554, .634108], .385, .9044) },
+    usar: "pinca", giro: inclinar(Math.PI / 2 - .23),
+  },
+  recibo: {
+    formas: [{ tipo: "caixa", centro: [0, 0, .005], meio: [.08, .1265, .005] }],
+    pegadas: { pinca: pinca([.127129, -.184353, .061424], [.237345, .23975, -.668106, .663191], .4803, 1.18) },
+    usar: "pinca", giro: inclinar(-.23),
+  },
+  xicara: {
+    // A xícara do Téo e o pires formam um único corpo de 1,25x.
+    // Apoiar por baixo, polegar na borda. O nome está na face -X da xícara,
+    // logo a outra mão troca o lado Z do pires, sem trocar o lado da asa.
+    formas: [
+      { tipo: "cilindro", centro: [0, .009, 0], raio: .0774, meiaAltura: .008, eixo: "y" },
+      { tipo: "cilindro", centro: [0, .04, 0], raio: .045, meiaAltura: .034, eixo: "y" },
+    ],
+    pegadas: { pires: {
+      pos: [-.106146, -.023306, .09031], rot: [-.435049, .031914, .899448, -.026576],
+      esquerda: { pos: [-.106146, -.023306, -.09031], rot: [-.899448, -.026576, .435049, .031914] },
+      pose: {
+        thumb: { f: [.304, .16, .14], a: -.1, g: .58 },
+        "index-finger": { f: [.078, .15, .11], a: .06 },
+        "middle-finger": { f: [.095, .12, .11] },
+        "ring-finger": { f: [.098, .17, .11], a: .06 },
+        "pinky-finger": { f: [.18, .25, .15], a: .13 },
+      },
+    } },
+    usar: "pires", giro: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI / 2),
   },
 };
 
@@ -22,13 +87,56 @@ function doLab(nome) {
   try { return JSON.parse(localStorage.getItem("pontaSolta.maos.pegadas." + nome) || "null"); } catch { return null; }
 }
 
+// A lateral direita do preset antigo punha a manga na frente do cabo. Reconhece
+// cópias desse ajuste no lab sem substituir dedos editados nem outras poses.
+function corrigirPulsoAntigoDaLupa(pegada, padrao) {
+  const posAntiga = [-.0437, -.135, -.072];
+  const rotAntiga = [-.7374, .6686, .0873, -.0372];
+  const perto = (a, b, sinal = 1) => Array.isArray(a) && a.length === b.length
+    && b.every((valor, i) => Math.abs(a[i] - sinal * valor) < .0002);
+  const pulsoAntigo = perto(pegada.pos, posAntiga)
+    && (perto(pegada.rot, rotAntiga) || perto(pegada.rot, rotAntiga, -1));
+  if (!pulsoAntigo) return pegada;
+  const esquerda = pegada.esquerda ?? pegadaDoLado(pegada, "left");
+  return { ...pegada, pos: padrao.pos, rot: padrao.rot, esquerda };
+}
+
 export const PEGADAS = {};
 for (const [nome, d] of Object.entries(PADRAO)) {
   const lab = doLab(nome);
-  PEGADAS[nome] = (lab && lab[d.usar]) || d.pegadas[d.usar];
+  const padrao = d.pegadas[d.usar];
+  const pegada = lab?.[d.usar] || padrao;
+  PEGADAS[nome] = nome === "lupa" && pegada !== padrao ? corrigirPulsoAntigoDaLupa(pegada, padrao) : pegada;
 }
 
 export function prepararObjetoLab(obj, nome) {
   obj.userData.formas = PADRAO[nome].formas;
   return obj;
+}
+
+// A física continua sendo dona da posse e do lançamento. Encaixar só ao
+// término da puxada, com a mão articulada pronta. Seguir o controle permite
+// virar o recibo. A posição se resolve ao redor do pulso, sem orientar pelo rosto.
+const desvio = new T.Vector3();
+const apoios = new WeakMap();
+function alinharPista(h, obj) {
+  const { giro, pulso } = apoios.get(obj);
+  obj.quaternion.copy(h.mira ?? h.quat).multiply(giro);
+  obj.position.copy(h.pulso).sub(desvio.copy(pulso).applyQuaternion(obj.quaternion));
+}
+
+export function segurarPista(h, obj, nome) {
+  if (!h.modelo?.peg || !h.segurarObjeto || !h.pulso) return false;
+  if (h.objetoNaMao?.() === obj) return true;
+  nome ??= obj.name === "Crachá caído" ? "cracha" : obj.name === "Xícara do Téo" ? "xicara"
+    : obj.name.startsWith("Comanda ") ? "comanda" : null;
+  if (!PADRAO[nome]?.giro) return false;
+  if (nome === "recibo") unirVersoDoRecibo(obj);
+  const def = PEGADAS[nome];
+  const pulso = new T.Vector3(...pegadaDoLado(def, h.side).pos).multiply(obj.scale);
+  apoios.set(obj, { giro: PADRAO[nome].giro, pulso });
+  prepararObjetoLab(obj, nome);
+  alinharPista(h, obj);
+  h.segurarObjeto(obj, def, alinharPista);
+  return true;
 }

@@ -14,7 +14,7 @@ function mesh(group, geometry, material, name) {
   return part;
 }
 
-// Uniform grids keep the curl continuous under the grazing light of the cafÈ.
+// Uniform grids keep the curl continuous under the grazing light of the caf√©.
 function surface(rows, cols, point) {
   const vertices = [], uv = [], triangles = [];
   for (let j=0; j<=rows; j++) {
@@ -52,9 +52,9 @@ function paintedPage(left) {
   ctx.fillStyle="#a08772";ctx.textAlign="center";ctx.font="italic 14px Georgia";
   ctx.fillText(left?"Caderno de viagem":"Pelo caminho",192,58);
   const paragraphs=[
-    "Na volta, a rua parecia menor. O vidro da estaÁ„o ainda guardava um pouco de sol. No banco de madeira repousava o jornal da manh„.",
-    "Parei na esquina e escutei o rumor da cidade. Primeiro a chaleira, depois os passos de alguÈm junto ‡ porta. As xÌcaras tilintavam baixinho.",
-    "Uma folha de pl·tano pousou no passeio. Guardei o bilhete entre as p·ginas e continuei a pÈ, devagar."
+    "Na volta, a rua parecia menor. O vidro da esta√ß√£o ainda guardava um pouco de sol. No banco de madeira repousava o jornal da manh√£.",
+    "Parei na esquina e escutei o rumor da cidade. Primeiro a chaleira, depois os passos de algu√©m junto √† porta. As x√≠caras tilintavam baixinho.",
+    "Uma folha de pl√°tano pousou no passeio. Guardei o bilhete entre as p√°ginas e continuei a p√©, devagar."
   ];
   ctx.textAlign="left";ctx.font="13px Georgia";ctx.fillStyle="#ad9480";
   let y=103;
@@ -95,7 +95,7 @@ function board(group,side) {
 }
 
 export function criarLivroAberto() {
-  const root=new T.Group();root.name="Livro aberto ó Caderno de viagem";
+  const root=new T.Group();root.name="Livro aberto ‚Äî Caderno de viagem";
   for(const side of [-1,1]){
     board(root,side);
     // A solid signature closes the block; its stepped edge exposes several gatherings.
@@ -138,7 +138,7 @@ export function criarLivroAberto() {
     }
   }
   const spine=surface(1,16,(t,v)=>[(t-.5)*.013,.0043-.003*Math.sin(Math.PI*t),(v-.5)*.211]);
-  mesh(root,spine,"#7f4948","Lombada flexÌvel");
+  mesh(root,spine,"#7f4948","Lombada flex√≠vel");
   return root;
 }
 
@@ -180,7 +180,7 @@ function printedTop(group,w,d,y,mat,x=0) {
 }
 
 function boundBook(notebook) {
-  const g=new T.Group();g.name=notebook?"Caderno de bolso e l·pis":"Livro encadernado";
+  const g=new T.Group();g.name=notebook?"Caderno de bolso e l√°pis":"Livro encadernado";
   const width=notebook?.105:.142, depth=notebook?.153:.201, h=notebook?.016:.032;
   const cloth=notebook?"#503c4e":"#804451";
   roundedPanel(g,width,depth,.003,.0035,cloth,0,0,0);
@@ -198,7 +198,7 @@ function boundBook(notebook) {
     mesh(g,surface(1,20,(t,v)=>{const p=spine(t,pos+v*.013);p[0]-=.0003;return p;}),"#b48755","Friso de lombada");
   }
   if(notebook){
-    const band=roundedPanel(g,.008,depth+.002,h+.004,.002,"#bc8b47",width*.29,.0003,0);band.name="El·stico de tecido";
+    const band=roundedPanel(g,.008,depth+.002,h+.004,.002,"#bc8b47",width*.29,.0003,0);band.name="El√°stico de tecido";
     for(const dx of [-.002,0,.002]){
       printedTop(g,.0006,depth,h+.0045,matte("#d6a25a"),width*.29+dx);
     }
@@ -212,7 +212,7 @@ function vertical(group,geometry,color,x,y,z,name) {
   const part=mesh(group,geometry,color,name);part.position.set(x,y,z);return part;
 }
 export function criarCadernoLapis(){
-  const group=boundBook(true), pencil=new T.Group();group.add(pencil);pencil.name="L·pis sextavado";
+  const group=boundBook(true), pencil=new T.Group();group.add(pencil);pencil.name="L√°pis sextavado";
   pencil.position.set(.064,.005,-.004);pencil.rotation.set(Math.PI/2,0,-.075,"YXZ");
   vertical(pencil,new T.CylinderGeometry(.0037,.0037,.133,6),"#51695d",0,0,0,"Corpo laqueado");
   vertical(pencil,new T.CylinderGeometry(.0037,.0011,.010,6),"#d5a579",0,-.0715,0,"Cedro apontado");
@@ -242,23 +242,23 @@ function coffeeSurface(){
 }
 
 export function criarXicaraPires({comPires=true}={}){
-  const group=new T.Group();group.name="XÌcara de cer‚mica e pires";
+  const group=new T.Group();group.name="X√≠cara de cer√¢mica e pires";
   if(comPires){
-    lathe(group,[[.001,.002],[.037,.002],[.041,.001],[.044,.001],[.047,.003],[.072,.009],[.077,.014],[.0774,.016],[.076,.017],[.072,.016],[.059,.011],[.039,.007],[.001,.006]],"#ad6259","Pires de grÈs");
+    lathe(group,[[.001,.002],[.037,.002],[.041,.001],[.044,.001],[.047,.003],[.072,.009],[.077,.014],[.0774,.016],[.076,.017],[.072,.016],[.059,.011],[.039,.007],[.001,.006]],"#ad6259","Pires de gr√©s");
     lathe(group,[[.0758,.0158],[.077,.0152],[.0771,.0162],[.0755,.017]],"#e0b68b","Filete do pires");
   }
   const cup=new T.Group();cup.position.y=comPires ? .006 : 0;group.add(cup);
-  lathe(cup,[[.001,.002],[.020,.002],[.022,.0007],[.026,.0007],[.028,.003],[.028,.006],[.033,.011],[.038,.023],[.043,.044],[.045,.061],[.0448,.066],[.044,.067],[.042,.0665],[.0415,.061],[.039,.045],[.033,.023],[.025,.013],[.001,.011]],"#b76150","Corpo cer‚mico");
+  lathe(cup,[[.001,.002],[.020,.002],[.022,.0007],[.026,.0007],[.028,.003],[.028,.006],[.033,.011],[.038,.023],[.043,.044],[.045,.061],[.0448,.066],[.044,.067],[.042,.0665],[.0415,.061],[.039,.045],[.033,.023],[.025,.013],[.001,.011]],"#b76150","Corpo cer√¢mico");
   lathe(cup,[[.0446,.0655],[.0447,.067],[.0436,.068],[.042,.0678],[.0415,.066],[.041,.057]],"#e4bd91","Esmalte na borda");
   const curve=new T.CatmullRomCurve3([[.0435,.051,0],[.051,.056,0],[.063,.057,0],[.069,.048,0],[.067,.037,0],[.059,.027,0],[.048,.023,0],[.037,.026,0]].map(a=>new T.Vector3(...a)));
   const handle=mesh(cup,new T.TubeGeometry(curve,34,.0056,10,false),"#af5b4e","Asa fundida");
   handle.scale.z=1.2;
-  const disk=vertical(cup,new T.CircleGeometry(.0416,56),coffeeSurface(),0,.059,0,"CafÈ e crema");disk.rotation.x=-Math.PI/2;
+  const disk=vertical(cup,new T.CircleGeometry(.0416,56),coffeeSurface(),0,.059,0,"Caf√© e crema");disk.rotation.x=-Math.PI/2;
   return group;
 }
 
 export function criarPortaGuardanapos(){
-  const group=new T.Group();group.name="Porta-guardanapos de balc„o";
+  const group=new T.Group();group.name="Porta-guardanapos de balc√£o";
   roundedPanel(group,.137,.081,.012,.004,"#483a47",0,.002,0);
   const metal=new T.MeshStandardMaterial({color:"#9c8585",metalness:.32,roughness:.44,side:T.DoubleSide});
   // A single bent sheet leaves both dispensing faces open.
@@ -293,8 +293,8 @@ export function criarPortaGuardanapos(){
 }
 
 export function criarAcucareiro(){
-  const group=new T.Group();group.name="AÁucareiro de louÁa com colher";
-  lathe(group,[[.001,.002],[.032,.002],[.035,.001],[.039,.002],[.042,.007],[.043,.010],[.049,.016],[.054,.033],[.053,.057],[.050,.065],[.046,.069],[.041,.069],[.042,.064]],"#dfb98e","Bojudo de cer‚mica");
+  const group=new T.Group();group.name="A√ßucareiro de lou√ßa com colher";
+  lathe(group,[[.001,.002],[.032,.002],[.035,.001],[.039,.002],[.042,.007],[.043,.010],[.049,.016],[.054,.033],[.053,.057],[.050,.065],[.046,.069],[.041,.069],[.042,.064]],"#dfb98e","Bojudo de cer√¢mica");
   lathe(group,[[.0531,.055],[.0529,.058],[.0522,.059]],"#a97847","Filete mel");
   lathe(group,[[.0522,.059],[.0508,.063],[.050,.0645]],"#594357","Filete ameixa");
   lathe(group,[[.001,.068],[.045,.067],[.048,.069],[.047,.071],[.041,.075],[.027,.078],[.012,.079],[.001,.079]],"#794b62","Tampa esmaltada");
@@ -310,9 +310,9 @@ export function criarCelular(){
   roundedPanel(group,.071,.145,.0013,.008,"#635262",0,.0086,0);
   roundedPanel(group,.020,.037,.0028,.0084,"#473b4b",-.022,.0098,-.047);
   for(const z of [-.057,-.044]){
-    vertical(group,new T.CylinderGeometry(.0065,.0068,.0018,20),"#967c83",-.022,.0131,z,"Aro da c‚mera");
+    vertical(group,new T.CylinderGeometry(.0065,.0068,.0018,20),"#967c83",-.022,.0131,z,"Aro da c√¢mera");
     vertical(group,new T.CylinderGeometry(.0052,.0052,.0017,20),"#282637",-.022,.0143,z,"Vidro da lente");
-    vertical(group,new T.CylinderGeometry(.0026,.0027,.0006,14),"#3e3a50",-.022,.0152,z,"”ptica");
+    vertical(group,new T.CylinderGeometry(.0026,.0027,.0006,14),"#3e3a50",-.022,.0152,z,"√ìptica");
     vertical(group,new T.CylinderGeometry(.00075,.00075,.00015,8),"#a99aaa",-.023,.01558,z-.001,"Reflexo da lente");
   }
   vertical(group,new T.CylinderGeometry(.0021,.0021,.0007,14),"#ead5ad",-.0215,.0128,-.034,"Flash");
@@ -320,7 +320,7 @@ export function criarCelular(){
   roundedPanel(group,.0018,.011,.0025,.0007,"#80717d",.037,.0038,-.026);
   const port=mesh(group,new T.BoxGeometry(.009,.0023,.0012),"#302936","Entrada de carga");port.position.set(0,.0043,.0742);
   for(const side of [-1,1])for(let i=0;i<4;i++){
-    const slot=mesh(group,new T.CircleGeometry(.00068,8),"#382f3b","SaÌda de ·udio");slot.position.set(side*(.011+i*.0023),.0043,.0747);
+    const slot=mesh(group,new T.CircleGeometry(.00068,8),"#382f3b","Sa√≠da de √°udio");slot.position.set(side*(.011+i*.0023),.0043,.0747);
   }
   return group;
 }

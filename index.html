@@ -20,7 +20,8 @@
     <section class="menu" aria-label="Menu principal">
       <h1 aria-label="Ponta Solta"><span data-ink="PONTA">PONTA</span><span data-ink="SOLTA">SOLTA</span></h1>
       <nav aria-label="Jogo">
-        <a class="entry primary" href="./prototipos/abertura-memoria/index.html?origem=titulo" id="play"><span>Iniciar jogo</span><i aria-hidden="true">↗</i></a>
+        <a class="entry primary" href="./prototipos/hospital/index.html?historia=1&amp;maos=lab" id="play"><span>Iniciar jogo</span><i aria-hidden="true">↗</i></a>
+        <button class="entry" id="vertical-slice" type="button" aria-haspopup="dialog">Vertical slice</button>
         <button class="entry" id="controls" type="button">Controles</button>
         <button class="entry" id="settings" type="button">Configurações</button>
       </nav>
@@ -31,10 +32,19 @@
   </main>
   <dialog id="panel" aria-labelledby="panel-title">
     <section><button class="close" aria-label="Fechar" id="close" type="button">×</button><h2 id="panel-title"></h2>
+      <div id="slice-list" hidden>
+        <a href="./prototipos/hospital/index.html?slice=antes-do-cafe&amp;maos=lab"><strong>Antes de entrar no café</strong><span>A varredura terminou. Pegue o cartucho verde e encaixe no leitor.</span></a>
+        <a href="./prototipos/cafe-memoria/vr.html"><strong>Explorar o café</strong><span>Investigue a troca de maletas na mesa 4.</span></a>
+        <a href="./prototipos/cafe-memoria/vr.html?tensao=480"><strong>Café sob pressão</strong><span>Oito minutos antes de a cena se desfazer. As pistas ficam com você.</span></a>
+        <a href="./prototipos/galeria/index.html?fase=poscafe"><strong>Depois do café</strong><span>Examine o recibo e encaixe o cartucho 02.</span></a>
+        <a href="./prototipos/galeria/index.html?fase=galeria"><strong>Galeria da Estação</strong><span>Uma prensa. Duas gravações. Quem falou primeiro?</span></a>
+        <a href="./prototipos/galeria/index.html?fase=corredor"><strong>Corredor de serviço</strong><span>Descubra quem apareceu no reflexo.</span></a>
+        <a href="./prototipos/galeria/index.html?fase=escada"><strong>Escada de serviço</strong><span>Separe a queda do que veio depois.</span></a>
+      </div>
       <div id="control-list"><dl>
-        <dt>Explorar o café</dt><dd>WASD ou setas para andar. Arraste para olhar.</dd>
-        <dt>Comparar lembranças</dt><dd>Na reconstrução, mantenha a mão sobre um detalhe para fixar o recorte. Também funciona com clique ou toque.</dd>
-        <dt>Controlar o tempo</dt><dd>Use o microfone ou os controles da cena para pausar, repetir e avançar.</dd>
+        <dt>No Quest</dt><dd>Ande com o analógico esquerdo. Aproxime a mão e segure o botão lateral para pegar. Toque nos botões com o indicador.</dd>
+        <dt>No PC</dt><dd>Ande com WASD e arraste para olhar. Clique nos objetos para examiná-los.</dd>
+        <dt>Durante a abertura</dt><dd>Para pular a história, pressione A no controle direito ou use o botão na tela.</dd>
       </dl></div>
       <div id="setting-list">
         <label>Som do menu <input type="checkbox" id="audio-check"></label>

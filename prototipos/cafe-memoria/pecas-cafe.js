@@ -192,6 +192,26 @@ export function criarComprovante() {
   return recibo;
 }
 
+// O texto da investigação chega num painel plano. Na mão ele deve seguir a
+// dobra da folha, inclusive os dentes do corte, sem criar uma segunda página.
+export function unirVersoDoRecibo(recibo) {
+  const folha = recibo.getObjectByName("Recibo dobrado");
+  const fundo = folha?.children.find(m => m.material?.side === THREE.BackSide);
+  const painel = recibo.children.find(m => m.isMesh && m.material?.map);
+  if (!fundo || !painel) return;
+
+  const uv = fundo.geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+  uv.needsUpdate = true;
+  fundo.material.dispose();
+  fundo.material = painel.material;
+  fundo.material.side = THREE.BackSide;
+  fundo.material.depthWrite = true;
+  fundo.material.needsUpdate = true;
+  painel.removeFromParent();
+  painel.geometry.dispose();
+}
+
 // Maleta de couro com faixa amarela (substitui o casaco: peça rígida, fácil de animar e de abrir).
 // Origem no centro do fundo, deitada: x = largura, z = profundidade (frente = +z, onde fica a alça).
 function textoPasta() {
@@ -223,8 +243,12 @@ export function criarMaleta() {
     caixa(f, ouro, 0, 0, .004, .045, .03, .01);
     return f;
   });
-  const alca = malha(maleta, new THREE.TorusGeometry(.055, .011, 6, 14, Math.PI), "#2a1a17", 0, .05, .168);
-  alca.position.set(0, .03, .16); alca.rotation.set(Math.PI / 2, 0, 0);
+  const arco = new THREE.CurvePath();
+  const ponto = (x,z) => new THREE.Vector3(x,.03,z);
+  arco.add(new THREE.QuadraticBezierCurve3(ponto(-.073,.16),ponto(-.073,.215),ponto(-.048,.215)));
+  arco.add(new THREE.LineCurve3(ponto(-.048,.215),ponto(.048,.215)));
+  arco.add(new THREE.QuadraticBezierCurve3(ponto(.048,.215),ponto(.073,.215),ponto(.073,.16)));
+  const alca = malha(maleta, new THREE.TubeGeometry(arco,24,.010,8,false), "#2a1a17",0,0,0);
   // conteúdo: pasta com as ordens de serviço
   const pasta = new THREE.Mesh(new THREE.BoxGeometry(.34, .01, .23),
     [material("#d9bd86"), material("#d9bd86"), new THREE.MeshLambertMaterial({ map: textoPasta() }), material("#d9bd86"), material("#d9bd86"), material("#d9bd86")]);
