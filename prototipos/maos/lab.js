@@ -92,6 +92,7 @@ function salvar() {
   $("salvo").textContent = "salvo no navegador · " + new Date().toLocaleTimeString();
 }
 const POSES_OBJ = {
+  cartucho: { pos: [0, .10, 0], rot: [0, 0, 0] },
   celular: { pos: [0, .12, 0], rot: [-.5, .3, 0] },
   copo: { pos: [0, 0, 0], rot: [0, 0, 0] },
   macaneta: { pos: [0, .16, 0], rot: [0, 0, 0] },
@@ -114,7 +115,8 @@ cena.add(porta);
 let esqueleto = null;
 
 // ---------------------------------------------------------------- UI
-const estado = { modo: "pegada", obj: "copo", pegada: null, lado: "right", def: null };
+const solicitado = new URLSearchParams(location.search).get("objeto");
+const estado = { modo: "pegada", obj: Object.hasOwn(porNome, solicitado) ? solicitado : "copo", pegada: null, lado: "right", def: null };
 for (const n of Object.keys(POSES)) {
   for (const s of [$("pose"), $("base"), $("fechar")]) s.add(new Option(n, n));
 }

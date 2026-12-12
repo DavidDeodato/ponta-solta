@@ -109,6 +109,11 @@ const apoioCartucho = {
   "pinky-finger": { f: [.11842, .25, .15], a: .13 },
 };
 
+export const PEGADA_CARTUCHO = {
+  pos: [.085, -.041, .102], rot: [.32838, .003775, .943632, -.041359],
+  base: "chapa", fechar: "punho", pose: apoioCartucho,
+};
+
 // Seguir a carcaça montada pelo leitor, inclusive o batente e a rotação
 // relativa da coleta. O leitor continua responsável por posse e encaixe.
 const posicaoCartucho = new T.Vector3(), giroCartucho = new T.Quaternion();
@@ -121,9 +126,10 @@ export function encaixarCartucho(mao, objeto, dt) {
     pai.updateWorldMatrix(true, false);
     baseCartucho.copy(pai.matrixWorld).invert().multiply(objeto.matrixWorld);
   } else baseCartucho.copy(objeto.matrixWorld);
-  posicaoCartucho.set(.085 * sinal, -.041, .102).applyMatrix4(baseCartucho);
+  const { pos, rot } = PEGADA_CARTUCHO;
+  posicaoCartucho.set(pos[0] * sinal, pos[1], pos[2]).applyMatrix4(baseCartucho);
   giroCartucho.setFromRotationMatrix(baseCartucho)
-    .multiply(ordemCartucho.set(.32838, .003775 * sinal, .943632 * sinal, -.041359)).normalize();
+    .multiply(ordemCartucho.set(rot[0], rot[1] * sinal, rot[2] * sinal, rot[3])).normalize();
   mao.posicionar(posicaoCartucho, giroCartucho);
   mao.pose(apoioCartucho, 24);
   mao.atualizar(dt);
@@ -215,7 +221,8 @@ export async function criarMao(lado = "right", {
       const pontos = perfil.map(([raio, z]) => new T.Vector2(raio, z));
       const geo = new T.LatheGeometry(pontos, 14);
       geo.rotateX(Math.PI / 2);
-      geo.scale(1, .78, 1);
+      // O punho acompanha o dorso sem afinar a costura junto ao pulso.
+      geo.scale(1, suave ? .78 : .9, 1);
       const mat = new T.MeshStandardMaterial({ color: cor, roughness: .92, flatShading: true });
       if (suave) {
         const pos = geo.attributes.position, cores = [];
@@ -234,7 +241,7 @@ export async function criarMao(lado = "right", {
       parte.position.set(.003 * sx, -.002, 0);
       pulso.add(parte);
     }
-    costurar([[.017, .006], [.032, .006], [.035, .009], [.035, .014],
+    costurar([[0, .002], [.034, .002], [.035, .006], [.035, .014],
       [.034, .016], [.034, .028], [.035, .03], [.035, .034], [0, .034]], punho, false);
     costurar([[.033, .029], [.037, .033], [.0395, .04], [.038, .047], [.039, .056],
       [.04, .084], [.042, .12], [.043, .159], [.045, .208], [.046, .25], [.045, .29], [.042, .327]], manga, true);

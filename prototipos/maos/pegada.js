@@ -30,6 +30,19 @@ function sdfForma(f, p) {
   }
   if (f.tipo === "cilindro") {
     const e = f.eixo || "y";
+    if (e === "y" && f.lados === 8) {
+      // Rebater o ponto no primeiro oitavo da seção. Verificar a face
+      // ou o vértice mais próximo, inclusive nas duas tampas do cabo.
+      const h = f.meiaAltura, t = T.MathUtils.clamp(.5 + y / (2 * h), 0, 1);
+      const r = T.MathUtils.lerp(f.raioBase ?? f.raio, f.raioTopo ?? f.raio, t);
+      const a = Math.cos(Math.PI / 8), b = Math.sin(Math.PI / 8);
+      const u = Math.max(Math.abs(x), Math.abs(z)), v = Math.min(Math.abs(x), Math.abs(z));
+      const face = a * (u - r) + b * v;
+      const ponta = Math.abs(a * v - b * u) - b * r;
+      const lado = ponta > 0 ? Math.hypot(face, ponta) : face;
+      const altura = Math.abs(y) - h;
+      return Math.min(Math.max(lado, altura), 0) + Math.hypot(Math.max(lado, 0), Math.max(altura, 0));
+    }
     const ax = e === "x" ? x : e === "y" ? y : z;
     const rad = e === "x" ? Math.hypot(y, z) : e === "y" ? Math.hypot(x, z) : Math.hypot(x, y);
     const dx = rad - f.raio, dy = Math.abs(ax) - f.meiaAltura;

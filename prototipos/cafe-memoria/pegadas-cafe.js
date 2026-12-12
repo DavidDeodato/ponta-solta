@@ -4,9 +4,16 @@ import * as T from "../../demo/assets/three.module.min.js";
 import { pegadaDoLado } from "../maos/pegada.js";
 import { unirVersoDoRecibo } from "./pecas-cafe.js";
 
+export const CABO_LUPA = {
+  tipo: "cilindro", centro: [0, -.125, 0], raio: .013, meiaAltura: .055, eixo: "y",
+  lados: 8, raioTopo: .012, raioBase: .014,
+};
+
 export const LUPA_CAFE = {
   pos: [.045652, -.134594, .070693], rot: [.062071, -.029971, .725521, -.68474],
-  base: "cilindro", fechar: "punho",
+  // Na falange distal do indicador o raio até a pele em contato com o
+  // cabo mede 6,58 mm. A esfera do editor tem raio de 8,02 mm.
+  base: "cilindro", fechar: "punho", folga: .81,
   pose: {
     thumb: { f: [.36715, .46863, .1092], a: -.0768, g: .5402 },
     "index-finger": { f: [1.04217, 1.08684, .58667], a: -.0011 },
@@ -37,7 +44,7 @@ const PADRAO = {
     usar: "lendo",
   },
   lupa: {
-    formas: [{ tipo: "cilindro", centro: [0, -.125, 0], raio: .013, meiaAltura: .055, eixo: "y" }],
+    formas: [CABO_LUPA],
     pegadas: { punho: LUPA_CAFE },
     usar: "punho",
   },

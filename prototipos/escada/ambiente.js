@@ -337,8 +337,27 @@ export function criarAmbiente(raiz) {
   sombra(1.86,.45,-2.51,1.75,1.38,.86);
   contato.quad("F",1.945,1.91,-2.34,.85,.85,escuro,.59);
   bloco(0x52443c,1.80,1.89,-2.312,.79,.717,.04);
-  bloco(0xd5a35c,1.788,2.14,-2.277,.473,.346,.029,.21);
-  bloco(0xe7d1a0,1.80,2.144,-2.259,.427,.289,.005,.21);
+  // A lembrança do encaixe repete a abertura por baixo vista no corredor.
+  // Ao terminar a reconstrução, a via volta a ficar inteira atrás da placa.
+  const via=por(new T.Group(),1.79,1.89,-2.277);
+  via.name="Envelope da Cida";
+  via.scale.setScalar(.777);
+  const kraft=new T.Mesh(new T.BoxGeometry(.473,.346,.029),new T.MeshLambertMaterial({color:0xd5a35c}));
+  const papel=textura(640,432,(g,w,h)=>{
+    g.fillStyle="#f2e8ca";g.fillRect(0,0,w,h);
+    g.textAlign="center";
+    g.fillStyle="#993922";g.font="bold 50px Arial";g.fillText("VIA ORIGINAL",320,66);
+    g.fillStyle="#1a3539";g.font="bold 43px Arial";g.fillText("PORTÃO DE CARGA",320,129);
+    g.fillStyle="#234575";g.font="italic bold 101px Georgia";g.fillText("Mauro",295,241);
+    g.fillRect(117,252,410,4);
+    g.fillStyle="#1a3539";g.font="bold 35px Arial";g.fillText("SUPERVISÃO",320,305);
+    g.fillStyle="#dba755";g.fillRect(0,322,w,110);
+    g.fillStyle="#492e1a";g.font="italic bold 44px Arial";g.fillText("P/ CIDA   •   EM MÃOS",320,396);
+  });
+  const assinatura=new T.Mesh(plano,claro(papel));
+  assinatura.position.set(.012,-.009,.016);
+  assinatura.scale.set(.427,.289,1);
+  via.add(kraft,assinatura);
   for(const x of [1.48,2.12]) {
     tubo(0x796956,.024,[x,2.27,-2.319],[x,2.27,-2.214]);
     tubo(metal,.021,[x-.039,2.27,-2.24],[x+.039,2.27,-2.24]);
@@ -468,7 +487,7 @@ export function criarAmbiente(raiz) {
   });
   const brilho=new T.SpriteMaterial({map:halo,depthWrite:false,blending:T.AdditiveBlending});
   const realce=brilho.clone();
-  por(new T.Sprite(realce),1.932,2.311,-2.212).scale.set(.72,.45,1);
+  por(new T.Sprite(realce),1.977,1.66,-2.212).scale.set(.72,.45,1);
   por(new T.Sprite(brilho),0,2.99,-1.48).scale.set(1.72,1.72,1);
   const emergencia=new T.MeshBasicMaterial({color:0xff9f67});
   bloco(ferro,-1.89,2.59,-3.61,.45,.22,.15);
@@ -531,8 +550,11 @@ export function criarAmbiente(raiz) {
     lampada.color.lerpColors(fria,quente,nivel);
     brilho.opacity=.77*nivel;
     const prova=T.MathUtils.clamp(destaque,0,1);
-    pivo.rotation.x=-.117-prova*(.079+.016*Math.sin(2.9*t));
-    realce.opacity=prova*(.68+.10*Math.sin(2.9*t));
+    pivo.rotation.x=-.117-prova*.616;
+    via.position.y=1.89-.308*prova;
+    via.rotation.z=.043*prova;
+    via.visible=prova>0;
+    realce.opacity=prova*(.36+.06*Math.sin(2.9*t));
     sinal.emissiveIntensity=.04+prova*.44;
     reflexo.opacity=(.24-.129*a)*(.986+.014*Math.sin(2*t));
     horizonte.color.setRGB(.70+.3*a,.89+.11*a,1);

@@ -808,11 +808,19 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
 
   // ---------- Quadro ----------
   let suspensa = false;
+  let emXR = false;
   let ouvirCadeiraNoReplay = false;
   let relogio = 0, proximaCostura = 6, costura = null;
   const flashCostura = aura(LILAS, .6, 0); scene.add(flashCostura);
   function quadro(dt, { frame = null, space = null, headPos, headQuat } = {}) {
     if (suspensa || estado.terminou) return;
+    // O ponteiro do PC não representa uma mão rastreada. A lupa precisa
+    // de uma nova pegada no visor, mesmo ao entrar no meio de um exame.
+    if (renderer.xr.isPresenting && !emXR) {
+      liberarPonteiro();
+      if (fisica?.corpos?.some(c => c.dono === "pc")) fisica.soltarPC();
+    }
+    emXR = renderer.xr.isPresenting;
     relogio += dt;
     if (estado.somPista && relogio >= estado.somPista) { estado.somPista = 0; sons.pista(); }
     if (estado.somFita && relogio >= estado.somFita) { estado.somFita = 0; sons.tique(); }
@@ -1139,15 +1147,24 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     inicioGiro = null;
   }
 
+  function liberarPonteiro() {
+    if (estado.lendoPC) ampliarCaderno(false);
+    if (estado.pc === lupa) {
+      parada.lupa.copy(BERCO); lupa.position.copy(BERCO); lupa.quaternion.identity();
+      estado.olhar = { alvo: null, t: 0 };
+      anel.visible = selo.mesh.visible = false;
+    }
+    if (estado.pc === recibo) soltarObjeto(recibo);
+    estado.pc = null; estado.arrastandoPC = false; estado.versoPC = false;
+    inicioGiro = null;
+  }
   function suspender() {
     if (suspensa) return;
     suspensa = true;
-    if (estado.lendoPC) ampliarCaderno(false);
+    liberarPonteiro();
     for (const [obj, h] of estado.seguros) soltarObjeto(obj, h);
-    if (estado.pc === recibo) soltarObjeto(recibo);
-    estado.pc = null; estado.arrastandoPC = false; estado.versoPC = false;
     estado.somPista = estado.somFita = estado.leituraRecibo = 0;
-    inicioGiro = null; ouvirCadeiraNoReplay = false;
+    ouvirCadeiraNoReplay = false;
     estado.olhar = { alvo: null, t: 0 };
     anel.visible = selo.mesh.visible = fantasma.visible = false;
     maleta.visible = true;

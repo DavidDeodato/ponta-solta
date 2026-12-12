@@ -543,7 +543,11 @@ export function criarAlaExperimental(scene, targets, canvas, percurso, porta, en
   }
   return {pronto,agir,atualizar,leitor,monitor,retomarLaboratorio,pausarReescuta,
     get luzDoCorredor(){return chamado.foco},
-    botaoDaSessao:consentir.group.children[0],
+    // A tecla de comparação também surge sob os dedos ao soltar a amostra.
+    // O mesmo teste de afastar e aproximar vale para a tecla ativa da régua.
+    get botaoDaSessao(){
+      return (comparar.group.visible?comparar:ouvirRecado.group.visible?ouvirRecado:consentir).group.children[0];
+    },
     repetirEntrada(){
       fase("falha-sessao");consentir.escrever("Tentar de novo");consentir.group.visible=true;
       painel.programar("mensagem","O café não abriu","Seu cartucho continua no leitor.");

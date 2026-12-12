@@ -11,10 +11,10 @@ function dedosFechados(original) {
   const geometry = original.clone();
   const pos = geometry.attributes.position, closed = pos.clone();
   const smooth = T.MathUtils.smoothstep;
-  const cx = .231, cy = .419, cz = -.015;
+  const cx = .231, cy = .419;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    if (x < .18 || y > .455 || y < .375) continue;
+    if (x < .18 || y > .461 || y < .375) continue;
     const thumb = 1 - smooth(x, .216, .230);
     const w = 1 - smooth(y, .430 + thumb*.012, .455);
     // Falanges distais voltam em direção à palma; o polegar fecha do lado oposto.
@@ -27,7 +27,16 @@ function dedosFechados(original) {
     // Na mão em concha o eixo X local aponta para cima. O tecido macio
     // debaixo da alça assenta no tampo sem afundar nele.
     const baixo = dx < -.012 ? -.012 + (dx+.012)*.38 : dx;
-    closed.setXYZ(i,T.MathUtils.lerp(x,cx+baixo,w),T.MathUtils.lerp(y,cy+dy,w),z);
+    // A polpa do polegar cruza em direção ao indicador e fecha na parte
+    // reta da alça. A raiz fica livre para não achatar a base da mão.
+    const opor = y < .429 ? 0 : (1-smooth(x,.218,.231))*smooth(z,-.003,.009)*smooth(.461-y,0,.03);
+    // Os dedos juntos ocupam o trecho reto. Manter a cavidade central
+    // aberta evita que a ponta atravesse o couro no fim da flexão.
+    const largura = T.MathUtils.lerp(1,.72,1-smooth(y,.429,.459));
+    const px=T.MathUtils.lerp(x,cx+baixo,w), py=T.MathUtils.lerp(y,cy+dy,w);
+    const r=Math.hypot(px-cx,py-cy);
+    const abrir=r>0 ? Math.max(1,.0072/r) : 1;
+    closed.setXYZ(i,cx+(px-cx)*abrir,cy+(py-cy)*abrir,-.015+(z+.015-.022*opor)*largura);
   }
   const bent = geometry.clone();
   bent.setAttribute("position",closed);

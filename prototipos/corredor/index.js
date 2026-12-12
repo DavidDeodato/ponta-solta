@@ -302,7 +302,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
         break;
       case "chamar":
         cor=canalAberto||achou?cores.original:cores.montagem;
-        marca.set(-1.198,.746,-4.215);alvo2=marca2.set(-.502,.746,-4.215);
+        marca.set(-1.44,.793,-4.25);alvo2=marca2.set(-.26,.793,-4.25);
         if(canal===1&&c>.7){
           linha="O canal da manutenção só chiou.";
           orientacao="O que acontece no canal 02?";
@@ -321,7 +321,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
         break;
       case "escolher":
         cor=cores.original;
-        marca.set(-1.198,.746,-4.215);alvo2=marca2.set(-.502,.746,-4.215);
+        marca.set(-1.44,.793,-4.25);alvo2=marca2.set(-.26,.793,-4.25);
         if(t>8)orientacao="Escolha um nome ou toque no vidro para rever.";
         break;
       case "placa":
@@ -355,7 +355,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     faixa.scale.set(largura,largura*218/1536,1);
     // Conservar a área dos dois canais e o vão de inserção livres.
     const emCima=etapa==="chamar"||etapa==="escolher"||etapa==="encaixar"||(guardando&&t<1.3);
-    const yFaixa=(xr?.51:1.19*fov-faixa.scale.y*.56)*(emCima?1:-1);
+    const yFaixa=(xr?.675:1.19*fov-faixa.scale.y*.56)*(emCima?1:-1);
     faixa.position.set(0,yFaixa,-1.295).applyQuaternion(quadro).add(olhos);
     faixa.quaternion.copy(quadro);
     contatos(maos);

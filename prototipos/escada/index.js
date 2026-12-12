@@ -149,7 +149,8 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
       else if(visto) luz=.85;
       const a=filme?bloco:visto&2?'depois':'antes';
       const instante=filme?t:visto&2?6.89:visto?8.56:0;
-      ambiente.atualizar(relogio,luz,estado==='lembrar'?suave(t,0,.35):0);
+      const encaixe=estado==='lembrar'?suave(t,0,.67)*(1-suave(t,2.28,3.28)):0;
+      ambiente.atualizar(relogio,luz,encaixe);
       elenco.atualizar(a,instante);
     }
     controle.painelDe(estado,visto,erro,comMao);

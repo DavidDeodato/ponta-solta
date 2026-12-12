@@ -161,9 +161,11 @@ function perseguidor(raiz){
       radio.localToWorld(contato.set(.114,-.049,.048));
       rig.segurar("esquerda",contato,reagir);
     }
-    led.material.color.set(flash||fixo?0xbafff6:0x70613b);
-    halo.visible=flash||fixo;
-    halo.material.opacity=flash?.96:.36;
+    // A tela segue acesa entre as respostas, com os três picos no ritmo dos bipes.
+    const emEspera=u<3.53;
+    led.material.color.set(flash||fixo?0xbafff6:emEspera?0x58dace:0x70613b);
+    halo.visible=flash||fixo||emEspera;
+    halo.material.opacity=flash?.96:fixo?.36:.17;
   }};
 }
 
@@ -212,6 +214,20 @@ export function armarVidro(raiz){
     const lin=g.createLinearGradient(0,0,w,h);
     for(const [p,c] of [[0,"#2e637e72"],[.22,"#a9e8ee48"],[.25,"#42697828"],[.61,"#42697813"],[.85,"#a0d5e44c"],[1,"#437c8e6a"]])lin.addColorStop(p,c);
     g.fillStyle=lin;g.fillRect(0,0,w,h);
+    // A umidade que escorre nas bordas fica no vidro mesmo depois da passada.
+    let semente=379;
+    const acaso=()=>((semente=semente*48271%2147483647)/2147483647);
+    for(let i=0;i<246;i++){
+      const x=(i%2?w:0)+(i%2?-1:1)*(acaso()**2*306+5);
+      const y=acaso()*h,r=acaso()**3*3.2+.55;
+      if(i%12===0){
+        const trilha=g.createLinearGradient(x,y-95,x,y);
+        trilha.addColorStop(0,"#daf2f500");trilha.addColorStop(1,"#daf2f546");
+        g.fillStyle=trilha;g.fillRect(x,y-95,1.6,95);
+      }
+      g.fillStyle="#0e202652";g.beginPath();g.ellipse(x,y,r,r*1.34,0,0,7);g.fill();
+      g.fillStyle="#e2f5ff9c";g.fillRect(x-.64*r,y+.38*r,1.28*r,1.2);
+    }
     g.fillStyle="#cfeaff17";
     g.transform(1,0,-.33,1,0,0);g.fillRect(296,0,56,h);g.fillRect(372,0,9,h);
     g.fillRect(1023,0,63,h);
@@ -256,10 +272,15 @@ export function armarVidro(raiz){
       g.drawImage(gotas.image,0,0);
       if(u>0){
         g.save();g.globalCompositeOperation="destination-out";
-        g.lineWidth=238;g.lineCap="round";g.globalAlpha=.955;
+        g.lineCap="round";g.lineJoin="round";
         g.beginPath();g.moveTo(161,130);
-        for(let j=0;j<=u;j++)g.lineTo(504-345*Math.cos(j*Math.PI/20),130+j*8.15);
-        g.stroke();g.restore();
+        for(let j=0;j<=u;j++)g.lineTo(504-345*Math.cos(j*Math.PI/20),130+j*8.15+5*Math.sin(j*.67));
+        // Desbaste irregular. A condensação afina gradualmente nas bordas
+        // da mão sem aplicar filtro ou refazer a textura no restante da fase.
+        for(const [largura,alpha] of [[284,.13],[265,.16],[256,.16],[241,.32],[232,.18],[211,.56],[192,.82]]){
+          g.globalAlpha=alpha;g.lineWidth=largura;g.stroke();
+        }
+        g.restore();
       }
       mancha.needsUpdate=true;
     }

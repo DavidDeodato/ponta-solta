@@ -1,6 +1,7 @@
 import * as T from "../../demo/assets/three.module.min.js";
 import { criarCartuchoDeTeste } from "../hospital/leitor.js";
-import { LUPA_CAFE } from "../cafe-memoria/pegadas-cafe.js";
+import { PEGADA_CARTUCHO } from "./mao-xr.js";
+import { CABO_LUPA, LUPA_CAFE } from "../cafe-memoria/pegadas-cafe.js";
 
 /*
   Objetos de teste com formas de contato e pegadas (mão direita; a esquerda é espelhada).
@@ -34,6 +35,7 @@ export function criarObjetos() {
     { tipo: "caixa", centro: [0, .004, .058], meio: [.0315, .009, .004] }
   ];
   cartucho.userData.pegadas = {
+    apoio: structuredClone(PEGADA_CARTUCHO),
     borda: pegadaPor([-1, 0, 0], [0, 0, -1], [.059, 0, .022], { base: "chapa", fechar: "punho" })
   };
   lista.push(cartucho);
@@ -111,9 +113,11 @@ export function criarObjetos() {
     const g = new T.Group(); g.name = "lupa";
     const aro = new T.Mesh(new T.TorusGeometry(.07, .011, 10, 32), mat(0x5ff2ff, .3));
     const vidro = new T.Mesh(new T.CircleGeometry(.066, 28), new T.MeshStandardMaterial({ color: 0x5ff2ff, transparent: true, opacity: .25, side: T.DoubleSide }));
-    const cabo = new T.Mesh(new T.CylinderGeometry(.012, .014, .11, 8), mat(0x2b6f7a, .5)); cabo.position.y = -.125;
+    const { raioTopo, raioBase, meiaAltura, lados, centro } = CABO_LUPA;
+    const cabo = new T.Mesh(new T.CylinderGeometry(raioTopo, raioBase, 2 * meiaAltura, lados), mat(0x2b6f7a, .5));
+    cabo.position.fromArray(centro);
     g.add(aro, vidro, cabo);
-    g.userData.formas = [{ tipo: "cilindro", centro: [0, -.125, 0], raio: .013, meiaAltura: .055, eixo: "y" }];
+    g.userData.formas = [structuredClone(CABO_LUPA)];
     g.userData.pegadas = {
       punho: structuredClone(LUPA_CAFE),
     };
