@@ -6,7 +6,7 @@ const X = 4.825, Z = 6.48, LARGURA = 1.25;
 const ABERTURA = Math.PI / 2, RAIO = .245, PUXADOR = -1.052;
 const clamp = T.MathUtils.clamp;
 // Coordenadas de quadra() na fachada sul. A guia oposta começa em 13,25 m.
-const fora = [[-5.65,8.69,.32],[6.10,8.69,.32],[-.85,13.61,.39]];
+const fora = [[-4,8.69,.32],[-.85,13.61,.39]];
 
 function placa(exterior) {
   const tela = document.createElement("canvas");
