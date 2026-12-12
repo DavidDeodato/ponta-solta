@@ -70,7 +70,7 @@ function palavra() {
   return placa;
 }
 
-export function criarEntrada({scene,ignorar=()=>false,acessoriosDoCafe=true}) {
+export function criarEntrada({scene,ignorar=()=>false,campanha=false}) {
   const palco=new T.Group(), placa=palavra(), arco=arcoDoPiso();
   const ponto=new T.Mesh(new T.IcosahedronGeometry(.025,0),new T.MeshBasicMaterial({color:0xffdc9c,toneMapped:false}));
   const selo=new T.Mesh(new T.RingGeometry(.064,.069,12),new T.MeshBasicMaterial({color:0xd5b984,side:T.DoubleSide,transparent:true,depthWrite:false}));
@@ -81,6 +81,7 @@ export function criarEntrada({scene,ignorar=()=>false,acessoriosDoCafe=true}) {
   const originais=new Map(), partes=new Set(), basicos=Array.from({length:atores.length+1},()=>new Map());
   const direcao=new T.Vector3(),alvo=new T.Vector3();
   const reduced=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const dissolver=campanha && reduced;
   const duracao=reduced?1.8:4.75;
   let ativo=false,tempo=0,progresso=0,fundo=null,nevoa=null,renderAnterior;
 
@@ -98,6 +99,11 @@ export function criarEntrada({scene,ignorar=()=>false,acessoriosDoCafe=true}) {
     copia.onBeforeCompile=function(shader,renderer){
       anterior.call(this,shader,renderer);
       shader.uniforms.entradaOrigem=origem;shader.uniforms.entradaRaio=ator?raioAtor:raio;
+      if(dissolver){
+        shader.fragmentShader="uniform float entradaRaio;\n"+shader.fragmentShader.replace("#include <fog_fragment>",
+          "#include <fog_fragment>\n gl_FragColor.rgb=mix(vec3(.063,.051,.094),gl_FragColor.rgb,entradaRaio);");
+        return;
+      }
       if(ator)shader.uniforms.entradaAtraso={value:(ator-1)*.15};
       const mundo=original.isSpriteMaterial ? "modelMatrix[3].xyz" : "(modelMatrix * entradaLocal).xyz";
       const local=original.isSpriteMaterial ? "" : `vec4 entradaLocal=vec4(transformed,1.);
@@ -113,7 +119,7 @@ export function criarEntrada({scene,ignorar=()=>false,acessoriosDoCafe=true}) {
       shader.fragmentShader="varying vec3 entradaMundo; uniform vec3 entradaOrigem; uniform float entradaRaio; uniform float entradaAtraso;\n"+
         shader.fragmentShader.replace("#include <fog_fragment>",ator?formacao:trecho);
     };
-    copia.customProgramCacheKey=()=>chave+"/recriar-cafe-v2-"+Number(!!ator);
+    copia.customProgramCacheKey=()=>chave+(dissolver?"/recriar-suave-":"/recriar-cafe-v2-")+Number(!!ator);
     cache.set(original,copia);return copia;
   }
   function registro(obj) {
@@ -140,7 +146,7 @@ export function criarEntrada({scene,ignorar=()=>false,acessoriosDoCafe=true}) {
   function iniciar(pes,frente,altura){
     if(ativo)finalizar();
     tempo=progresso=0;ativo=true;
-    if(acessoriosDoCafe)for(const nome of acessorios){
+    if(!campanha)for(const nome of acessorios){
       const objeto=scene.getObjectByName(nome);
       if(objeto?.visible){restaurarAcessorios.push(objeto);objeto.visible=false}
     }
@@ -175,8 +181,12 @@ export function criarEntrada({scene,ignorar=()=>false,acessoriosDoCafe=true}) {
     // Cerca de 1,15 s do pé ao rosto de um adulto em pé, mais a formação
     // dos tecidos atrás da borda. Cada corpo entra em um instante distinto.
     raioAtor.value=(tempo-2.78)*1.55;
-    if(reduced){raio.value=progresso>.52?200:-2;raioAtor.value=progresso>.74?200:-2;}
+    if(dissolver){
+      raio.value=T.MathUtils.smoothstep(progresso,.26,.86);
+      raioAtor.value=T.MathUtils.smoothstep(progresso,.42,.94);
+    } else if(reduced){raio.value=progresso>.52?200:-2;raioAtor.value=progresso>.74?200:-2;}
     for(const {copia,original,obj,ator} of partes){
+      if(dissolver){copia.visible=original.visible && (ator?raioAtor:raio).value>.72;continue}
       obj.getWorldPosition(alvo);copia.visible=original.visible && (ator
         ? alvo.y-origem.value.y+(ator-1)*.15<raioAtor.value : alvo.distanceTo(origem.value)<raio.value);
     }

@@ -144,6 +144,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
   const dados = canvas?.dataset ?? {};
   const corpos = [];
   const apoios = [];
+  const pratos = [];
   const puxaveis = [], obstaculos = [];
   const ray = new T.Raycaster(), impactos = [];
   const direcaoDaMao = new T.Vector3(), ateObjeto = new T.Vector3();
@@ -188,6 +189,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
     };
     obj.userData.corpoFisica = c;
     corpos.push(c);
+    if (opts.pegada === "prato") pratos.push(c);
     if (opts.alcanceDePuxada) puxaveis.push(c);
     dados.corposFisica = String(corpos.length);
     return c;
@@ -232,9 +234,28 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
       b.w.multiplyScalar(.65).add(_n);
     }
   }
-  function colidir(b) {
+  function mesmoEixo(a, b) {
+    return a !== b && b.dormindo && !b.quebrado && !b.dono &&
+      (a.centro.x - b.centro.x) ** 2 + (a.centro.z - b.centro.z) ** 2 < .068 ** 2;
+  }
+  function coberto(c) {
+    if (c.opts.pegada !== "prato") return false;
+    return pratos.some(p => mesmoEixo(c, p) && p.centro.y > c.centro.y &&
+      p.centro.y - c.centro.y <= c.h + p.h + .002);
+  }
+  function colidir(b, alturaAnterior) {
     impactoMax = 0; b.apoio = false;
     const { h, r } = b, c = b.centro;
+    // Uma peça por vez, de cima para baixo. Ao devolver o prato, apoiar
+    // sobre o mais alto da pilha que sua base atravessou no subpasso.
+    if (b.opts?.pegada === "prato" && b.v.y <= 0) {
+      let topo = -Infinity;
+      for (const p of pratos) {
+        const y = p.centro.y + p.h;
+        if (mesmoEixo(b, p) && alturaAnterior - h >= y - .003 && y > topo) topo = y;
+      }
+      if (c.y - h < topo) contato(b, 0, 1, 0, topo - c.y + h);
+    }
     if (c.y - h < 0) contato(b, 0, 1, 0, h - c.y);
     if (c.y + h > SALA.teto) contato(b, 0, -1, 0, c.y + h - SALA.teto);
     if (c.x - r < SALA.x0) contato(b, 1, 0, 0, SALA.x0 - (c.x - r));
@@ -265,6 +286,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
   }
 
   function integrar(b, dt, alvoQ) {
+    const alturaAnterior = b.centro.y;
     b.v.y -= G * dt;
     b.centro.addScaledVector(b.v, dt);
     const ang = b.w.length();
@@ -273,7 +295,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
       b.q.premultiply(_q).normalize();
     }
     b.w.multiplyScalar(Math.exp(-.4 * dt));
-    const imp = colidir(b);
+    const imp = colidir(b, alturaAnterior);
     if (b.apoio) {
       // apoiado: rola até parar e se endireita (mantém a guinada)
       const f = Math.exp(-1.2 * dt); // o atrito de Coulomb (contato) faz o grosso da frenagem
@@ -435,7 +457,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
     for (const c of corpos) {
       if (c.quebrado || c.dono || !c.obj.parent || !c.obj.visible) continue;
       const distancia = p.distanceTo(c.centro);
-      if (distancia > ALCANCE + c.raio * .8) continue;
+      if (distancia > ALCANCE + c.raio * .8 || coberto(c)) continue;
       // A esfera da bandeja também envolve os alimentos. Decidir pelo
       // centro mais próximo permite apontar o dedo para uma peça por vez.
       const d = distancia - Math.min(.014, c.raio * .2);
@@ -471,7 +493,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
       // Margem lateral de 10 cm em torno da mira, medida no plano do crachá.
       if (profundidade <= 0) continue;
       const lateral = ateObjeto.addScaledVector(direcaoDaMao, -profundidade).lengthSq();
-      if (lateral > .10 ** 2) continue;
+      if (lateral > .10 ** 2 || coberto(c)) continue;
       const d = lateral + profundidade * .0008;
       if (d < nota) { melhor = c; nota = d; }
     }
@@ -602,7 +624,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
       return true;
     }
     if (!cameraPC) return false;
-    const alvos = corpos.filter(c => !c.quebrado && !c.dono && c.obj.parent).map(c => c.obj);
+    const alvos = corpos.filter(c => !c.quebrado && !c.dono && c.obj.parent && !coberto(c)).map(c => c.obj);
     const hit = raycaster.intersectObjects(alvos, true)[0];
     if (!hit || hit.distance > 4.5) return false;
     let o = hit.object;

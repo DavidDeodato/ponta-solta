@@ -6,10 +6,19 @@ export const sinalAceso=t=>pulsos.some(([inicio,duracao])=>t>=inicio&&t<inicio+d
 export function criarSom(){
   let ctx,master,reverb,ambiente,ruido,fechado=false;
   const clipes={},abortar=new AbortController();
-  let pan=0,passosPendentes=false;
+  let pan=0,passosPendentes=false,canalAtual=null,emitindo=false;
+  function interromperChamada(){
+    if(!canalAtual)return;
+    // A pausa da fita deve cortar inclusive as notas agendadas para o futuro.
+    // A curta rampa tira o estalo sem silenciar chuva, passos e papel.
+    canalAtual.gain.setTargetAtTime(0,ctx.currentTime,.003);
+    canalAtual=null;
+  }
   function saida(v,p=0){
     const g=ctx.createGain(),s=ctx.createStereoPanner();
-    s.pan.value=p;g.gain.value=v;g.connect(s);s.connect(master);s.connect(reverb);
+    s.pan.value=p;g.gain.value=v;g.connect(s);
+    if(emitindo)s.connect(canalAtual);
+    else {s.connect(master);s.connect(reverb);}
     return g;
   }
   function amostra(nome,v,tom=1,p=0,atraso=0,loop=false){
@@ -45,8 +54,14 @@ export function criarSom(){
     for(let j=0;j<modos.length;j++)nota(modos[j]*tom,volume/(j+1),.66-j*.081,atraso);
     sopro(volume*1.8,1790,.17,atraso);
   }
-  function tocar(acao){
+  function tocar(acao,desde=0){
     if(!ctx||fechado)return;
+    emitindo=acao==="canal1"||acao==="canal2";
+    if(emitindo){
+      interromperChamada();
+      canalAtual=ctx.createGain();
+      canalAtual.connect(master);canalAtual.connect(reverb);
+    }
     switch(acao){
       case "abrir":
         metal(.096,1.26);sopro(.072,524,.65,.05);metal(.11,.76,.61);break;
@@ -67,9 +82,14 @@ export function criarSom(){
         nota(530,.076,.13,.24,pan,true);
         sopro(.063,900,.5,.82);break;
       case "canal2":
-        metal(.024,2.4);sopro(.16,2040,.39,.09);
-        for(const [inicio,duracao,freq] of pulsos)nota(freq,.083,duracao,inicio,-.33,true);
-        sopro(.13,2320,.29,1.11,-.32);break;
+        if(desde===0)metal(.024,2.4);
+        if(desde<=.09)sopro(.16,2040,.39,.09-desde);
+        for(const [inicio,duracao,freq] of pulsos){
+          const restante=Math.min(duracao,inicio+duracao-desde);
+          if(restante>.024)nota(freq,.083,restante,Math.max(0,inicio-desde),-.33,true);
+        }
+        if(desde<=1.11)sopro(.13,2320,.29,1.11-desde,-.32);
+        break;
       case "erro":nota(283,.055,.3);nota(212,.051,.51,.15);break;
       case "descoberta":
         nota(522,.067,.64);nota(783,.052,.82,.125);nota(1044,.038,.94,.246);break;
@@ -77,6 +97,7 @@ export function criarSom(){
       case "guardar":amostra("papel",1,.86,pan);metal(.061,1.09,.87);break;
       case "porta":metal(.092,.56);break;
     }
+    emitindo=false;
   }
   function ativar(){
     if(fechado)return;
@@ -113,7 +134,7 @@ export function criarSom(){
     }
     if(ctx.state==="suspended")ctx.resume().catch(()=>{});
   }
-  return {ativar,tocar,localizar(cabeca,direcao,alvo){
+  return {ativar,tocar,interromperChamada,localizar(cabeca,direcao,alvo){
     const x=alvo.x-cabeca.x,z=alvo.z-cabeca.z;
     pan=.8*(-direcao.z*x+direcao.x*z)/Math.max(.15,Math.hypot(x,z));
   },encerrar(){

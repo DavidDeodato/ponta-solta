@@ -78,7 +78,9 @@ function dedosFechados(original,rig) {
     // Os dedos juntos ocupam o trecho reto. Manter a cavidade central
     // aberta evita que a ponta atravesse o couro no fim da flexão.
     const largura = T.MathUtils.lerp(1,.66,1-smooth(y,.429,.485));
-    const px=T.MathUtils.lerp(x,cx+baixo,w), py=T.MathUtils.lerp(y,cy+dy,w);
+    // Arco dos metacarpos entre a base dos dedos e o punho.
+    const arco=.005*smooth(y,.415,.437)*(1-smooth(y,.437,.477))*(1-thumb);
+    const px=T.MathUtils.lerp(x,cx+baixo,w)+arco, py=T.MathUtils.lerp(y,cy+dy,w);
     const r=Math.hypot(px-cx,py-cy);
     const abrir=r>0 ? Math.max(1,.00635/r) : 1;
     const pz=-.015+(z+.015-.019*opor)*largura;

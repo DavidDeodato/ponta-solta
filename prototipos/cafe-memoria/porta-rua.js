@@ -5,7 +5,8 @@ import { vidroDoCafe } from "./luz-cafe.js";
 const X = 4.825, Z = 6.48, LARGURA = 1.25;
 const ABERTURA = Math.PI / 2, RAIO = .245, PUXADOR = -1.052;
 const clamp = T.MathUtils.clamp;
-const fora = [[-4,8.69,.32],[-.85,13.61,.39]];
+// Coordenadas de quadra() na fachada sul. A guia oposta começa em 13,25 m.
+const fora = [[-5.65,8.69,.32],[6.10,8.69,.32],[-.85,13.61,.39]];
 
 function placa(exterior) {
   const tela = document.createElement("canvas");
@@ -106,7 +107,8 @@ export function limitarRua(x,z,angulo,limitar){
     else limitar(0,1,externo);
   }
   if(z>6.53){
-    limitar(1,0,x+6.4);limitar(-1,0,6.4-x);limitar(0,-1,14.85-z);
+    // O toldo mais próximo avança até z 13,895 na altura do visor.
+    limitar(1,0,x+6.4);limitar(-1,0,6.4-x);limitar(0,-1,13.65-z);
     for(const [cx,cz,r] of fora){
       const u=x-cx,v=z-cz,d=Math.hypot(u,v);
       if(d>1e-7)limitar(u/d,v/d,d-r);
@@ -117,14 +119,27 @@ export function limitarRua(x,z,angulo,limitar){
   if(z>6&&z<8.1&&x>3.2&&x<5.25)distancia(x,z,angulo,limitar);
 }
 
+// Um raio vindo de lado pode cruzar a parede antes de atingir o puxador aberto.
+function livreAtePuxador(a,b){
+  if(!a||Math.max(a.z,b.z)<6.32||Math.min(a.z,b.z)>6.70)return true;
+  const dz=b.z-a.z;
+  const dentro=t=>{
+    const x=a.x+(b.x-a.x)*t;
+    return x>=3.55&&x<=4.85;
+  };
+  if(Math.abs(dz)<1e-7)return dentro(0)&&dentro(1);
+  return dentro(clamp((6.32-a.z)/dz,0,1))&&dentro(clamp((6.70-a.z)/dz,0,1));
+}
+
 export function criarPortaRua({scene,canvas,sons}){
   const folha=new T.Group();
   folha.name="Porta da rua";folha.userData.portaRua=true;
   folha.position.set(X,0,Z);scene.add(folha);
   montar(folha);
-  let angulo=0,alvo=0,tempo=0,liberar=0,contato=false,encerrada=false;
+  let angulo=0,alvo=0,tempo=0,liberar=0,andamento=0,encerrada=false;
+  const prontas=new Map();
   const ponto=new T.Vector3(),inversa=new T.Matrix4(),raio=new T.Ray();
-  const caixa=new T.Box3(new T.Vector3(-1.25,.82,-.205),new T.Vector3(-.85,1.51,.205));
+  const caixa=new T.Box3(new T.Vector3(PUXADOR-.095,.865,-.19),new T.Vector3(PUXADOR+.095,1.445,.19));
   const lista=canvas.dataset;
   function registrar(estado){
     if(lista.portaRua!==estado)lista.portaRua=estado;
@@ -143,7 +158,12 @@ export function criarPortaRua({scene,canvas,sons}){
     folha.updateWorldMatrix(true,false);
     inversa.copy(folha.matrixWorld).invert();
     raio.copy(ray.ray).applyMatrix4(inversa);
+    // O clique pode atingir apenas o puxador da face visível. Em diagonal,
+    // um raio que erra a alça da frente às vezes acerta a de trás pelo vidro.
+    caixa.min.z=raio.origin.z<0?-.19:.05;
+    caixa.max.z=raio.origin.z<0?-.05:.19;
     if(!raio.intersectBox(caixa,ponto)||ponto.distanceTo(raio.origin)>2.15)return false;
+    if(!livreAtePuxador(ray.ray.origin,ponto.applyMatrix4(folha.matrixWorld)))return false;
     acionar();return true;
   }
   function toca(pos){
@@ -157,16 +177,20 @@ export function criarPortaRua({scene,canvas,sons}){
     tempo+=passo;
     folha.updateWorldMatrix(true,false);
     inversa.copy(folha.matrixWorld).invert();
-    let tocando=false;
+    // A mesma mão precisa sair do puxador antes de um novo contato, inclusive
+    // após recuperar o rastreio ou soltar outro objeto.
+    for(const h of prontas.keys())if(!maos.includes(h))prontas.delete(h);
     for(const h of maos){
-      if(!h.frameReady||h.ocupada||h.aguardaSoltura)continue;
-      if(toca(h.tip)||toca(h.midpoint)||toca(h.palma)){tocando=true;break}
+      if(!passo||!h.frameReady||h.ocupada||h.aguardaSoltura){prontas.delete(h);continue}
+      const perto=toca(h.tip)?h.tip:toca(h.midpoint)?h.midpoint:toca(h.palma)?h.palma:null;
+      if(!perto){prontas.set(h,h.source);continue}
+      const entrada=prontas.has(h)&&prontas.get(h)===h.source;
+      prontas.delete(h);
+      if(entrada&&(angulo===alvo||lista.portaRua==="aguardando")&&livreAtePuxador(cabeca,perto))acionar();
     }
-    if(tocando&&!contato&&angulo===alvo)acionar();
-    contato=tocando;
-    if(angulo===alvo)return;
-    const seguinte=T.MathUtils.damp(angulo,alvo,5.6,passo);
-    const novo=Math.abs(seguinte-alvo)<.009?alvo:seguinte;
+    if(angulo===alvo){registrar(alvo?"aberta":"fechada");return}
+    const proximo=clamp(andamento+(alvo?passo:-passo)/1.04,0,1);
+    const novo=ABERTURA*T.MathUtils.smoothstep(proximo,0,1);
     // O arco da folha para antes do jogador. Nenhum impulso é aplicado à câmera.
     if(cabeca){
       const {x,z}=cabeca;
@@ -178,11 +202,11 @@ export function criarPortaRua({scene,canvas,sons}){
         }
       }
     }
-    angulo=novo;
+    andamento=proximo;angulo=novo;
     folha.rotation.y=angulo;
     folha.updateMatrixWorld(true);
     registrar(angulo===alvo?(alvo?"aberta":"fechada"):(alvo?"abrindo":"fechando"));
   }
   return {atualizar,clicar,get angulo(){return angulo},folha,
-    encerrar(){encerrada=true;delete lista.portaRua}};
+    encerrar(){encerrada=true;prontas.clear();delete lista.portaRua}};
 }

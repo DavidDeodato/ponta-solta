@@ -200,7 +200,10 @@ export function criarInterruptor(raiz,camera) {
     escrever(c,'bold 41px Arial',cor,cena,800,65);
     faixa.map.needsUpdate=true;
   }
-  function posicionar(dt,cabeca,dir,xr) {
+  function posicionar(dt,cabeca,dir,xr,ferramenta) {
+    // A leitura da lente ocupa a faixa da fala. Preservar a frase do quadro
+    // permite que ela reapareça mesmo com a fita pausada ao fechar a lupa.
+    legenda.visible=!!legenda.userData.fala && ferramenta!=='lupa' && ferramenta!=='caderno';
     frente.set(dir.x,0,dir.z);
     if(frente.lengthSq()<.01)frente.set(0,0,-1);
     frente.normalize();

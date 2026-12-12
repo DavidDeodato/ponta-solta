@@ -198,12 +198,17 @@ export function criarDirecaoNPC(mesh) {
     sombraContato.frustumCulled=false;
     mesh.parent.add(sombraContato);
   }
+  const peleNaSala=new T.Matrix4();
   function apoiarPasso(){
     mesh.updateMatrixWorld(true);
+    // Tanto o piso quanto as sombras pertencem à sala. No retorno das
+    // memórias a origem da sala acompanha a calibração de altura do posto.
+    if(mesh.parent)peleNaSala.copy(mesh.parent.matrixWorld).invert().multiply(pele.matrixWorld);
+    else peleNaSala.copy(pele.matrixWorld);
     const minimos=solas.map((indices,lado)=>{
       const centro=centroPe[lado].set(0,0,0);let menor=Infinity;
       for(const indice of indices){
-        pele.getVertexPosition(indice,verticePe).applyMatrix4(pele.matrixWorld);
+        pele.getVertexPosition(indice,verticePe).applyMatrix4(peleNaSala);
         menor=Math.min(menor,verticePe.y);centro.add(verticePe);
       }
       if(indices.length)centro.divideScalar(indices.length);

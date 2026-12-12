@@ -4,7 +4,7 @@ const ouro="#ffd485", tinta="#25192f", ciano="#79eeeb";
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const limitar=T.MathUtils.clamp;
 const segundos=n=>Number(n).toFixed(1).replace(".",",")+" s";
-const nomes=["Caderno","Lupa","Voltar","Ouvir","Avançar"];
+const nomes=["Caderno","Lupa","Voltar 1 segundo","Reproduzir","Avançar 1 segundo"];
 
 function superficie(pai,nome,w,h,largura,ordem=50){
   const c=document.createElement("canvas");c.width=w;c.height=h;
@@ -21,15 +21,16 @@ function caixa(g,x,y,w,h,r,cor,borda){
   g.fillStyle=cor;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();
   if(borda){g.lineWidth=3;g.strokeStyle=borda;g.stroke();}
 }
-function texto(g,s,x,y,w,passo){
+function quebrar(g,s,w){
+  const partes=[];
   let linha="";
   for(const palavra of s.split(/\s+/)){
     const soma=linha?linha+" "+palavra:palavra;
-    if(linha&&g.measureText(soma).width>w){g.fillText(linha,x,y,w);linha=palavra;y+=passo;}
+    if(linha&&g.measureText(soma).width>w){partes.push(linha);linha=palavra;}
     else linha=soma;
   }
-  if(linha)g.fillText(linha,x,y,w);
-  return y+passo;
+  if(linha)partes.push(linha);
+  return partes;
 }
 function fitaPC(acionar,buscar){
   const nav=document.createElement("nav");
@@ -40,6 +41,9 @@ function fitaPC(acionar,buscar){
     #kit-memoria button{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;min-height:37px;min-width:38px;border:0;border-radius:6px;font:inherit;color:inherit;background:none;cursor:pointer}
     #kit-memoria button:hover,#kit-memoria button:focus-visible{background:#604967}
     #kit-memoria button[aria-pressed=true]{color:#271d31;background:#ffda8f}
+    body.lembranca canvas[data-ferramenta="caderno"]{cursor:pointer}
+    body.lembranca canvas[data-ferramenta="lupa"]{cursor:crosshair}
+    #kit-memoria b[data-nova]{background:#86ece1;color:#261b34}
     #kit-memoria button:disabled{opacity:.45;cursor:default}
     #kit-memoria svg{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     #kit-memoria b{padding:1px 6px;font-size:12px;line-height:17px;background:#f3d59a2b;border-radius:6px}
@@ -67,11 +71,14 @@ function fitaPC(acionar,buscar){
   // O clique na própria bolinha não dispara input. Também deve prender a fita.
   linha.onpointerdown=e=>{if(e.button===0)buscar(linha.valueAsNumber);};
   const tempo=document.createElement("output");nav.append(linha,tempo);document.body.append(nav);
-  let marca="";
+  let marca="",anotadas=0;
   return {nav,mostrar(e,modo){
     const s=[e.tempo.toFixed(1),e.duracao,e.tocando,e.notas.length,modo].join("|");
     if(marca===s)return;
     marca=s;
+    if(modo===0||!e.notas.length)contador.removeAttribute("data-nova");
+    else if(e.notas.length>anotadas)contador.setAttribute("data-nova","");
+    anotadas=e.notas.length;
     contador.textContent=e.notas.length;
     for(const i of [0,1])botoes[i].setAttribute("aria-pressed",String(modo===i));
     const acao=e.tocando?"Pausar":"Reproduzir";
@@ -92,20 +99,37 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
   const fita=superficie(grupo,"Fita da memória",1100,320,.40,60);
   const legenda=superficie(grupo,"Leitura da lupa",840,220,.33,58);
   const lupa=new T.Group();lupa.name="Lupa do fragmento";grupo.add(lupa);
-  function peca(geo,cor,opacidade=1,ordem=54){
+  // A placa de escolhas de cada fase também é transparente. Ordenar os grupos
+  // evita que essas placas cortem a lente ou a capa que está diante dos olhos.
+  grupo.renderOrder=lupa.renderOrder=500;
+  function peca(geo,cor,opacidade=1,ordem=54,pai=lupa){
     const m=new T.MeshBasicMaterial({color:cor,opacity:opacidade,transparent:true,depthWrite:false,depthTest:false,fog:false,toneMapped:false,side:T.DoubleSide});
-    const p=new T.Mesh(geo,m);p.renderOrder=ordem;lupa.add(p);return p;
+    const p=new T.Mesh(geo,m);p.renderOrder=ordem;pai.add(p);return p;
   }
   const aro=peca(new T.TorusGeometry(.062,.0036,8,52),ciano);
+  peca(new T.TorusGeometry(.0658,.0014,5,48),0x52333c,1,53);
+  const reflexo=peca(new T.TorusGeometry(.052,.00085,4,14,.81),0xffffff,.72);
+  reflexo.rotation.z=1.84;
   peca(new T.CircleGeometry(.060,48),ciano,.095,53);
   const cabo=peca(new T.CylinderGeometry(.008,.011,.10,12),0x27576a,1,52);
   cabo.position.y=-.113;
   const gola=peca(new T.CylinderGeometry(.010,.010,.019,12),ouro);
   gola.position.y=-.073;
+  const baseCabo=peca(new T.CylinderGeometry(.011,.010,.005,12),ouro);
+  baseCabo.position.y=-.163;
+  // Como no café, pode-se olhar através do aro ou apontar com o controle.
+  // A linha só aparece no segundo caso, se houver um detalhe fora do centro.
+  const feixe=peca(new T.CylinderGeometry(.0022,.0011,1.22,6),ouro,.65,51);
+  feixe.rotation.x=Math.PI/2;feixe.position.z=-.61;feixe.visible=false;
+  // O puxador corre no trilho em cada quadro, independente da impressão do visor.
+  const curso=peca(new T.BoxGeometry(1,.004,.002),ciano,1,61,fita.obj);
+  const puxador=peca(new T.SphereGeometry(.009,16,10),ouro,1,62,fita.obj);
+  puxador.name="Puxador da fita";
+  const dedos=[0,1].map(()=>peca(new T.RingGeometry(.006,.0085,20),ciano,1,63,fita.obj));
   const cursor=new T.Vector2(), raio=new T.Raycaster(), ponto=v3(), eixo=v3(), testa=v3();
   const cima=v3(0,1,0), base=new T.Quaternion(), matriz=new T.Matrix4();
   const controle=new AbortController(), contatos=new Map();
-  let arquivo=[],pagina=0,total=1;
+  let arquivo=[],pagina=0,total=1,capitulo=null;
   let leituraAcima=true;
   let modo=-1,ultimoLivro="",ultimaFita="",ultimaLeitura="",fim=false,eraXR=false,escolhida=null,ativo=true;
   livro.obj.visible=fita.obj.visible=lupa.visible=legenda.obj.visible=false;
@@ -120,7 +144,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
     if(i<2){
       modo=modo===i?-1:i;escolhida=modo===1?mao:null;
       cursor.set(0,0);ultimoLivro="";
-      pagina=0;total=1;
+      pagina=0;total=1;capitulo=null;
       arquivo=modo===0?[...(memoria.historico?.()??[])].reverse():[];
       delete canvas.dataset.paginaCaderno;
     }else if(e.duracao>0){
@@ -142,7 +166,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
   function folhear(x,y){
     if(y<.795||y>.98||x<0||x>1)return false;
     const salto=x<.43?-1:x>.57?1:0;
-    if(salto && pagina+salto>=0 && pagina+salto<total){pagina+=salto;ultimoLivro="";return true;}
+    if(salto && pagina+salto>=0 && pagina+salto<total){pagina+=salto;capitulo=null;ultimoLivro="";return true;}
     return false;
   }
   function desenharLivro(e,xr){
@@ -153,23 +177,21 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
       for(const [ordem,cap] of [e,...arquivo].entries()){
         let colunas=[[]],col=colunas[0],altura=0;
         cap.notas.forEach((nota,i)=>{
-          const linhas=[];let linha="";
-          for(const palavra of String(nota).split(/\s+/)){
-            const s=linha?linha+" "+palavra:palavra;
-            if(linha&&g.measureText(s).width>510){linhas.push(linha);linha=palavra;}else linha=s;
-          }
-          if(linha)linhas.push(linha);
+          const linhas=quebrar(g,String(nota),510);
           if(altura&&altura+linhas.length>10){col=[];colunas.push(col);altura=0;}
           linhas.forEach((s,j)=>{
             if(altura>=10){col=[];colunas.push(col);altura=0;}
             col.push({s,i,j,altura:altura++});
           });
-          altura+=.55;
+          altura++;
         });
-        for(let i=0;i<colunas.length;i+=2)folhas.push({cap,ordem,cols:colunas.slice(i,i+2)});
+        for(let i=0;i<colunas.length;i+=2)folhas.push({cap,ordem,inicio:i,cols:colunas.slice(i,i+2)});
       }
+      // Uma nova anotação enquanto a fita corre não troca o capítulo que está aberto.
+      if(capitulo?.ordem)pagina=folhas.findIndex(f=>f.ordem===capitulo.ordem&&f.inicio===capitulo.inicio);
       total=folhas.length;pagina=Math.min(pagina,total-1);
-      const {cap,ordem,cols}=folhas[pagina];
+      if(pagina<0)pagina=0;
+      const {cap,ordem,cols}=capitulo=folhas[pagina];
       canvas.dataset.paginaCaderno=String(pagina+1)+"/"+total;
       caixa(g,6,6,w-12,h-12,32,"#532d37","#e3a265");
       caixa(g,23,29,w-46,h-53,22,"#d6bc93","#986b4c");
@@ -188,8 +210,9 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
       }
       if(!cap.notas.length){
         g.fillStyle=tinta;g.font="italic 36px Georgia";
-        texto(g,"Ainda não fiz nenhuma anotação.",76,262,550,46);
-        texto(g,"Vou passar a lupa nos objetos e comparar os detalhes.",785,262,540,46);
+        const dica=e.duracao>0?"Vou examinar os objetos com a lupa e voltar a fita para comparar.":"Vou examinar os objetos com a lupa.";
+        quebrar(g,"Ainda não anotei nada nesta memória.",550).forEach((s,i)=>g.fillText(s,76,262+i*46));
+        quebrar(g,dica,545).forEach((s,i)=>g.fillText(s,785,262+i*46));
       }
       cols.forEach((col,n)=>col.forEach(({s,i,j,altura})=>{
         const x=n?785:76,y=262+altura*46;
@@ -206,7 +229,14 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
     });
   }
   function rotuloFita(e){
-    const marca=[e.tempo.toFixed(1),e.duracao,e.tocando,e.notas.length,modo].join("|");
+    curso.visible=puxador.visible=e.duracao>0;
+    if(e.duracao>0){
+      const largura=.40*(1030/1100),x=largura*limitar(e.tempo/e.duracao,0,1);
+      curso.scale.x=Math.max(.0001,x);
+      curso.position.set((x-largura)/2,.0182,.001);
+      puxador.position.set(x-largura/2,.0182,.004);
+    }
+    const marca=[e.tocando?Math.floor(e.tempo*5):e.tempo.toFixed(1),e.duracao,e.tocando,e.notas.length,modo].join("|");
     if(marca===ultimaFita)return;ultimaFita=marca;
     fita.desenhar((g,w,h)=>{
       caixa(g,4,4,w-8,h-8,29,tinta,ouro);
@@ -214,10 +244,12 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
         g.font="bold 44px Arial";g.fillStyle=ouro;g.fillText("INVESTIGAÇÃO",35,86);
         g.font="37px Arial";g.fillStyle="#fff2d5";g.fillText("Sem fita selecionada",480,239,565);
       }else{
-      g.fillStyle=ouro;g.font="bold 43px Arial";g.fillText("FITA DO TEMPO",36,66);
-      g.textAlign="right";g.fillStyle="#fff1d9";g.fillText(segundos(e.tempo)+" / "+segundos(e.duracao),w-36,66);
-      caixa(g,35,104,w-70,13,6,"#7d6786");const x=35+(w-70)*(e.duracao?e.tempo/e.duracao:0);
-      g.fillStyle=ouro;g.beginPath();g.arc(x,110,22,0,Math.PI*2);g.fill();
+        g.fillStyle=ouro;g.font="bold 43px Arial";g.fillText("FITA DO TEMPO",36,66);
+        g.fillStyle=ciano;g.font="bold 39px Arial";g.fillText(e.notas.length+(e.notas.length===1?" pista":" pistas"),452,66,234);
+        g.textAlign="right";g.fillStyle="#fff1d9";g.fillText(segundos(e.tempo)+" / "+segundos(e.duracao),w-36,66);
+        caixa(g,35,104,w-70,13,6,"#7d6786");
+        g.fillStyle="#c29e78";
+        for(let i=0;i<=e.duracao&&i<60;i++)g.fillRect(34+(w-70)*i/e.duracao,121,3,12);
       }
       g.textAlign="center";
       const a=["Caderno","Lupa","◀ 1 s",e.tocando?"Ⅱ Pausar":"▶ Tocar","1 s ▶"];
@@ -231,8 +263,9 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
   }
   function acaoXR(maos,e){
     let usando=false;
+    for(const d of dedos)d.visible=false;
     for(const m of maos){
-      if(!m?.frameReady || m.pegadaInterrompida || m.aguardaSoltura || !m.tip){contatos.delete(m);continue;}
+      if(!m?.frameReady || m.pegadaInterrompida || m.aguardaSoltura || m.ocupada || m.closed || !m.tip){contatos.delete(m);continue;}
       const anterior=contatos.get(m);
       if(modo===0&&livro.obj.visible&&total>1){
         livro.obj.worldToLocal(testa.copy(m.tip));
@@ -245,24 +278,46 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
       fita.obj.worldToLocal(testa.copy(m.tip));
       const x=testa.x/.40+.5,y=.5-testa.y/(.40*320/1100);
       const toca=x>=0&&x<1&&y>.19&&y<1&&Math.abs(testa.z)<.032&&(e.duracao>0||(x<.4&&y>.47));
+      if(x>=0&&x<=1&&y>=0&&y<=1&&testa.z>-.035&&testa.z<.10){
+        const d=dedos[m.side==="right"?1:0];
+        d.visible=true;d.position.set(testa.x,testa.y,.012);
+        d.material.color.set(toca?ouro:ciano);
+      }
       if(!toca){contatos.set(m,-1);continue;}
       usando=true;
       const id=y<.47?5:Math.min(4,Math.floor(x*5));
-      if(id===5 && (anterior===-1||anterior===5))buscar(limitar((x-.032)/.936,0,1)*memoria.estado().duracao);
+      if(id===5 && (anterior===-1||anterior===5)){
+        const alvo=limitar((x-.032)/.936,0,1)*e.duracao;
+        if(anterior===-1||Math.abs(e.tempo-alvo)>.012)buscar(alvo);
+      }
       else if(anterior===-1)acionar(id,m);
       contatos.set(m,id);
     }
     return usando;
   }
-  function examinar(){
-    const leitura=memoria.examinar(raio)||"";
+  function examinar(cabeca){
+    let leitura=memoria.examinar(raio)||"";
+    feixe.visible=false;
+    if(!leitura&&cabeca){
+      const mira=eixo.set(0,0,-1).applyQuaternion(lupa.quaternion);
+      if(mira.dot(raio.ray.direction)>.55){
+        const obliqua=mira.dot(raio.ray.direction)<.996;
+        raio.set(lupa.position,mira);
+        leitura=memoria.examinar(raio)||"";
+        feixe.visible=!!leitura&&obliqua;
+      }
+    }
     aro.material.color.set(leitura?ouro:ciano);
     if(ultimaLeitura===leitura&&legenda.obj.visible)return;
     ultimaLeitura=leitura;
     legenda.desenhar((g,w,h)=>{
-      caixa(g,4,4,w-8,h-8,24,"#241930ee",leitura?ouro:ciano);
       g.fillStyle="#fff0cd";g.font="bold 40px Arial";
-      texto(g,leitura||(eraXR?"Aponte a lente para um detalhe.":"Mova a lupa sobre os objetos."),34,66,w-68,49);
+      const linhas=quebrar(g,leitura||(eraXR?"Aponte a lupa ou olhe pelo aro.":"Mova a lupa sobre os objetos."),w-68);
+      const passo=Math.min(49,166/linhas.length),altura=passo*linhas.length+46;
+      caixa(g,4,(h-altura)/2,w-8,altura,24,"#241930f5",leitura?ouro:ciano);
+      g.fillStyle="#fff0cd";g.textAlign="center";
+      g.font="bold "+Math.ceil(passo*.81)+"px Arial";
+      linhas.forEach((s,i)=>g.fillText(s,w/2,h/2+(i-(linhas.length-1)/2+.28)*passo,w-68));
     });
     legenda.obj.visible=true;
   }
@@ -277,7 +332,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
     let contato=false;
     if(xr){
       eixo.copy(direcao).setY(0);
-      if(eixo.lengthSq()>.025)base.setFromRotationMatrix(matriz.lookAt(v3(),eixo.normalize(),cima));
+      if(eixo.lengthSq()>.025)base.setFromRotationMatrix(matriz.lookAt(ponto.set(0,0,0),eixo.normalize(),cima));
       fita.obj.position.set(-.16,-.315,-.455).applyQuaternion(base).add(cabeca);
       fita.obj.lookAt(cabeca);rotuloFita(e);contato=acaoXR(maos,e);
     }else pc.mostrar(e,modo);
@@ -297,7 +352,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
         if(!m?.frameReady||!maos.includes(m)||m.pegadaInterrompida){lupa.visible=legenda.obj.visible=false;return contato;}
         lupa.quaternion.copy(m.mira??m.quat);
         lupa.position.set(0,.11,-.035).applyQuaternion(lupa.quaternion).add(m.palma??m.midpoint);
-        raio.set(lupa.position,eixo.set(0,0,-1).applyQuaternion(lupa.quaternion));
+        raio.set(lupa.position,eixo.subVectors(lupa.position,cabeca).normalize());
       }else{
         camera.updateWorldMatrix(true,false);raio.setFromCamera(cursor,camera);
         camera.getWorldQuaternion(lupa.quaternion);
@@ -313,11 +368,11 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
         // A leitura passa para o lado oposto da lente sem oscilar junto ao centro.
         if(cursor.y<.13)leituraAcima=true;
         if(cursor.y>.30)leituraAcima=false;
-        legenda.obj.position.add(ponto.set(0,leituraAcima?.184:-.176,0).applyQuaternion(lupa.quaternion));
+        legenda.obj.position.add(ponto.set(0,leituraAcima ? .184 : -.176,0).applyQuaternion(lupa.quaternion));
         legenda.obj.quaternion.copy(lupa.quaternion);
         legenda.obj.scale.setScalar(Math.min(1.1,camera.aspect*1.76));
       }
-      examinar();
+      examinar(xr?cabeca:null);
     }
     return xr&&(contato||modo>=0);
   }

@@ -155,6 +155,10 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
   };
   const fita=criarFita({
     terminou:()=>encerrado||entregue,
+    ajustarSom(tocar,quadro){
+      som.interromperChamada();
+      if(tocar&&(viuDois||canal===2)&&quadro>=3&&quadro<4.11)som.tocar("canal2",quadro-3);
+    },
     redesenhar:()=>atualizar(0,olhos,olhar,[],true),
     examinar
   });
@@ -168,7 +172,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
       ray.intersectObject(obj,filhos,resultados);
       return resultados.length>0&&resultados[0].distance<3.4;
     }
-    if(mira(numero))return "Armário 12. A via de Mauro já está comigo.";
+    if(mira(numero))return etapa==="sair"?"Armário 12. Foi aqui que encontrei a via.":"Armário 12. A via de Mauro já está comigo.";
     if(envelope.visible&&mira(envelope,true))return "Via original do portão de carga. Mauro assinou. Para Cida.";
     if(mira(placa,true))return etapa==="sair"?"Patamar 01. A via ficou atrás da placa.":"Os parafusos de baixo estão soltos. Há espaço atrás da placa.";
     if(mira(espelho.selo))return "Canal 02 da supervisão. Dois bipes curtos e um longo.";
@@ -281,7 +285,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     tempo+=passo;
     const ouvir=fita.avancar(passo);
     const revisao=fita.revisao,quadroFita=fita.tempo;
-    if(ouvir&&viuDois)som.tocar("canal2");
+    if(ouvir&&(viuDois||canal===2))som.tocar("canal2",quadroFita-3);
     if(cabeca)olhos.copy(cabeca);
     if(direcao&&direcao.lengthSq()>.001)olhar.copy(direcao).normalize();
     const xr=!!renderer?.xr?.isPresenting||maos.some(m=>m?.frameReady);
@@ -310,9 +314,9 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     }
     const canalAberto=canal===2&&etapa==="chamar";
     const revendo=etapa==="escolher"&&tempo-reviu<1.32;
-    const registrado=viuDois||canal===2&&c>=.24;
+    const registrado=viuDois||canal===2;
     const flash=revisao?registrado&&sinalAceso(quadroFita-3):revendo?sinalAceso(tempo-reviu):canalAberto&&sinalAceso(c%3.48);
-    if(!soQuadro&&etapa==="chamar"&&c>.61){
+    if(!soQuadro&&!revisao&&etapa==="chamar"&&c>.61){
       if(canal===1&&!viuUm){viuUm=true;fita.anotar("01 · Manutenção. Só ouvi chiado.");}
       if(canal===2&&!viuDois){viuDois=true;fita.anotar("02 · Supervisão. Dois bipes curtos e um longo.");}
       liberarResposta();

@@ -122,9 +122,10 @@ function quadra(p,z,direcao) {
     lump(rua,"#879989",xx-.38,altura+.45,zz+.11,largura*.76,.53,.50);
     if(zz<3)block(rua,"#a1808d",xx,.04,zz,.72,.08,.72);
   }
-  for(const xx of [-5.65,6.1]){
-    drum(rua,tronco,xx,2.5,2.04,.067,5);
-    rod(rua,tronco,[xx-.38,4.82,2.04],[xx+.38,4.82,2.04],.037);
+  for(const xx of (direcao>0?[-16,-5.65,6.1,17]:[-5.65,6.1])){
+    const sobrePonte=xx===17;
+    drum(rua,tronco,xx,sobrePonte?4.38:2.5,2.04,.067,sobrePonte?1.24:5);
+    rod(rua,tronco,[xx,4.82,1.77],[xx,4.82,2.31],.037);
   }
   for(const dz of [-.14,.17]){
     for(const [a,b] of [[-16,-5.65],[-5.65,6.1],[6.1,17]]){

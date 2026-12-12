@@ -105,9 +105,129 @@ export function montarAmbientacaoClinica(scene,{box,rod,tubo,led,emit}){
   for(let i=0;i<4;i++){
     box("#947e92",grelhaDaSala.x,grelhaDaSala.y+.06-.04*i,grelhaDaSala.z+.034,.43,.017,.016);
   }
+  instalarExames(scene,box,rod);
   instalarPlacas(scene);
   instalarLuzIndireta(scene);
   return instalarSinais(scene);
+}
+
+// O microscópio e o quadro acompanham a sala em todas as etapas. A mesa
+// auxiliar fica no recuo entre o painel de madeira e as pastas, fora da
+// curva que a médica faz para se posicionar ao lado do paciente.
+function instalarExames(scene,box,rod){
+  const sombra='#392e47', violeta='#756180', ameixa='#564364', marfim='#efc1ad';
+  const bronze='#ad776c', metal='#b198ad';
+  const x=-6.296, z=-6.044;
+  box(sombra,x,.060,z,.58,.104,.243);
+  box(ameixa,x,.494,z,.627,.802,.283);
+  for(const y of [.238,.490,.742]) {
+    box(violeta,x,y,z+.15,.596,.237,.031);
+    box(sombra,x,y+.03,z+.17,.166,.029,.01);
+    box(metal,x,y+.034,z+.18,.126,.018,.016);
+  }
+  box(bronze,x,.904,z,.69,.035,.334);
+  box(marfim,x,.948,z,.70,.060,.34);
+  const X=u=>x+(u-1.029)*.86, Z=v=>z+(v-.636)*.85;
+  const placa=(cor,u,y,v,w,h,d)=>box(cor,X(u),y,Z(v),w*.86,h,d*.85);
+  const ponto=([u,y,v])=>[X(u),y,Z(v)];
+  const haste=(cor,a,b,r)=>rod(cor,ponto(a),ponto(b),r*.87);
+  function eixo(cor,u,y,v,r,h,deitado=false){
+    const dy=deitado?0:h/2,dz=deitado?h/2:0;
+    haste(cor,[u,y-dy,v-dz],[u,y+dy,v+dz],r);
+  }
+  placa(ameixa,.875,1.003,.673,.293,.039,.216);
+  placa(sombra,.875,1.033,.673,.240,.036,.188);
+  haste(violeta,[.979,1.03,.666],[1.005,1.263,.666],.033);
+  haste(violeta,[1.005,1.263,.666],[.867,1.326,.666],.032);
+  placa(sombra,.876,1.157,.667,.188,.023,.158);
+  placa(metal,.854,1.172,.681,.095,.01,.068);
+  for(const z of [.626,.706]) {
+    eixo(sombra,.989,1.214,z,.049,.048,true);
+    eixo(metal,.989,1.214,z+.026,.031,.011,true);
+    eixo(ameixa,.989,1.214,z+.034,.019,.009,true);
+  }
+  eixo(metal,.857,1.265,.667,.032,.109);
+  eixo(sombra,.857,1.235,.667,.051,.024);
+  haste(metal,[.827,1.228,.667],[.810,1.193,.667],.011);
+  eixo(bronze,.856,1.209,.667,.014,.034);
+  placa(violeta,.86,1.337,.667,.108,.086,.091);
+  haste(sombra,[.846,1.353,.667],[.781,1.458,.667],.025);
+  haste(metal,[.785,1.449,.667],[.775,1.465,.667],.030);
+  haste(ameixa,[.775,1.465,.667],[.763,1.484,.667],.031);
+  for(let j=0;j<3;j++) {
+    placa(['#93657a',violeta,ameixa][j],1.231,.996+j*.038,.620,.203,.036,.187);
+    placa('#bba2b0',1.243,.997+j*.038,.712,.178,.023,.011);
+  }
+
+  box(sombra,x,1.654,-6.205,.670,.781,.076);
+  box(bronze,x,1.654,-6.162,.642,.753,.011);
+  box(ameixa,x,1.654,-6.156,.635,.746,.011);
+  const tela=document.createElement("canvas");
+  const w=tela.width=600,h=tela.height=712,g=tela.getContext('2d');
+  const mapa=new T.CanvasTexture(tela);
+  mapa.colorSpace=T.SRGBColorSpace;
+  const painel=new T.Mesh(new T.PlaneGeometry(.596,.707),new T.MeshBasicMaterial({map:mapa}));
+  painel.name='Paisagem da Estação';
+  painel.position.set(x,1.654,-6.149);
+  scene.add(painel);
+  function linha(g,cor,l,...pontos) {
+    g.strokeStyle=cor; g.lineWidth=l; g.lineCap='round'; g.lineJoin='round'; g.beginPath();
+    g.moveTo(...pontos[0]);
+    for (const ponto of pontos.slice(1)) g.lineTo(...ponto);
+    g.stroke();
+  }
+  function paisagem(noite){
+    const ceu=g.createLinearGradient(0,0,40,h*.89);
+    ceu.addColorStop(0,noite?'#39365c':'#bd7e84');
+    ceu.addColorStop(.65,noite?'#856a93':'#f3ad7e');
+    ceu.addColorStop(1,noite?'#b77e88':'#ffd59e');
+    g.fillStyle=ceu;g.fillRect(0,0,w,h);
+    g.fillStyle=noite?'#e3bfbe':'#ffdf9e';
+    g.beginPath();g.arc(noite?168:350,noite?143:354,noite?55:141,0,Math.PI*2);g.fill();
+    if(noite)for(let i=0;i<18;i++) {
+      g.fillStyle=i%2?'#ffddc2':'#cfa5ba';g.fillRect((i*97)%577,20+(i*137)%284,4,4);
+    }
+    for(let i=0;i<13;i++) {
+      const y=346+(i*83)%195;
+      g.fillStyle=noite?'#685575':'#d38a78';g.fillRect(54*i-26,y,48,h-y);
+    }
+    for(let i=0;i<8;i++) {
+      const y=449+(i*39)%123;
+      g.fillStyle=noite?'#514368':'#ac7078';g.fillRect(84*i-35,y,79,h-y);
+      g.fillRect(84*i-23,y-15,52,22);
+      if(noite)for(let j=0;j<4;j++)if((i+j)%3) {
+        g.fillStyle='#e7b291';g.fillRect(84*i-21,y+20+22*j,41,9);
+      }
+    }
+    const ponte=noite?'#373054':'#815366';
+    for (const x of [219,410]) {
+      for(let j=-4;j<=4;j++) linha(g,ponte,3,[x,295],[x+j*56,588]);
+      linha(g,ponte,17,[x-8,247],[x+24,709]);
+      linha(g,ponte,17,[x+8,247],[x-24,709]);
+    }
+    linha(g,ponte,29,[-5,594],[614,594]);
+    g.fillStyle=noite?'#3c3656':'#79516a';g.fillRect(0,667,w,62);
+    // Um pendente, a árvore e as linhas da ponte enquadram o pôr do sol.
+    linha(g,ponte,7,[98,14],[98,174]);
+    g.beginPath();g.moveTo(34,221);g.quadraticCurveTo(98,116,162,221);g.closePath();g.fill();
+    linha(g,ponte,16,[98,160],[98,181]);
+    linha(g,ponte,28,[581,698],[552,360],[555,166]);
+    linha(g,ponte,15,[555,349],[502,275],[493,199]);
+    linha(g,ponte,9,[555,257],[612,196]);
+    for(const [x,y,r] of [[581,168,128],[533,106,87],[494,191,69],[571,251,58]]){
+      g.beginPath();
+      for(let j=0;j<9;j++){
+        const angulo=j*Math.PI*2/9,distancia=r*(1+.13*Math.sin(j*3.62));
+        g.lineTo(x+distancia*Math.cos(angulo),y+distancia*.78*Math.sin(angulo));
+      }
+      g.closePath();g.fill();
+    }
+    g.fillRect(0,0,w,41);
+    g.fillRect(0,0,24,h); g.fillRect(w-24,0,24,h);
+    mapa.needsUpdate=true;
+  }
+  paisagem(false);
+  painel.userData.anoitecer=()=>paisagem(true);
 }
 
 // Painéis de linóleo recortado. As três placas compõem uma paisagem ao lado

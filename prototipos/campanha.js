@@ -145,21 +145,24 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     removerAnterior();
     try {await renderer.xr.getSession()?.end()} finally {location.assign(inicio.href)}
   }
-  async function abrir(nome){
+  async function abrir(nome,preparada){
     if(alterando||fim)return;
     if(!nome)return voltar();
     alterando=true;
     try {
-      const fabrica = await fases[nome][1]();
+      const fabrica = (await preparada) ?? await fases[nome][1]();
       const scene = new T.Scene();
       scene.background=new T.Color(0x251a32);
       const indice=sequencia+1;
       const aoConcluir=()=>{
-        if(indice!==sequencia||alterando||fim)return;
+        if(indice!==sequencia||alterando||fim||atual.passagem.fechando)return;
         som();
         if(controle.memoria)arquivo.registrar(nome,controle.memoria.estado().notas);
         const proxima=ordem[ordem.indexOf(nome)+1];
-        const continuar=()=>{if(indice===sequencia)abrir(proxima)};
+        // A rede pode adiantar os módulos durante a onda. Só depois dela
+        // montamos a cena e trocamos a câmera e as mãos de ambiente.
+        const preparando=proxima ? fases[proxima][1]().catch(()=>null) : null;
+        const continuar=()=>{if(indice===sequencia)abrir(proxima,preparando)};
         mostrarFerramentas(false);
         if(!atual.passagem.fechar?.(continuar))continuar();
       };
@@ -277,7 +280,10 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   }
   function quadro(time, frame){
     if(fim || renderer.xr.isPresenting!==Boolean(frame))return;
-    const dt=anterior?T.MathUtils.clamp((time-anterior)/1000,0,.065):0;
+    // Uma queda de quadros durante a materialização não deve prolongar a
+    // tela cinza. O passo físico continua curto para respeitar as colisões.
+    const dtEfeito=anterior?T.MathUtils.clamp((time-anterior)/1000,0,.25):0;
+    const dt=Math.min(dtEfeito,.065);
     anterior=time;
     const xr=renderer.xr.isPresenting;
     if(xr){
@@ -318,7 +324,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     }
     if(fim)return;
     atual.trilha.atualizar(dt,{memoria:atual.controle.memoria,transicao:!livre});
-    atual.passagem?.atualizar(dt,cabeca,direcao);
+    atual.passagem?.atualizar(dtEfeito,cabeca,direcao);
     if(!atual.passagem.ativa && tela.painel.classList.contains("passagem"))tela.painel.classList.remove("passagem");
     renderer.render(atual.scene,camera);
     if(marca!==atual.etapa){

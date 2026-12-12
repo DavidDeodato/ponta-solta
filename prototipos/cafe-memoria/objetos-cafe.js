@@ -25,6 +25,7 @@ export function prepararMesa(raiz, scene, apoios) {
   });
   for (const o of originais) {
     const op = o.userData.pegavel;
+    if (o.name === "Croissant da vitrine") op.pegada = "vitrine";
     if (o.name === "Celular virado para baixo") op.pegada = "telefone";
     if (o.name === "Livro encadernado") op.pegada = "livro";
     if (o.name === "Caderno de bolso e lápis") {
@@ -49,11 +50,12 @@ export function prepararMesa(raiz, scene, apoios) {
       if (Math.abs(p.x - 4.43) < .01 && Math.abs(p.z + 3.08) < .01) {
         o.name = "Prato do balcão";
         op.pegada = "prato";
-      } else if (p.x > 2.2 && p.x < 3.2 && p.z < -3 && p.z > -3.8) {
-        o.name = "Xícara da máquina";
+      } else if (o.children.some(m => m.geometry?.type === "TorusGeometry")) {
+        o.name = p.z < 0 ? "Xícara da máquina" : "Xícara da prateleira";
+        op.pegada = "louca";
       }
     }
-    if (["Prato do balcão", "Xícara da máquina", "Croissant da vitrine", "Celular virado para baixo",
+    if (["Prato do balcão", "Xícara da máquina", "Xícara da prateleira", "Croissant da vitrine", "Celular virado para baixo",
       "Livro encadernado", "Caderno de bolso e lápis", "Bandeja de madeira", "Açucareiro de louça com colher",
       "Xícara de cerâmica e pires", "Porta-guardanapos de balcão"].includes(o.name)) {
       op.alcanceDePuxada ??= 1.3;
@@ -79,14 +81,30 @@ export function vincularApoios(apoios) {
   }
 }
 
+const lugar = new T.Vector3();
 export function seguirApoios(apoios) {
   for (const { b, c, p, q } of apoios) {
-    if (!c?.noSuporte || c.dono) continue;
-    if (b.quebrado) {
+    if (!c || c.dono || c.quebrado) continue;
+    // O fundo do suporte deve estar para baixo. Ao virar a bandeja, a
+    // comida e o talher perdem o apoio e continuam sob ação da gravidade.
+    const vertical = 1 - 2 * (b.q.x * b.q.x + b.q.z * b.q.z);
+    if (b.quebrado || vertical < 0) {
+      if (!c.noSuporte) continue;
       c.noSuporte = false;
       c.dormindo = false;
       c.v.copy(b.v);
       continue;
+    }
+    if (!c.noSuporte) {
+      // Encaixe curto ao devolver ao próprio suporte, inclusive se a
+      // outra mão o transportou. Não atrair arremessos nem peças em repouso.
+      if (c.dormindo || vertical < .85 || c.v.y > .12 || c.v.lengthSq() > 2.25) continue;
+      lugar.copy(p).applyQuaternion(b.q).add(b.obj.position);
+      if (c.obj.position.distanceToSquared(lugar) > .035 ** 2) continue;
+      c.noSuporte = true;
+      c.dormindo = true;
+      c.v.set(0, 0, 0);
+      c.w.set(0, 0, 0);
     }
     c.q.copy(b.q).multiply(q);
     c.obj.position.copy(p).applyQuaternion(b.q).add(b.obj.position);

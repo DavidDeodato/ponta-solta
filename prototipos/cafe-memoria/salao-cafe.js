@@ -1,7 +1,7 @@
 import * as THREE from "../../demo/assets/three.module.min.js";
 import { criarPersonagemAnimado } from "./personagens-animados.js";
 import { criarAlcance } from "./pegada-rapaz.js";
-import { prepararCliente } from "./gestos-salao.js";
+import { prepararCliente, criarPano } from "./gestos-salao.js";
 import {
   criarAcucareiro, criarCadernoLapis, criarCelular, criarLivroAberto,
   criarLivroFechado, criarPortaGuardanapos,
@@ -208,7 +208,7 @@ let alvoOlhar = null, pesoOlhar = 0, olharYaw = 0, olharPitch = 0, ultimoTempoSa
 let tempoGestoBarista = Infinity, duracaoFala = 5, assunto = "";
 let indicacao = 0, lembrar = 0, afirmacao = 0;
 const _olhar = new THREE.Vector3();
-const qPalma = new THREE.Quaternion(), qCotovelo = new THREE.Quaternion();
+const qPalma = new THREE.Quaternion(), qCotovelo = new THREE.Quaternion(), qApoio = new THREE.Quaternion();
 const ePalma = new THREE.Euler(0,0,0,"ZXY");
 const suave = THREE.MathUtils.smoothstep;
 function gesto(t,a,b,c,d) {
@@ -268,14 +268,17 @@ function atender(rig, direita, pano, t, dt) {
   // Deixa a mão no vão entre o moinho e o peito, até vista do caixa.
   const lateral = comanda ? .152 : .102;
   const dx=.112*limpar, dz=.024*trabalho*Math.sin((t-5.38)*7.04);
-  pano.position.set(-.205+dx,1.235,.536+dz);
+  pano.position.set(-.205+dx,1.235,.544+dz);
   pano.rotation.y=.092+.118*limpar;
   maoBarista.set(-.205-lateral*indicacao+dx,
-    1.296+(comanda ? .106 : .185)*indicacao+.026*receber, .47-.054*indicacao+dz);
-  direita(raiz.localToWorld(maoBarista),1,-.74,-.84,-.72);
+    1.291+(comanda ? .111 : .19)*indicacao+.026*receber, .478-.062*indicacao+dz);
+  direita(raiz.localToWorld(maoBarista),1,-.94,-.29,-.72);
   b.antebracoD.getWorldQuaternion(qCotovelo);
   ePalma.set(-1.54+.14*indicacao,-.04-.84*indicacao,-1.39+1.42*indicacao,"YZX");
-  qPalma.setFromEuler(ePalma).premultiply(raiz.quaternion);
+  qPalma.setFromEuler(ePalma);
+  const apoio=1-indicacao;
+  qApoio.setFromEuler(ePalma.set(.055*apoio,0,.126*apoio,"ZXY"));
+  qPalma.premultiply(qApoio).premultiply(raiz.quaternion);
   b.maoD.quaternion.copy(qCotovelo.invert()).multiply(qPalma);
   b.bracoE.rotation.z += .075*escutar+.054*indicacao;
   b.antebracoE.rotation.x -= .13*escutar;
@@ -306,13 +309,9 @@ function criarPessoaDaCena(tipo, dados) {
   const ator={ rig, tipo, fase: vivos.length * 2.37, direita: direitaDoBalcao };
   vivos.push(ator);
   if (tipo === "barista") {
-    const pano=ator.pano=new THREE.Group();
-    pano.userData.arteLivre=true;
-    pano.name="Pano de serviço dobrado";
-    pano.position.set(-.205,1.235,.536);
+    const pano=ator.pano=criarPano();
+    pano.position.set(-.205,1.235,.544);
     root.add(pano);
-    box(pano,"#71958c",0,.006,0,.239,.012,.171);
-    box(pano,"#edd4a3",-.095,.0125,0,.011,.0015,.17);
     rig.posarEmPe(0);
     return root;
   }

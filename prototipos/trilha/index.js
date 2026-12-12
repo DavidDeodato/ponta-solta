@@ -38,6 +38,15 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
   let semente=1937+entrada*131;
   const acaso=()=>((semente=(Math.imul(semente,1664525)+1013904223)>>>0)/4294967296);
 
+  // Os parâmetros abaixo são exclusivos deste barramento. Repetir o mesmo
+  // alvo exponencial a cada quadro apenas acumula automação no Quest.
+  const alvos = new WeakMap();
+  function suavizar(parametro,valor,t,tempo) {
+    const anterior=alvos.get(parametro);
+    if(anterior && anterior.valor===valor && anterior.tempo===tempo)return;
+    parametro.setTargetAtTime(valor,t,tempo);
+    alvos.set(parametro,{valor,tempo});
+  }
   function ganho(valor,alvo) {
     const no=ctx.createGain();
     no.gain.value=valor;
@@ -173,7 +182,7 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
   function destacar(segundos=1.4) {
     if(!ctx||fim)return;
     prioridade=Math.max(prioridade,ctx.currentTime+segundos);
-    if(musica)musica.gain.setTargetAtTime(nivel*.12,ctx.currentTime,.021);
+    if(musica)suavizar(musica.gain,nivel*.12,ctx.currentTime,.021);
   }
   function revelar() {
     if(!ctx || fim)return;
@@ -224,14 +233,14 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     const baixo=ouvindo || t<prioridade;
     const alvo=baixo?.15:(pausa?.62:1);
     const ganhoGeral=ativo && !transicao ? 1 : 0;
-    saida.gain.setTargetAtTime(ganhoGeral,t,transicao?.065:.34);
-    musica.gain.setTargetAtTime(nivel*alvo*(1-.32*rua),t,baixo?.024:.41);
-    piano.gain.setTargetAtTime(pausa?.065:(t<abrirAte?.51:.92),t,.21);
-    arco.gain.setTargetAtTime(pausa?.83:1,t,.6);
+    suavizar(saida.gain,ganhoGeral,t,transicao?.065:.34);
+    suavizar(musica.gain,nivel*alvo*(1-.32*rua),t,baixo?.024:.41);
+    suavizar(piano.gain,pausa?.065:(t<abrirAte?.51:.92),t,.21);
+    suavizar(arco.gain,pausa?.83:1,t,.6);
     if(cafe) {
-      exterior.gain.setTargetAtTime((.022+alvoRua*1.04)*(baixo?.30:1),t,.23);
-      vidro.frequency.setTargetAtTime(520+alvoRua*5800,t,.24);
-      pos.pan.setTargetAtTime(lado,t,.19);
+      suavizar(exterior.gain,(.022+alvoRua*1.04)*(baixo?.30:1),t,.23);
+      suavizar(vidro.frequency,520+alvoRua*5800,t,.24);
+      suavizar(pos.pan,lado,t,.19);
     }
     if((estado.canvas||canvas)?.dataset) {
       const dados=(estado.canvas||canvas).dataset;

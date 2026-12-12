@@ -293,6 +293,12 @@ export function criarTestemunha(scene, focusZ = -.70) {
     return [lerp(sim.phi[i], sim.phi[i + 1], u), lerp(sim.psi[i], sim.psi[i + 1], u)];
   }
 
+  // O cotovelo acompanha o avanço da mão, sem abrir o punho para o lado.
+  function alinharPunho(t) {
+    const aproximar = sm(t,.79,1.16)*(1-sm(t,1.405,R_ERGUE[0]+.22));
+    livreRafael(scene.localToWorld(pulso),1,.66-.34*aproximar,-.58,-.70);
+  }
+
   // Coloca a maleta pendurada pela alça na palma do rig.
   function pendurar(r, sim, beta, t) {
     const [phi, psi] = lerSim(sim, t);    r.pontoMao("esquerda", palm);
@@ -308,7 +314,7 @@ export function criarTestemunha(scene, focusZ = -.70) {
       if (t < R_ERGUE[0]+.22) {
         caminhoRafael(t,contato).lerp(palm,sm(t,R_ERGUE[0],R_ERGUE[0]+.22));
         punhoNaAlca(rig,maleta,contato,pulso);
-        livreRafael(scene.localToWorld(pulso),1,.66,-.58,-.70);
+        alinharPunho(t);
         fecharMao(1,maleta,palm);
       }
     }
@@ -377,6 +383,11 @@ export function criarTestemunha(scene, focusZ = -.70) {
     b.cabeca.rotation.y += .57*pressa + .36*giro + (livre ? .16 : .29)*foco;
     b.cabeca.rotation.x += -.13*pressa + (livre ? .11 : .34)*foco - .18*giro;
     b.cabeca.rotation.z = -.068*pressa + .035*giro;
+    if (!livre) {
+      const espaco=.22*sm(t,.63,.95)*(1-sm(t,1.12,1.31));
+      b.torso.rotation.x -= espaco;
+      b.cabeca.rotation.x += espaco;
+    }
     // Na primeira passada com a caixa o pé planta sob o quadril. O joelho
     // passa pelo lado de dentro, sem empurrar a maleta nem girar a sola.
     if (!livre && t>2.86 && t<3.87) {
@@ -393,8 +404,11 @@ export function criarTestemunha(scene, focusZ = -.70) {
       // Manter o punho do lado de cá da borda durante toda a virada.
       const contornar = sm(t,1.54,2.15);
       pulso.set(-.19-.048*recuo-.033*contornar,.81-.12*recuo+.218*contornar,.08-.092*recuo+.255*contornar);
+      // A mão livre sobe antes de passar sobre a mesa e o fecho da maleta.
+      const borda = sm(t,1.45,1.86)*(1-sm(t,2.53,2.95));
+      pulso.y += .249*borda;
       actor.localToWorld(pulso);
-      pulso.z = Math.max(pulso.z,-.954);
+      pulso.z = Math.max(pulso.z,-.954-.182*borda);
       // O cotovelo guia a volta pelo lado de fora da costela.
       direitaRafael(pulso,apoio,-.64-.36*contornar,-.8,-.88);
       if (livre) {
@@ -543,13 +557,20 @@ export function criarTestemunha(scene, focusZ = -.70) {
       pulso.x -= (.042 + .061*preparar)*(1-sm(time,.72,.985));
       pulso.y += .147*(1-sm(time,.72,.995)) - .251*(1-preparar);
       pulso.z += .143*(1-descer);
-      livreRafael(scene.localToWorld(pulso),1,.66,-.58,-.70);
+      alinharPunho(time);
       fecharMao(fechar,maleta,null,orientar);
       return;
     }
     // A montagem leva a maleta; a mão vazia do fragmento é independente.
     guiarMao(rig, time, R_ALCANCA, caminhoRafael);
-    if (time > R_ERGUE[0]) pendurar(rig, simRafael, betaRafael(time), time);
+    pendurar(rig, simRafael, betaRafael(time), time);
+    // A carga já está resolvida. O cotovelo abre para dar passagem à alça.
+    const abrir = sm(time,1.53,1.68)*(1-sm(time,1.76,1.97));
+    if (abrir>0) {
+      rig.bones.maoE.getWorldPosition(pulso);
+      livreRafael(pulso,1,.66+.34*abrir,-.58-.25*abrir,-.70+.82*abrir);
+      fecharMao(1,maleta);
+    }
   }
 
   // Só o fragmento original mostra o fantasma; pose(t, false) não mexe nele.

@@ -69,6 +69,7 @@ function criarLinhas() {
 }
 
 export function criarOnda({scene, rig, temporaria=false}) {
+  const dissolver=temporaria && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const origem = {value: new T.Vector3()}, raio = {value: -2};
   const linhas = criarLinhas();
   scene.add(linhas);
@@ -94,6 +95,13 @@ export function criarOnda({scene, rig, temporaria=false}) {
     mat.onBeforeCompile = function(shader, renderer) {
       anterior.call(this, shader, renderer);
       shader.uniforms.pontaRaio = raio;
+      if(dissolver){
+        shader.fragmentShader="uniform float pontaRaio;\n"+shader.fragmentShader.replace("#include <fog_fragment>",
+          `#include <fog_fragment>
+          float pontaLuz=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))*.88+.019;
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(pontaLuz),clamp(pontaRaio,0.,1.));`);
+        return;
+      }
       shader.uniforms.pontaOrigem = origem;
       const entrada = "#include <fog_vertex>";
       const mundo = mat.isSpriteMaterial ? "modelMatrix[3].xyz" : `(modelMatrix * pontaLocal).xyz`;
@@ -112,7 +120,7 @@ export function criarOnda({scene, rig, temporaria=false}) {
         shader.fragmentShader.replace("#include <fog_fragment>", trechoFragmento);
     };
     const chaveAnterior=mat.customProgramCacheKey, compilador=mat.onBeforeCompile;
-    mat.customProgramCacheKey = () => chave + "/ponta-onda-1";
+    mat.customProgramCacheKey = () => chave + (dissolver?"/ponta-onda-suave":"/ponta-onda-1");
     devolver?.push(()=>{
       if(mat.onBeforeCompile!==compilador)return;
       mat.onBeforeCompile=anterior;
@@ -149,7 +157,9 @@ export function criarOnda({scene, rig, temporaria=false}) {
       }
     }
   }
-  prepararCena();
+  // Na campanha, iniciar() é chamado em seguida no mesmo quadro.
+  // O Café também usa a preparação antecipada durante a investigação.
+  if(!temporaria)prepararCena();
 
   function dessaturarCeu(destino, original, fracao) {
     if (!original || !destino) return;
@@ -178,8 +188,9 @@ export function criarOnda({scene, rig, temporaria=false}) {
     raio.value = t === 0 ? .12 * preludio : r;
     linhas.scale.setScalar(r);
     linhas.material.opacity = (.14 + .52 * preludio) * (1 - T.MathUtils.smoothstep(r, 8, 16));
-    linhas.visible = r < 16;
-    const ceu = T.MathUtils.smoothstep(r, 6, 14);
+    linhas.visible = !dissolver && r < 16;
+    if(dissolver)raio.value=T.MathUtils.smoothstep(tempo,0,DURACAO-REPOUSO);
+    const ceu = dissolver?raio.value:T.MathUtils.smoothstep(r, 6, 14);
     dessaturarCeu(scene.background, fundoOriginal, ceu);
     dessaturarCeu(scene.fog?.color, nevoaOriginal, ceu);
     if (tempo >= DURACAO) {

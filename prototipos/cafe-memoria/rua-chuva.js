@@ -83,26 +83,6 @@ function pintarRua(c, rnd) {
   c.restore();
 }
 
-function pintarCeu(c, rnd) {
-  c.save(); c.beginPath(); c.rect(0,264,LADO,248); c.clip();
-  c.fillStyle = degrade(c,264,248,["#66587d","#8e81a6","#b59cba","#efb4a6","#b58aa1"]);
-  c.fillRect(0,264,LADO,248);
-  for (let i=0; i<150; i++) {
-    c.fillStyle = i%4?"#68557e19":"#ffd5b530";
-    c.beginPath(); c.ellipse(rnd()*LADO,305+rnd()*127,20+rnd()*75,1+rnd()*8,-.04,0,Math.PI*2); c.fill();
-  }
-  for (let x=0; x<LADO; x+=11+Math.floor(rnd()*16)) {
-    const y=416+rnd()*30, w=10+rnd()*22;
-    c.fillStyle="#8274968a"; c.fillRect(x,y,w,110); c.fillRect(x+w*.48,y-7,1,9);
-    c.fillStyle="#ffcfa25e";
-    for(let j=0; j<16; j++) c.fillRect(x+2+rnd()*(w-4), y+2+rnd()*34,1.5,1.9);
-  }
-  c.translate(441,425); c.scale(1.59,1);
-  brilho(c,0,0,34,"#ffbb7d"); c.fillStyle="#ffe0ae";
-  c.beginPath(); c.arc(0,0,5.5,0,Math.PI*2); c.fill();
-  c.restore();
-}
-
 function interiorLoja(c, tipo, rnd) {
   if (tipo===0) {
     for (const y of [68,101]) {
@@ -128,21 +108,37 @@ function interiorLoja(c, tipo, rnd) {
       }
     }
   } else {
-    for(const x of [31,85,149,208]) {
-      c.fillStyle="#573a55"; c.fillRect(x-13,46,30,37);
-      c.fillStyle=x%2?"#deb387":"#98a8a0"; c.fillRect(x-11,48,26,33);
-      c.fillStyle="#905462"; c.beginPath(); c.arc(x+2,60,8,0,Math.PI*2); c.fill();
-      c.fillRect(x-6,73,16,2);
+    for(const [i,x] of [26,80,135,190,236].entries()) {
+      const y=36+i%2*4;
+      c.fillStyle="#573a55"; c.fillRect(x-15,y,30,35);
+      c.fillStyle=["#edcc98","#9cb7ae","#c17668","#efc587","#97859e"][i];
+      c.fillRect(x-14,y+1,28,33);
+      c.fillStyle=i%2?"#ffd89c":"#fa9769";
+      c.beginPath();c.arc(x+3,y+11,6,0,Math.PI*2);c.fill();
+      for(let k=0;k<3;k++){
+        c.fillStyle=["#936271","#5c6177","#464457"][k];c.beginPath();
+        c.moveTo(x-14,y+24);c.lineTo(x-14,y+14+3*k);
+        c.lineTo(x-6+k*6,y+8+k*6);c.lineTo(x+14,y+19-2*k);c.lineTo(x+14,y+24);c.fill();
+      }
+      c.textAlign="center";c.fillStyle="#472f41";c.font="bold 5px Georgia";
+      c.fillText(["SANTOS","SERRA","BRÁS","LUZ","RIO"][i],x,y+31,25);
     }
-    c.fillStyle="#724351"; c.fillRect(0,91,250,21);
+    for(let j=0;j<12;j++){
+      const x=j*21+2;
+      for(let k=0;k<3+j%3;k++){
+        c.fillStyle=["#995265","#624557","#986967","#3e555b"][(j+k)%4];
+        c.fillRect(x,96-k*4,18,4);
+        c.fillStyle="#ffdbac";c.fillRect(x+1,97-k*4,17,2);
+      }
+    }
   }
 }
 
 function pintarFachadas(c, rnd) {
   const tipos = ["SEBO", "ARMARINHO", "FLORES", "PAPELARIA"];
   tipos.forEach((nome,i) => {
-    const x=256*i+3, acesa=i!==1;
-    c.save(); c.translate(x,524);
+    const x=512*(i%2)+6, acesa=i!==1;
+    c.save(); c.translate(x,260+154*Math.floor(i/2));c.scale(2,1.31);
     c.save(); c.beginPath(); c.rect(0,0,250,113); c.clip();
     c.fillStyle = degrade(c,0,113,acesa?["#664054","#ad6260","#eea36f","#885365"]:["#4b405c","#6c6079","#8a7c96","#564459"]);
     c.fillRect(0,0,250,113);
@@ -160,15 +156,18 @@ function pintarFachadas(c, rnd) {
       c.beginPath(); c.moveTo(a,113); c.lineTo(a+29,0); c.lineTo(a+41,0); c.lineTo(a+12,113); c.fill();
     }
     c.restore();
+    c.restore();
+    c.save();c.translate(0,568+i*28);
     c.fillStyle=["#573a54","#4a4361","#9a5360","#375565"][i];
-    c.fillRect(0,119,250,31);
+    c.fillRect(0,0,LADO,26);
     if(i===2) {
       c.fillStyle="#daab92";
-      for(let j=0; j<250; j+=38) c.fillRect(j,119,18,31);
-    } else if(acesa) {
-      c.translate(125,0); c.scale(.46,1);
-      c.fillStyle="#ffddaf"; c.font="bold 18px Georgia"; c.textAlign="center";
-      c.fillText(nome,0,141);
+      for(let j=0; j<LADO; j+=150) c.fillRect(j,0,75,26);
+    } else {
+      c.translate(512,0);c.scale(1.54,1);
+      c.fillStyle="#ffddaf"; c.font="bold 19px Georgia"; c.textAlign="center";
+      c.fillText(nome.split("").join(" "),0,20);
+      for(const x of [-289,108])c.fillRect(x,13,181,.8);
     }
     c.restore();
   });
@@ -206,9 +205,11 @@ function pintarFachadas(c, rnd) {
 function mapaDaRua() {
   if (!prancha) {
     const tela=document.createElement("canvas"), rnd=sorteio(29);
-    tela.width=tela.height=LADO;
+    // O espaço do céu antigo agora serve a quatro fachadas e letreiros de perto.
+    tela.width=tela.height=LADO*1.5;
     const c=tela.getContext("2d");
-    pintarRua(c,rnd); pintarCeu(c,rnd); pintarFachadas(c,rnd);
+    c.scale(1.5,1.5);
+    pintarRua(c,rnd); pintarFachadas(c,rnd);
     prancha=new T.CanvasTexture(tela); prancha.colorSpace=T.SRGBColorSpace;
     prancha.anisotropy=4;
   }
@@ -227,7 +228,7 @@ function lote() {
   }
   return {
     frente(x,y,z,w,h,...tex) { faixa(x,w,y-h/2,y+h/2,z,z,...tex); },
-    piso(y,perto,longe) { faixa(0,38,y,y,perto,longe,0,linha(longe),LADO,linha(perto)-linha(longe)); },
+    piso(y,perto,longe,x=0,w=38) { faixa(x,w,y,y,perto,longe,0,linha(longe),LADO*w/38,linha(perto)-linha(longe)); },
     lajotas(x) { faixa(x,3.8,.013,.013,0,2.25,7,830,380,180); },
     adicionar(p,nome,transparente=false) {
       const geo=new T.BufferGeometry();
@@ -293,6 +294,7 @@ export function ruaChuvosa(rua,direcao) {
   arte.name="Rua da Estação ao entardecer";
   arte.userData.arteLivre=true;
   cidade.piso(.010,0,2.25); cidade.piso(-.113,2.39,6.54); cidade.piso(.003,6.66,9.85);
+  if(direcao>0)for(const s of [-1,1])cidade.piso(-.113,2.39,6.54,s*27.75,17.5);
   // O céu contínuo contorna as duas quadras e a rua acessível.
   for(let i=0; i<10; i++) luzes.lajotas((i-4.5)*3.8);
   for(const x of POSTES) luzes.frente(x+.41,1.58,direcao>0?8.61:6.88,3.12,3.16,405,682,319,322);
@@ -305,8 +307,8 @@ export function ruaChuvosa(rua,direcao) {
       const tipo=(loja++ + (direcao>0?2:0))%4;
       o.position.z+=1.22;
       const largura=o.children[0].scale.x;
-      cidade.frente(x-.1,.80,o.position.z-.096,largura-.54,1.57,5+tipo*256,525,246,111);
-      cidade.frente(x,1.71,o.position.z-.512,largura-.32,.139,6+tipo*256,646,244,25);
+      cidade.frente(x-.1,.80,o.position.z-.096,largura-.54,1.57,8+(tipo%2)*512,261+154*Math.floor(tipo/2),496,146);
+      cidade.frente(x,1.71,o.position.z-.512,largura-.32,.139,5,569+tipo*28,1014,24);
       for(const janela of o.children) {
         if(janela.scale.x!==.44 || janela.scale.y!==.91)continue;
         const k=Math.floor(rnd()*6);

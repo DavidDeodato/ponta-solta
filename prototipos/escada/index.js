@@ -220,7 +220,7 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
       elenco.atualizar(bloco,tempo);
     }
     controle.painelDe(estado,visto,erro,comMao);
-    controle.posicionar(dt,olhos,olhar,comMao);
+    controle.posicionar(dt,olhos,olhar,comMao,disponivel() && canvas?.dataset?.ferramenta);
     maosNoPainel(maos || [],dt);
   }
   function mover(x,z,dx,dz,destino) {

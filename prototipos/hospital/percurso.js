@@ -17,6 +17,7 @@ const obstaculos = [
   [-1.25,-.70,-.77,-.29],
   [.64,1.04,-.54,.04], // suporte móvel à direita do leito
   [-8,-6.74,-5.88,-5.03],
+  [-6.79,-5.805,-6.04,-5.708], // gaveteiro do microscópio
   [-7.35,-6.46,-3.98,-2.93],
 ];
 function dentro(x,z,[x0,x1,z0,z1]){return x>=x0 && x<=x1 && z>=z0 && z<=z1}

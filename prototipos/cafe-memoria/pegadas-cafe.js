@@ -147,28 +147,38 @@ function pegadaDeMesa(obj) {
   } else if (tipo === "haste" || tipo === "telefone") {
     const fina = obj.name === "Lápis sextavado";
     const larga = tipo === "telefone";
-    const x = larga ? .099 : .079;
-    def = pinca([x, .055, .108], [-.31228, -.29173, -.6366, .64193], .357, 1.074);
+    const x = larga ? .103 : fina ? .069 : .075;
+    const talher = !larga && !fina;
+    def = pinca([x, .055, .108], [-.31228, -.29173, -.6366, .64193],
+      talher ? .285 : .249, talher ? .913 : fina ? .895 : .884);
     giro = inclinar(Math.PI / 2 - .22);
     forma = { tipo: "caixa", meio: larga ? [.037, .005, .074] : fina ? [.004, .004, .081] : [.0085, .003, .073] };
   } else if (tipo === "livro" || tipo === "caderneta" || tipo === "bandeja") {
     const x = tipo === "bandeja" ? .188 : tipo === "livro" ? .071 : .0525;
     const z = tipo === "bandeja" ? .128 : tipo === "livro" ? .1005 : .0765;
-    def = { ...PEGADA_CARTUCHO, pos: [x + .029, -.032 - c.h, z + .041] };
+    def = { ...PEGADA_CARTUCHO, pos: [x + (c.h > .015 ? .034 : .029), -.0315 - c.h, z + .041] };
     giro = inclinar(-.04);
     forma = { tipo: "caixa", meio: [x, c.h, z] };
   } else {
     const apoio = PADRAO.xicara.pegadas.pires;
-    const raio = tipo === "prato" ? .111 : tipo === "tampa" ? .048 : .079;
-    const z = raio + .016;
-    const y = -.029 - c.h;
-    def = { ...apoio, pos: [-.133, y, z], esquerda: { ...apoio.esquerda, pos: [-.133, y, -z] } };
+    const raio = tipo === "prato" ? .111 : tipo === "tampa" ? .048
+      : tipo === "louca" ? .132 * obj.scale.x : tipo === "vitrine" ? .099 : .079;
+    const pao = tipo === "pao" || tipo === "vitrine";
+    const z = raio + (pao ? .008 : tipo === "tampa" ? .0165 : .0198);
+    const y = (pao ? -.033 : -.0316) - c.h;
+    // A borda plana exige menos flexão do mindinho que o pires curvo.
+    const pose = pao ? apoio.pose : { ...apoio.pose, "pinky-finger": { f: [.119, .25, .15], a: .13 } };
+    def = { ...apoio, pose, pos: [-.133, y, z], esquerda: { ...apoio.esquerda, pos: [-.133, y, -z] } };
     giro = PADRAO.xicara.giro;
     forma = { tipo: "cilindro", raio, meiaAltura: c.h, eixo: "y" };
   }
   const local = p => new T.Vector3(...p).add(c.centroLocal).divide(obj.scale).toArray();
   const lado = pegadaDoLado(def, "left");
   def = { ...def, pos: local(def.pos), esquerda: { ...lado, pos: local(lado.pos) } };
+  if (forma.raio) {
+    forma.raio /= obj.scale.x;
+    forma.meiaAltura /= obj.scale.y;
+  }
   obj.userData.formas = [{ ...forma, centro: local([0, 0, 0]) }];
   return { def, giro };
 }

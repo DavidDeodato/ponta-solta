@@ -2,7 +2,7 @@ import * as T from "../../demo/assets/three.module.min.js";
 
 // Um trecho da lembrança e o relógio das ações são independentes. Voltar a fita
 // nunca abre o vidro, experimenta um canal, identifica o homem nem abre a saída.
-export function criarFita({redesenhar,examinar,terminou}){
+export function criarFita({redesenhar,examinar,terminou,ajustarSom}){
   const duracao=8,notas=new Set();
   let tempo=0,tocando=true,revisao=false;
   const limitar=t=>T.MathUtils.clamp(Number.isFinite(t)?t:0,0,duracao);
@@ -13,12 +13,15 @@ export function criarFita({redesenhar,examinar,terminou}){
     buscar(segundos){
       if(terminou())return;
       revisao=true;tocando=false;tempo=limitar(segundos);
+      ajustarSom(false,tempo);
       redesenhar();
     },
     reproduzir(iniciar){
       if(terminou())return;
+      if(revisao&&tocando===!!iniciar)return;
       revisao=true;tocando=!!iniciar;
       if(tocando&&tempo>=duracao)tempo=0;
+      ajustarSom(tocando,tempo);
       redesenhar();
     },
     examinar(ray){return terminou()||!ray?.ray?"":examinar(ray);}

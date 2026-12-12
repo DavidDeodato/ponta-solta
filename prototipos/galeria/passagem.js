@@ -259,7 +259,11 @@ function ancorar(grupo, etapa, camera, cabeca, direcao) {
     elevacao = .376;
   }
   const yaw = Math.atan2(-direcao.x, -direcao.z);
-  const pitch = elevacao + T.MathUtils.clamp(Math.asin(T.MathUtils.clamp(direcao.y, -1, 1)), -.27, .20);
+  const inclinacao = T.MathUtils.clamp(Math.asin(T.MathUtils.clamp(direcao.y, -1, 1)), -.27, .20);
+  // A inscrição do café está na altura dos olhos. Olhar para a mão ao
+  // entrar em XR não deve colar o título do fragmento nessa mesma linha.
+  const pitch = etapa==='poscafe' || etapa==='fim' ? elevacao+inclinacao
+    : T.MathUtils.clamp(elevacao+inclinacao,.185,.43);
   grupo.scale.setScalar(Math.min(escala, abertura * 2.35));
   grupo.rotation.set(pitch, yaw, 0, 'YXZ');
   grupo.position.set(lateral * 1.55, 0, -1.55).applyQuaternion(grupo.quaternion).add(cabeca);
@@ -326,9 +330,25 @@ export function criarPassagem({scene, etapa, rig, camera}) {
   let entrada, onda, aoFim;
   let estado = memoria ? 'aguardando' : 'livre';
   const recriando = () => estado==='aguardando' || estado==='recriando';
+  // Somente as instruções da fase pausada. A porta, a prensa e os itens
+  // físicos devem nascer junto com a arquitetura.
+  const rotulos = etapa==='corredor' ? ['Memória 03 · voz de Téo']
+    : etapa==='escada' ? ['Minuteria','Legenda da memória'] : [];
+  const retirados = [];
+  function ocultarInstrucoes() {
+    for(const nome of rotulos) {
+      const obj=scene.getObjectByName(nome);
+      if(obj?.visible){obj.visible=false;retirados.push(obj)}
+    }
+  }
+  function restaurarInstrucoes(){
+    for(const obj of retirados)obj.visible=true;
+    retirados.length=0;
+  }
   function liberarEntrada() {
     entrada?.encerrar();
     entrada=null;
+    restaurarInstrucoes();
   }
   function atualizar(dt,cabeca,direcao) {
     if(estado==='encerrada' || estado==='concluida')return;
@@ -348,7 +368,8 @@ export function criarPassagem({scene, etapa, rig, camera}) {
       if(!cabeca || !direcao || direcao.lengthSq()<.001)return;
       camera ??= scene.getObjectByProperty('isPerspectiveCamera',true);
       rig ??= camera?.parent!==scene ? camera?.parent : null;
-      entrada=criarEntrada({scene,acessoriosDoCafe:false,
+      ocultarInstrucoes();
+      entrada=criarEntrada({scene,campanha:true,
         ignorar:obj=>obj===rig || obj===camera || obj.userData.imuneOnda});
       entrada.iniciar(pes,direcao,cabeca.y);
       estado='recriando';
@@ -356,6 +377,7 @@ export function criarPassagem({scene, etapa, rig, camera}) {
     letreiro.atualizar(passo,cabeca,direcao);
     if(entrada){
       entrada.atualizar(passo);
+      if(etapa==='corredor' && !letreiro.ativa)restaurarInstrucoes();
       if(!entrada.ativo){liberarEntrada();estado='livre'}
     }
   }
@@ -366,6 +388,7 @@ export function criarPassagem({scene, etapa, rig, camera}) {
     if(estado==='aguardando' && camera){camera.getWorldPosition(pes);pes.y=0}
     liberarEntrada();
     letreiro.encerrar();
+    ocultarInstrucoes();
     estado='fechando';
     aoFim=concluir;
     onda=criarOnda({scene,rig,temporaria:true});

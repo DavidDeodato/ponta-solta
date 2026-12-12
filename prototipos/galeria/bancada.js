@@ -3,6 +3,8 @@ import * as THREE from '../../demo/assets/three.module.min.js';
 import { criarMonitorClinico, criarLeitorFisico, criarCartuchoMemoria, criarCartuchoDeTeste } from '../hospital/leitor.js?posto=2';
 import { criarQuarto } from '../hospital/quarto.js';
 import { criarMedica } from '../hospital/medica.js';
+import { criarPortaHospital } from '../hospital/porta.js';
+import { criarChamadoCorredor } from '../hospital/chamado-corredor.js';
 import { criarDirecaoNPC } from '../hospital/direcao-npc.js';
 import { criarArDaSala } from '../hospital/ambientacao-clinica.js';
 
@@ -142,6 +144,12 @@ function equipamento(pai,fim) {
   const mesa=grupo(pai,'Posto de reconstrução',0,ALTURA_BASE,0);
   const ala=grupo(mesa,'Sala 01',7.32,-ALTURA_BASE,6.426);
   criarQuarto(ala);
+  // As portas ainda são visíveis pelo vão. O chamado do prólogo já terminou.
+  const corredor={dataset:{}};
+  criarChamadoCorredor(ala,corredor);
+  const porta=criarPortaHospital(ala,corredor,[]);
+  porta.abrir(0,'medica');
+  porta.atualizar(1500);
   criarMonitorClinico(ala);
   const {sinalizar}=criarLeitorFisico(ala);
   const visor=rotulo(ala,'Fragmentos de Téo',-7.35,1.46,-5.355,.82,.287,1536,640);
@@ -164,7 +172,7 @@ function equipamento(pai,fim) {
   mesa.add(novo);
   function ajustar(y,xr) {
     // O cabeçalho HTML só ocupa o canto superior na tela plana.
-    mesa.position.y=clamp(y-(xr?.408:.448),1.045,1.325);
+    mesa.position.y=clamp(y-(xr ? .408 : .448),1.045,1.325);
     mesa.updateWorldMatrix(true,true);
   }
   return {ala,mesa,ajustar,visor,tecla,dica,novo,sinalizar};
@@ -234,6 +242,7 @@ function escreverTecla(tecla,estado,xr,fim) {
 const LIMITES = [
   [-1,.698,.12,1.512],   // gabinete no canto
   [.49,1.15,.56,1.31], // médica ao lado do leitor
+  [.53,1.515,.12,.718], // microscópio no recuo da parede
   [-.071,1.056,2.255,3.57], // poltrona de exame
 ];
 function mover(x,z,dx,dz,destino) {
@@ -349,6 +358,7 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
     if(t-apertou<.48) return false;
     if(estado==='relato') {
       telaPrincipal(visor,'resposta');
+      ala.getObjectByName('Paisagem da Estação')?.userData.anoitecer?.();
       teto.color.set(0xbcc6ff); frente.color.set(0xffc79a);
       mudar('resposta');
     } else if(estado==='resposta') mudar('voltando');
