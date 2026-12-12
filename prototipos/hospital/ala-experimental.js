@@ -1,6 +1,6 @@
 import { agora as instante } from "./relogio.js";
 import * as T from "../../demo/assets/three.module.min.js";
-import { montarLeitor } from "./leitor.js";
+import { montarLeitor, criarMonitorClinico } from "./leitor.js";
 import { comandoDoLeito } from "./quarto.js";
 import { amostraDoCorredor, criarAmostraVisual } from "./amostra-visual.js";
 import { criarChamadoCorredor } from "./chamado-corredor.js";
@@ -73,13 +73,7 @@ export function criarAlaExperimental(scene, targets, canvas, percurso, porta, en
   consentir.group.position.set(-7.15,1.268,-5.253);
   const controles=[comparar,repetir,consentir,ouvirRecado];
   controles.forEach(b=>b.group.visible=false);
-  const monitor=new T.Mesh(new T.BoxGeometry(.89,.42,.042),new T.MeshStandardMaterial({color:0x564359,roughness:.82}));
-  monitor.position.set(-7.35,1.45,-5.41);scene.add(monitor);
-  // A régua avança a partir do aro inferior do monitor, acima da carenagem do leitor.
-  const regua=new T.Mesh(new T.BoxGeometry(.84,.106,.151),new T.MeshStandardMaterial({color:0x4c4154,roughness:.78}));
-  regua.position.set(-7.35,1.265,-5.339);scene.add(regua);
-  const suporteTela=new T.Mesh(new T.CylinderGeometry(.028,.045,.40,14),new T.MeshStandardMaterial({color:0x6d5d70,roughness:.76}));
-  suporteTela.position.set(-7.35,1.175,-5.53);scene.add(suporteTela);
+  const monitor=criarMonitorClinico(scene);
   function sinalDaAla(simbolo,titulo,descricao,w,h){
     const c=document.createElement("canvas");
     c.width=768;c.height=Math.round(c.width*h/w);

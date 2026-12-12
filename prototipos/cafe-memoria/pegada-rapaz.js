@@ -16,9 +16,16 @@ function assentarRoupa(geometry, rig) {
   const peito=ossos.indexOf(b.peito), torso=ossos.indexOf(b.torso);
   const bracos=[ossos.indexOf(b.bracoD),ossos.indexOf(b.bracoE)];
   const antebracos=[ossos.indexOf(b.antebracoD),ossos.indexOf(b.antebracoE)];
+  const mao=ossos.indexOf(b.maoE);
   const sm=T.MathUtils.smoothstep;
   for(let i=0;i<p.count;i++) {
     const y=p.getY(i), x=p.getX(i), lado=Math.abs(x);
+    // A base do polegar acompanha a palma até a dobra do punho.
+    if (x>.18 && y>.425 && y<.511) {
+      const pulso=sm(y,.444,.511);
+      ids.setXYZW(i,mao,antebracos[1],0,0);
+      pesos.setXYZW(i,1-pulso,pulso,0,0);
+    }
     // A manga passa por dentro do limite lateral do rig genérico. Distribuir
     // a junção até o ombro sem prender a parte interna do braço ao tronco.
     if(y>.54 && y<.74 && lado>.082) {
@@ -49,40 +56,47 @@ function dedosFechados(original,rig) {
   if (pegadas.has(original)) return pegadas.get(original);
   const geometry = original.clone();
   assentarRoupa(geometry,rig);
-  const pos = geometry.attributes.position, closed = pos.clone();
+  const pos = geometry.attributes.position, closed = pos.clone(), open = pos.clone();
   const smooth = T.MathUtils.smoothstep;
   const cx = .231, cy = .419;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    if (x < .18 || y > .461 || y < .375) continue;
-    const thumb = 1 - smooth(x, .216, .230);
-    const w = 1 - smooth(y, .430 + thumb*.012, .455);
+    if (x < .18 || y > .495 || y < .375) continue;
+    const thumb = (1-smooth(x,.218,.239))*smooth(y,.425,.431);
+    const w = 1 - smooth(y, .431 + thumb*.007, .495);
     // Falanges distais voltam em direção à palma; o polegar fecha do lado oposto.
-    const fingerAngle = .65 - smooth(.433-y, 0, .048)*3.4;
-    const thumbAngle = 2.0 + smooth(.454-y, 0, .025)*1.85;
-    const fingerRadius = T.MathUtils.clamp(.014+x-(.252+(y-.42)*.30),.0068,.022);
-    const thumbRadius = T.MathUtils.clamp(.014+.207-x,.0068,.022);
-    const dx = T.MathUtils.lerp(Math.cos(fingerAngle)*fingerRadius,Math.cos(thumbAngle)*thumbRadius,thumb);
-    const dy = T.MathUtils.lerp(Math.sin(fingerAngle)*fingerRadius,Math.sin(thumbAngle)*thumbRadius,thumb);
+    const fingerAngle = .63 + 61*Math.min(0,y-.432);
+    const fingerRadius = T.MathUtils.clamp(.0107+(x-(.247+(Math.min(y,.432)-.42)*.5))*.51,.0065,.019);
+    const dx = T.MathUtils.lerp(Math.cos(fingerAngle)*fingerRadius,Math.min(-.00635,(x-.208)*.72-.0125),thumb);
+    const dy = T.MathUtils.lerp(Math.sin(fingerAngle)*fingerRadius+1.46*Math.max(0,y-.432),y-.443,thumb);
     // Na mão em concha o eixo X local aponta para cima. O tecido macio
     // debaixo da alça assenta no tampo sem afundar nele.
     const baixo = dx < -.012 ? -.012 + (dx+.012)*.38 : dx;
     // A polpa do polegar cruza em direção ao indicador e fecha na parte
     // reta da alça. A raiz fica livre para não achatar a base da mão.
-    const opor = y < .429 ? 0 : (1-smooth(x,.218,.231))*smooth(z,-.003,.009)*smooth(.461-y,0,.03);
+    const opor = thumb*smooth(z,-.003,.009)*(1-smooth(y,.436,.472));
     // Os dedos juntos ocupam o trecho reto. Manter a cavidade central
     // aberta evita que a ponta atravesse o couro no fim da flexão.
-    const largura = T.MathUtils.lerp(1,.72,1-smooth(y,.429,.459));
+    const largura = T.MathUtils.lerp(1,.66,1-smooth(y,.429,.485));
     const px=T.MathUtils.lerp(x,cx+baixo,w), py=T.MathUtils.lerp(y,cy+dy,w);
     const r=Math.hypot(px-cx,py-cy);
-    const abrir=r>0 ? Math.max(1,.0072/r) : 1;
-    closed.setXYZ(i,cx+(px-cx)*abrir,cy+(py-cy)*abrir,-.015+(z+.015-.022*opor)*largura);
+    const abrir=r>0 ? Math.max(1,.00635/r) : 1;
+    const pz=-.015+(z+.015-.019*opor)*largura;
+    closed.setXYZ(i,cx+(px-cx)*abrir,cy+(py-cy)*abrir,pz);
+    // Pinça aberta. Separar as pontas antes da aproximação para que a
+    // alça passe entre polegar e indicador sem atravessar a pele.
+    const folga=(1-smooth(y,.396,.433))*(1-thumb);
+    open.setXYZ(i,T.MathUtils.lerp(px,cx+.012+(fingerRadius-.0075)*.7,folga)-thumb*.0008*w,
+      T.MathUtils.lerp(py,cy-.027+(y-.385)*.56,folga),pz);
   }
   const bent = geometry.clone();
   bent.setAttribute("position",closed);
   bent.computeVertexNormals();
-  geometry.morphAttributes.position=[closed];
-  geometry.morphAttributes.normal=[bent.attributes.normal];
+  const normalFechada=bent.attributes.normal.clone();
+  bent.setAttribute("position",open);
+  bent.computeVertexNormals();
+  geometry.morphAttributes.position=[closed,open];
+  geometry.morphAttributes.normal=[normalFechada,bent.attributes.normal];
   pegadas.set(original, geometry);
   return geometry;
 }
@@ -99,12 +113,13 @@ export function criarPegadaRafael(rig) {
   mesh.updateMorphTargets();
   const q=new T.Quaternion(), parent=new T.Quaternion();
   const wrist=rig.bones.maoE;
-  return function fechar(factor, maleta, contact) {
+  return function fechar(factor, maleta, contact, orientar=factor) {
     mesh.morphTargetInfluences[0]=factor;
-    if (factor<=0) return;
+    mesh.morphTargetInfluences[1]=orientar-factor;
+    if (orientar<=0) return;
     wrist.parent.getWorldQuaternion(parent);
     maleta.getWorldQuaternion(q).multiply(orientacao).premultiply(parent.invert());
-    wrist.quaternion.slerp(q,factor);
+    wrist.quaternion.slerp(q,orientar);
     wrist.updateWorldMatrix(false,false);
     if(contact) wrist.localToWorld(contact.copy(centro));
   };

@@ -320,7 +320,8 @@ export function criarAmbiente(raiz) {
   bloco(0xd7bea0,-1.68,1.68,-3.48,.177,.218,.02);
   bloco(ferro,-1.68,1.68,-3.46,.115,.124,.035);
   const piloto = new T.MeshBasicMaterial({color:0xff764b});
-  face(piloto,-1.68,1.68,-3.439,.073,.068);
+  const tecla=face(piloto,-1.68,1.68,-3.439,.073,.068);
+  tecla.name='Tecla do patamar';
   tubo(ferro,.018,[-1.68,1.73,-3.665],[-1.68,3.38,-3.665],[.01,3.38,-3.665]);
 
   // Mesma sinalização e dobradiça vistas no corredor, no pilar do patamar.
@@ -559,6 +560,7 @@ export function criarAmbiente(raiz) {
     reflexo.opacity=(.24-.129*a)*(.986+.014*Math.sin(2*t));
     horizonte.color.setRGB(.70+.3*a,.89+.11*a,1);
     piloto.color.setHex(a>.5?0xdebb86:0xff6339);
+    tecla.rotation.x=.32-.64*a;
     chuva.position.y=-(t*3.8%3.6);
     outra.position.y=chuva.position.y+3.6;
   }

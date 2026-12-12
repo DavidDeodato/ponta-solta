@@ -8,6 +8,7 @@ import * as T from "../../demo/assets/three.module.min.js";
 import { buildShop, buildWitness } from "./padaria.js";
 export { prepararSalaoEntreQuadros } from "./padaria.js";
 import { criarCaminhadaCafe } from "./percurso.js";
+import { criarPortaRua } from "./porta-rua.js";
 import { criarXicaraPires } from "./mesa-v2.js";
 import { createHandInteraction } from "./maos-xr.js";
 import { criarInvestigacao } from "./investigacao.js";
@@ -19,6 +20,7 @@ import { criarCenaCafe } from "./cena-cafe.js";
 
 import { criarTransicaoDeMemoria } from "../hospital/transicao-memoria.js";
 import { criarGiroXR } from "../giro-xr.js";
+import { criarArquivo } from "../memoria/arquivo.js";
 
 export function prepararCafe(rendererCompartilhado,{
   revelarMemoria=false,interfaceCafe=document,canvasCafe=interfaceCafe.querySelector("#cafe"),medicaoXR=null,salao=null,perfis=null
@@ -70,7 +72,9 @@ let posicionarNaEntrada = true;
 let alturaHerdada = false;
 const trackedHead = new T.Vector3();
 const orientacao = new T.Quaternion();
-const caminhada = criarCaminhadaCafe(rig,camera,canvas,witness.chair);
+const sons = criarSons();
+const portaRua = criarPortaRua({scene,canvas,sons});
+const caminhada = criarCaminhadaCafe(rig,camera,canvas,witness.chair,portaRua);
 const eventos = new AbortController();
 const ouvir = (alvo,tipo,fn)=>alvo.addEventListener(tipo,fn,{signal:eventos.signal});
 const handTable = { x: -3.57, z: .40, y: .879, radius: .50 };
@@ -120,15 +124,18 @@ const targets = spots.map((spot, index) => {
   return [];
 }).flat();
 
-const sons = criarSons();
 const cena = criarCenaCafe(scene);
 const fisica = criarFisica({ scene, rig, hands, canvas, sons });
 const investigacao = criarInvestigacao({ scene, rig, camera, witness, hands, canvas, renderer, fisica, cena, sons });
 const marcador=criarMarcador({scene,investigacao});
 const costura=criarCostura({witness,investigacao});
 const detalhes = criarDetalhes({scene,investigacao,witness,lote:3});
+const arquivo = criarArquivo(perfis);
 const finale = criarFinale({interfaceCafe,scene,rig,camera,renderer,canvas,investigacao,hands,sons,sign,
-  aoReconstruir:()=>perfis?.avancar("poscafe"), aoRetornar:continuarNaBancada});
+  aoReconstruir:()=>{
+    if(completa(investigacao.estado)) arquivo.registrar("cafe",investigacao.notas());
+    perfis?.avancar("poscafe");
+  }, aoRetornar:continuarNaBancada});
 const entrada = criarEntrada({scene,ignorar:obj=>obj===rig || obj===envelope});
 const emEnsaio=new URLSearchParams(location.search).get("ensaio")==="1";
 const limite=Number(new URLSearchParams(location.search).get("tensao"));
@@ -213,7 +220,7 @@ function iniciarEntradaPC(){
 }
 reverEntrada.onclick=iniciarEntradaPC;
 fisica.registrar(handCup, { material: "ceramica", quebravel: true, cafe: true });
-window.__cafe = { investigacao, fisica, cena, camera, rig, scene, witness, finale, entrada, renderer };
+window.__cafe = { investigacao, fisica, cena, camera, rig, scene, witness, finale, entrada, renderer, portaRua };
 let ultimoPC = performance.now();
 
 function goTo(index) {
@@ -338,7 +345,7 @@ ouvir(canvas,"pointerdown", event => {
       dragStart=null;
       return;
     }
-    if(!entrada.ativo && !finale.ativo) consumido = investigacao.cliquePC(ray) || (fisica.cliquePC(ray, camera) ? "consumido" : null);
+    if(!entrada.ativo && !finale.ativo) consumido = portaRua.clicar(ray) || investigacao.cliquePC(ray) || (fisica.cliquePC(ray, camera) ? "consumido" : null);
   }
   dragStart = { x: event.clientX, y: event.clientY, moved: false, consumido };
   canvas.setPointerCapture(event.pointerId);
@@ -491,6 +498,7 @@ renderer.setAnimationLoop((time, frame) => {
       }
       atualizarEntrada(deltaEfeito);
       if(!entrada.ativo && !interrompida){
+        if(!finale.ativo)portaRua.atualizar(dt,cabecaXR,hands.estados());
         if(!finale.congelou(witness.actor)) investigacao.quadro(dt, { frame, space, headPos: cabecaXR, headQuat: cabecaXRQ });
         if(!finale.congelou(handCup)) fisica.atualizar(dt);
         if(!finale.congelou(cena.pistas.relogio)) cena.atualizar(dt, cabecaXR);
@@ -502,7 +510,10 @@ renderer.setAnimationLoop((time, frame) => {
     const dtPC = Math.min(.05, (agora - ultimoPC) / 1000);
     atualizarEntrada(deltaEfeito);
     if(!entrada.ativo && !interrompida){
-      if(!finale.ativo)caminhada.pc(dtPC);
+      if(!finale.ativo){
+        caminhada.pc(dtPC);
+        portaRua.atualizar(dtPC,camera.getWorldPosition(cabecaXR));
+      }
       if(!finale.congelou(witness.actor)) investigacao.quadro(dtPC);
       if(!finale.congelou(handCup)) fisica.atualizar(dtPC);
       if(!finale.congelou(cena.pistas.relogio)) cena.atualizar(dtPC, camera.getWorldPosition(cabecaXR));
@@ -510,6 +521,9 @@ renderer.setAnimationLoop((time, frame) => {
     if(instabilidade)tempoNaMemoria(deltaEfeito,camera.getWorldPosition(cabecaXR),camera.getWorldQuaternion(cabecaXRQ));
     ultimoPC = agora;
   }
+  if(!frame)camera.getWorldPosition(cabecaXR);
+  sons.atualizar?.(deltaEfeito,{cabeca:cabecaXR,pausa:!investigacao.estado.loop,
+    revelacao:investigacao.estado.corrigido||finale.ativo,canvas});
   marcador.atualizar(deltaEfeito,!entrada.ativo && !finale.ativo && !interrompida);
   costura.atualizar(deltaEfeito,!entrada.ativo && !finale.ativo && !interrompida);
   if(!entrada.ativo && !interrompida)animarFigurantes(time / 1000);
@@ -525,7 +539,7 @@ renderer.setAnimationLoop((time, frame) => {
 }
 async function continuarNaBancada(){
   const { iniciarCampanha, liberarCena } = await import("../campanha.js");
-  await iniciarCampanha({etapa:"poscafe",canvas,renderer,perfis,medicaoXR,antesDeEntrar(){
+  await iniciarCampanha({etapa:"poscafe",canvas,renderer,perfis,arquivo,medicaoXR,antesDeEntrar(){
     renderer.setAnimationLoop(null);
     encerrado=true;
     instabilidade?.encerrar();
@@ -533,6 +547,7 @@ async function continuarNaBancada(){
     costura.encerrar();
     eventos.abort();
     caminhada.encerrar();
+    portaRua.encerrar();
     finale.encerrar();
     investigacao.suspender();
     hands.reset();

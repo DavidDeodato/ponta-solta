@@ -5,11 +5,12 @@
 import * as T from "../../demo/assets/three.module.min.js";
 import { criarSons, vibrar } from "./sons-memoria.js";
 import { segurarPista } from "./pegadas-cafe.js";
+import { prepararMesa, vincularApoios, seguirApoios } from "./objetos-cafe.js";
 
 const G = 9.81;
 const LIMIAR_QUEBRA = 3.2;      // m/s de impacto normal
 const ALCANCE = .10;            // palma até a esfera do objeto
-const MAX_CORPOS = 64, MAX_CACOS = 80;
+const MAX_CORPOS = 80, MAX_CACOS = 80;
 const MATERIAIS = {
   ceramica: { e: .22, mu: .45 },
   vidro: { e: .28, mu: .35 },
@@ -142,6 +143,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
   }
   const dados = canvas?.dataset ?? {};
   const corpos = [];
+  const apoios = [];
   const puxaveis = [], obstaculos = [];
   const ray = new T.Raycaster(), impactos = [];
   const direcaoDaMao = new T.Vector3(), ateObjeto = new T.Vector3();
@@ -193,9 +195,9 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
 
   // Varre a cena atrás de objetos marcados com userData.pegavel (padaria.js / salao-cafe.js).
   function varrer(raiz = scene) {
-    const marcados = [];
-    raiz.traverse(o => { if (o.userData.pegavel && !o.userData.corpoFisica) marcados.push(o); });
+    const marcados = prepararMesa(raiz, scene, apoios);
     for (const o of marcados) registrar(o, o.userData.pegavel);
+    vincularApoios(apoios);
     return marcados.length;
   }
 
@@ -305,6 +307,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
   }
 
   function restaurar(c) {
+    if (c.noSuporte !== undefined) c.noSuporte = true;
     c.obj.position.copy(c.casa.p); c.obj.quaternion.copy(c.casa.q);
     c.obj.visible = true; c.quebrado = false; c.dormindo = true; c.parado = 0;
     c.v.set(0, 0, 0); c.w.set(0, 0, 0);
@@ -428,10 +431,14 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
     return m;
   }
   function maisProximo(p) {
-    let melhor = null, dm = ALCANCE;
+    let melhor = null, dm = Infinity;
     for (const c of corpos) {
-      if (c.quebrado || c.dono || !c.obj.parent) continue;
-      const d = p.distanceTo(c.centro) - c.raio * .8;
+      if (c.quebrado || c.dono || !c.obj.parent || !c.obj.visible) continue;
+      const distancia = p.distanceTo(c.centro);
+      if (distancia > ALCANCE + c.raio * .8) continue;
+      // A esfera da bandeja também envolve os alimentos. Decidir pelo
+      // centro mais próximo permite apontar o dedo para uma peça por vez.
+      const d = distancia - Math.min(.014, c.raio * .2);
       if (d < dm) { dm = d; melhor = c; }
     }
     return melhor;
@@ -455,18 +462,23 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
   }
   function alvoParaPuxar(h) {
     direcaoDaMao.set(0, 0, -1).applyQuaternion(h.mira ?? h.quat);
+    let melhor = null, nota = Infinity;
     for (const c of puxaveis) {
       if (c.dono || c.quebrado || !c.obj.parent || !c.obj.visible) continue;
       ateObjeto.copy(c.centro).sub(h.midpoint);
       if (ateObjeto.lengthSq() > c.opts.alcanceDePuxada ** 2) continue;
       const profundidade = ateObjeto.dot(direcaoDaMao);
       // Margem lateral de 10 cm em torno da mira, medida no plano do crachá.
-      if (profundidade <= 0 || ateObjeto.addScaledVector(direcaoDaMao, -profundidade).lengthSq() > .10 ** 2) continue;
-      if (trajetoLivre(h.midpoint, c.centro, c)) return c;
+      if (profundidade <= 0) continue;
+      const lateral = ateObjeto.addScaledVector(direcaoDaMao, -profundidade).lengthSq();
+      if (lateral > .10 ** 2) continue;
+      const d = lateral + profundidade * .0008;
+      if (d < nota) { melhor = c; nota = d; }
     }
-    return null;
+    return melhor && trajetoLivre(h.midpoint, melhor.centro, melhor) ? melhor : null;
   }
   function pegar(c, h, m, puxando = false) {
+    if (c.noSuporte) c.noSuporte = false;
     if (c.dono === "pc") pc = null;
     c.dono = h; c.dormindo = false; c.parado = 0;
     m.corpo = c; h.ocupada = true;
@@ -597,6 +609,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
     while (o && !o.userData.corpoFisica) o = o.parent;
     const c = o?.userData.corpoFisica;
     if (!c || c.quebrado || c.dono) return false;
+    if (c.noSuporte) c.noSuporte = false;
     pc = c; c.dono = "pc"; c.dormindo = false; c.parado = 0;
     cameraPC.getWorldQuaternion(_q);
     guinada(_q, _q2);
@@ -639,6 +652,7 @@ export function criarFisica({ scene, rig = null, hands = null, sons = null, canv
       acordados++;
       simular(c, dt);
     }
+    seguirApoios(apoios);
     if (cacos.length) atualizarCacos(dt);
     dados.corposAcordados = String(acordados);
   }

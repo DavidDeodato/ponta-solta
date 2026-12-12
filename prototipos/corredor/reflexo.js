@@ -143,15 +143,17 @@ function perseguidor(raiz){
   led.name="Luz da chamada";
   const contato=new T.Vector3();
   let inicio=-Infinity,anterior=false;
-  return {led,encerrar(){encerrado=true;},animar(t,desde,flash,fixo){
+  return {led,encerrar(){encerrado=true;},animar(t,desde,flash,fixo,tempoResposta){
     const v=T.MathUtils.smoothstep(desde,0,2.1);
     personagem.visible=desde>=0;
     personagem.position.set(-1.16+.24*v,0,-7.55+2.17*v);
     personagem.rotation.y=.085+.09*Math.sin(t*.69);
     posar(t,v*2.17,Math.sin(v*Math.PI));
-    if(flash&&!anterior&&t-inicio>2.2)inicio=t;
-    anterior=flash;
-    const u=t-inicio;
+    if(tempoResposta===undefined){
+      if(flash&&!anterior&&t-inicio>2.2)inicio=t;
+      anterior=flash;
+    }
+    const u=tempoResposta??(t-inicio);
     const reagir=T.MathUtils.smoothstep(u,.1,.6)*(1-T.MathUtils.smoothstep(u,1.38,2.26));
     if(rig&&reagir>0){
       rig.bones.cabeca.rotation.x+=.42*reagir;
@@ -162,7 +164,7 @@ function perseguidor(raiz){
       rig.segurar("esquerda",contato,reagir);
     }
     // A tela segue acesa entre as respostas, com os três picos no ritmo dos bipes.
-    const emEspera=u<3.53;
+    const emEspera=u>=0&&u<3.53;
     led.material.color.set(flash||fixo?0xbafff6:emEspera?0x58dace:0x70613b);
     halo.visible=flash||fixo||emEspera;
     halo.material.opacity=flash?.96:fixo?.36:.17;
@@ -233,6 +235,22 @@ export function armarVidro(raiz){
     g.fillRect(1023,0,63,h);
   }),{transparent:true,depthWrite:false});
   vidro.renderOrder=2;
+  // Etiqueta de aferição no lado de fora do vidro. O padrão gravado aqui
+  // corresponde aos dois toques curtos e ao toque longo do receptor.
+  const selo=plano(gaveta,-.582,1.304,.024,.334,.167,mapa(640,320,(g,w,h)=>{
+    fundo(g,w,h,"#e5d4a1","#bc975c",5000);
+    g.fillStyle="#213438";g.fillRect(12,12,w-24,87);
+    texto(g,"TESTE DE RETORNO",320,57,46,"#ffe8b5","center","bold",578);
+    texto(g,"02",117,182,115,"#213438","center","bold",168);
+    for(const [x,tam] of [[231,56],[322,56],[414,157]]){
+      g.fillStyle="#7c3527";g.fillRect(x,162,tam,37);
+    }
+    texto(g,"SUPERVISÃO",320,266,46,"#213438","center","bold",527);
+    g.strokeStyle="#72522b";g.lineWidth=4;g.strokeRect(5,5,w-10,h-10);
+    for(let i=0;i<20;i++){g.fillStyle="#69553773";g.fillRect((79*i)%622,313-i%6,i+1,8);}
+  }));
+  selo.rotation.z=.034;
+  selo.name="Etiqueta · teste de retorno";
   const vapor=plano(gaveta,0,1.565,.009,1.616,1.236,texturaVapor(),{transparent:true,depthWrite:false,opacity:.84});
   vapor.renderOrder=3;
   const imagens=[
@@ -263,8 +281,8 @@ export function armarVidro(raiz){
   vapor.material.map=mancha;
   let risco=-1;
   const lampada=new T.Vector3();
-  function animar(t,tempo,abertura,flash,fixo,cabeca,ponto){
-    homem.animar(t,tempo,flash,fixo);
+  function animar(t,tempo,abertura,flash,fixo,cabeca,ponto,tempoResposta){
+    homem.animar(t,tempo,flash,fixo,tempoResposta);
     const u=2*Math.floor(30*T.MathUtils.smoothstep(abertura,0,.83));
     if(risco!==u){
       risco=u;
@@ -288,7 +306,7 @@ export function armarVidro(raiz){
     const f=(cz+.017-cabeca.z)/(lampada.z-cabeca.z);
     ponto.lerpVectors(cabeca,lampada,T.MathUtils.clamp(f,0,1));
   }
-  return {painel,animar,descartar(){
+  return {painel,animar,selo,descartar(){
     homem.encerrar();gotas.dispose();
     for(const row of imagens)for(const m of row)m.dispose();
   }};

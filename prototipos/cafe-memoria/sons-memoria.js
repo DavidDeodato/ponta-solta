@@ -2,6 +2,7 @@
 // Uso: import { criarSons, vibrar } from './sons-memoria.js'; const sons = criarSons(); sons.destravar();
 // Todos os métodos são no-op antes de destravar() e nunca lançam exceção.
 
+import { criarTrilha } from '../trilha/index.js';
 const URL_AMBIENTE = new URL('./audio/salao-distante.ogg', import.meta.url).href;
 
 export function vibrar(source, intensidade = 0.5, ms = 40) {
@@ -23,6 +24,7 @@ export function criarSons(opcoes = {}) {
   let amb = null, ambQuer = false, ambCarregando = false;
   let reb = null, lens = null, lensQuer = false;
   let ultimoFoco = 0, amostraCadeira = null;
+  let trilha, portaAberta=false, painel, prioridade=-1, ultimoNivel=-1, ultimaRua=-1;
 
   const seguro = (fn) => (...a) => { try { if (ctx && ctx.state !== 'closed') return fn(...a); } catch (e) { console.warn('[sons]', e); } };
 
@@ -35,6 +37,10 @@ export function criarSons(opcoes = {}) {
     comp.attack.value = 0.004; comp.release.value = 0.2;
     master = ctx.createGain(); master.gain.value = vol;
     master.connect(comp); comp.connect(ctx.destination);
+    trilha=criarTrilha({etapa:'cafe',contexto:ctx,destino:master});
+    trilha.portaRua(portaAberta);
+    trilha.ambiente(ambQuer);
+    trilha.ativarAudio();
 
     // reverb curto: convolver com IR de ruído decaindo (1.6 s, mono->estéreo)
     const sr = ctx.sampleRate, len = Math.floor(sr * 1.6);
@@ -97,9 +103,10 @@ export function criarSons(opcoes = {}) {
     if (amb || ambCarregando) return;
     ambCarregando = true;
     try {
-      const resp = await fetch(URL_AMBIENTE);
+      const resp = await fetch(URL_AMBIENTE,{signal:vida.signal});
       if (!resp.ok) throw new Error('Ambiente indisponível');
       const buf = await ctx.decodeAudioData(await resp.arrayBuffer());
+      if(vida.signal.aborted)return;
       // crossfade do fim sobre o início (1.2 s) para loop sem emenda
       const sr = buf.sampleRate, X = Math.min(Math.floor(sr * 1.2), Math.floor(buf.length / 3));
       const N = buf.length - X;
@@ -114,17 +121,37 @@ export function criarSons(opcoes = {}) {
       const g = ctx.createGain(); g.gain.value = 0;
       const env2 = ctx.createGain(); env2.gain.value = 0.08; // leve envio p/ reverb = "lembrança"
       s.connect(lp); lp.connect(g); g.connect(master); g.connect(env2); env2.connect(revIn);
-      s.start();
-      amb = { s, g };
+      s.start(0, Math.random()*lb.duration);
+      amb = { s, g, lp };
       aplicarAmbiente();
-    } catch (e) { console.warn('[sons] ambiente indisponível', e); }
+    } catch (e) { if(!vida.signal.aborted)console.warn('[sons] ambiente indisponível', e); }
     ambCarregando = false;
   }
   function aplicarAmbiente() {
     if (!amb) return;
     const t = agora(), p = amb.g.gain;
-    p.cancelScheduledValues(t); p.setValueAtTime(p.value, t);
-    p.linearRampToValueAtTime(ambQuer ? 0.32 : 0, t + 1.5);
+    const rua=trilha?.rua||0;
+    const nivel=ambQuer ? .30*(1-rua*(portaAberta?.53:.90))*(t<prioridade?.26:1) : 0;
+    if(Math.abs(nivel-ultimoNivel)<.002 && Math.abs(rua-ultimaRua)<.02)return;
+    ultimoNivel=nivel; ultimaRua=rua;
+    p.setTargetAtTime(nivel,t,t<prioridade?.028:.34);
+    amb.lp.frequency.setTargetAtTime(2400-rua*(portaAberta?850:1710),t,.24);
+  }
+  function proteger(duracao) {
+    prioridade=Math.max(prioridade,agora()+duracao);
+    trilha?.destacar(duracao);
+    aplicarAmbiente();
+  }
+  function portaRua(abriu) {
+    if(vida.signal.aborted || portaAberta===!!abriu)return;
+    portaAberta=!!abriu;
+    trilha?.portaRua(portaAberta);
+    if(ctx?.state!=='running')return;
+    // Fecho de madeira abafado, sem sinal afinado que pareça uma descoberta.
+    const out=saida(.68,.035), t=agora()+(portaAberta?0:.31);
+    sopro({pico:.28,at:.014,dec:.22,t0:t,dest:out,tipo:'lowpass',f:710,q:.7,fFim:240});
+    tom({freq:portaAberta?148:104,pico:.071,at:.009,dec:.13,t0:t,dest:out,glide:.59});
+    aplicarAmbiente();
   }
 
   // ---------- rebobinar (contínuo) ----------
@@ -320,9 +347,9 @@ export function criarSons(opcoes = {}) {
         if (!ctx) {
           montar();
           if (ctx) {
-            fetch(new URL('./audio/clipes/arrasto.wav', import.meta.url))
+            fetch(new URL('./audio/clipes/arrasto.wav', import.meta.url),{signal:vida.signal})
               .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
-              .then(data => ctx.decodeAudioData(data)).then(buf => { amostraCadeira = buf; }).catch(() => {});
+              .then(data => ctx.decodeAudioData(data)).then(buf => { if(!vida.signal.aborted)amostraCadeira = buf; }).catch(() => {});
             document.addEventListener('visibilitychange', () => {
               if (document.hidden) ctx.suspend().catch(() => {});
               else ctx.resume().catch(() => {});
@@ -337,10 +364,19 @@ export function criarSons(opcoes = {}) {
     },
     ambiente(ligado) {
       ambQuer = !!ligado;
+      trilha?.ambiente(ambQuer);
       try { if (!ctx) return; if (!amb) { if (ambQuer) carregarAmbiente(); } else aplicarAmbiente(); } catch (e) {}
     },
+    portaRua,
+    atualizar: seguro((dt,estado={})=>{
+      if(vida.signal.aborted)return;
+      if(estado.canvas)painel=estado.canvas;
+      trilha.atualizar(dt,estado);
+      aplicarAmbiente();
+    }),
     cadeira: seguro(() => {
       if (!amostraCadeira || document.hidden) return;
+      proteger(amostraCadeira.duration+.18);
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = amostraCadeira; g.gain.value = .25;
       s.connect(g); g.connect(master); s.onended = () => g.disconnect(); s.start();
@@ -355,10 +391,10 @@ export function criarSons(opcoes = {}) {
       try { fragmento(l); } catch (e) { console.warn('[sons]', e); }
     },
     glitch: seguro(glitch),
-    pista: seguro(pista),
-    central: seguro((texto) => central(texto)),
+    pista: seguro(()=>{proteger(1.2);pista();}),
+    central: seguro((texto) => {proteger(1);central(texto);}),
     erro: seguro(erro),
-    concluir: seguro(concluir),
+    concluir: seguro(()=>{proteger(2.7);concluir();}),
     volume(v) {
       vol = Math.max(0, Math.min(1, Number(v) || 0));
       try { if (ctx) { const t = ctx.currentTime; master.gain.setTargetAtTime(vol, t, 0.05); } } catch (e) {}
@@ -366,6 +402,9 @@ export function criarSons(opcoes = {}) {
     encerrar() {
       if (vida.signal.aborted) return;
       vida.abort();
+      trilha?.encerrar();
+      if(painel?.dataset)delete painel.dataset.trilha;
+      if(lens?.timer)clearTimeout(lens.timer);
       ambQuer = lensQuer = false;
       if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
       amostraCadeira = ruido = null;

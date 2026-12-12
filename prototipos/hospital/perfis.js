@@ -185,6 +185,7 @@ export function criarPerfis() {
   atualizarPerfis();
   painel.hidden = false;
   return {
+    identificador: () => id,
     marco: () => ponto || "inicio",
     avancar(marco) {
       if (!id) return;

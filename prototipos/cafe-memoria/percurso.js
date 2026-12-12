@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from "../../demo/assets/three.module.min.js";
 import { criarPasso } from "../giro-xr.js";
+import { limitarRua } from "./porta-rua.js";
 
 // Raios já incluem folga para o corpo. A última cadeira desliza na gravação.
 const mobilia = [
@@ -10,9 +11,9 @@ const mobilia = [
 
 // Cada contato guarda uma normal unitária no piso e a distância livre.
 // O buffer é reutilizado entre passos, inclusive nos cantos de dois móveis.
-const contatos = new Float64Array(3 * (mobilia.length + 5));
+const contatos = new Float64Array(3 * (mobilia.length + 12));
 
-export function moverNoCafe(x, z, dx, dz, destino, cadeiraZ = -.55) {
+export function moverNoCafe(x, z, dx, dz, destino, cadeiraZ = -.55, portaRua = null) {
   // Subpassos impedem atravessar móveis em quadros espaçados.
   const distancia = Math.hypot(dx, dz);
   if (!Number.isFinite(distancia) || !distancia) {
@@ -46,8 +47,12 @@ export function moverNoCafe(x, z, dx, dz, destino, cadeiraZ = -.55) {
   }
   for (let i = 0; i < n; i++) {
     total = 0; vx = ux; vz = uz;
-    limitar(1, 0, x + 5.5); limitar(-1, 0, 5.56 - x);
-    limitar(0, 1, z + 3.48); limitar(0, -1, 5.72 - z);
+    limitar(0, 1, z + 3.48);
+    if (portaRua) limitarRua(x, z, portaRua.angulo, limitar);
+    else {
+      limitar(1, 0, x + 5.5); limitar(-1, 0, 5.56 - x);
+      limitar(0, -1, 5.72 - z);
+    }
     // Tampo do balcão e do caixa em padaria.js com a margem do jogador.
     const esquerda = -.14 - x, direita = x - 4.82, frente = z + 2.59;
     if (frente >= Math.max(esquerda, direita)) limitar(0, 1, frente);
@@ -81,13 +86,13 @@ export function moverNoCafe(x, z, dx, dz, destino, cadeiraZ = -.55) {
   destino.z = z;
 }
 
-export function criarCaminhadaCafe(rig, camera, canvas, cadeira) {
+export function criarCaminhadaCafe(rig, camera, canvas, cadeira, portaRua) {
   const passo = criarPasso(1.25);
   const olhar = new Quaternion(), posicao = new Vector3(), destino = new Vector3();
   function andar(sessao, dt) {
     const delta = passo.ler(sessao, olhar, dt);
     if (!delta) return;
-    moverNoCafe(posicao.x, posicao.z, delta.x, delta.z, destino, cadeira?.position.z);
+    moverNoCafe(posicao.x, posicao.z, delta.x, delta.z, destino, cadeira?.position.z, portaRua);
     rig.position.x += destino.x - posicao.x;
     rig.position.z += destino.z - posicao.z;
     canvas.dataset.posicaoX = destino.x.toFixed(3);

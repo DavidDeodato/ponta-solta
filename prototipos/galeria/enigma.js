@@ -51,6 +51,8 @@ function criarSom(indicar) {
   }
 
   function tom(destino, t, hz, final, pico, cauda) {
+    if (t<ctx.currentTime-.01) return; // Uma busca não repete os avisos anteriores.
+    t=Math.max(t,ctx.currentTime);
     const osc = ctx.createOscillator(), g = ctx.createGain();
     osc.frequency.setValueAtTime(hz,t);
     osc.frequency.exponentialRampToValueAtTime(final,t+cauda);
@@ -62,13 +64,15 @@ function criarSom(indicar) {
   }
 
   function tocar(nome, t, volume, pan, taxa=1) {
+    const agora=ctx.currentTime, deslocamento=Math.max(0,agora-t)*taxa;
+    if (deslocamento>=amostras[nome].duration) return;
     const som = ctx.createBufferSource(), g = ctx.createGain(), lugar = ctx.createStereoPanner();
     som.buffer = amostras[nome];
     som.playbackRate.value = taxa;
     g.gain.value = volume;
     lugar.pan.value = pan;
     som.connect(g).connect(lugar).connect(faixa);
-    som.start(t);
+    som.start(Math.max(agora,t),deslocamento);
   }
 
   function parar(imediato = false) {
@@ -89,7 +93,7 @@ function criarSom(indicar) {
     parar();
     faixa = ctx.createGain();
     faixa.connect(saida);
-    const inicio = ctx.currentTime+.028;
+    const inicio = ctx.currentTime+.028-leitura.t;
     const {fita, golpes, desvio} = leitura;
     const juntas = fita === "dupla";
     if (fita !== "b" && fita !== "ritmo") {
@@ -333,7 +337,7 @@ function construir(scene) {
   }
   fixo.montar(painel,"Caixa de aço esmaltado e laterais de madeira");
   const visor=superficie(painel,"Fitas da prensa",larguraTela,alturaTela,0,centroTela,.0195,1280,416);
-  const cursor = new T.Mesh(new T.PlaneGeometry(.0025,.136),new T.MeshBasicMaterial({color:0xfff9dd,toneMapped:false}));
+  const cursor = new T.Mesh(new T.PlaneGeometry(.0045,.136),new T.MeshBasicMaterial({color:0xfff9dd,toneMapped:false}));
   cursor.name="Agulha do sincronizador"; cursor.position.set(0,centroTela,.020);
   cursor.visible=false; painel.add(cursor);
   const pulsos=[147,263].map((y,i)=>{
@@ -489,6 +493,8 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
   const dados=canvas?.dataset || {};
   const som=criarSom(v => {dados.enigmaAudio=v;});
   let encerrado=false, fase="ajuste", posicao=-4, leitura=null, espera=0, tentativas=0;
+  let instante=0, ultimaFita="ritmo", ouvidoAte=0, golpeAtual=0;
+  const notas=new Set();
   const consultadas = new Set();
   let ultimaSolo = null;
   let angulo=posicao*.47, toquePlay=0, ocioso=0, ultimoTexto="", ultimaFase="", ultimoAlvo=null;
@@ -497,7 +503,7 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
   dados.enigmaErros="0";
 
   function refletir() {
-    const [texto,legenda,tom]=mensagem(fase,leitura,posicao,ocioso>=12);
+    let [texto,legenda,tom]=mensagem(fase,leitura,posicao,ocioso>=12);
     let titulo=texto;
     // A orientação fica acima das ondas, sem encobrir a legenda de cada fita.
     if (fase==="ajuste" && ultimaSolo) {
@@ -506,6 +512,19 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
       } else if (leitura) titulo="Mova a fita de Rafael com as setas.";
     }
     if (fase==="ouvindo" && tentativas) titulo="Compare o envio e o chamado.";
+    if (leitura?.pausada) {
+      const {t,golpes}=leitura;
+      const batida=golpes.find(e=>Math.abs(t-e.t)<.11);
+      titulo="Pausa  ·  "+t.toFixed(2).replace(".",",")+" s";
+      if (batida) {
+        const onde=posicao===0?"As duas fitas":batida.canal<0?"Téo":"Rafael";
+        legenda=onde+"  ·  "+(batida.i+1)+"ª batida da prensa.";
+      } else if (leitura.fita==="ritmo") {
+        legenda="Compare os três picos claros de cada fita.";
+      } else {
+        [,legenda,tom]=mensagem("ouvindo",leitura,posicao,false);
+      }
+    }
     const chave=legenda+titulo+posicao+fase+(leitura?.fita||"");
     if(chave===ultimoTexto) return;
     ultimoTexto=chave;
@@ -517,13 +536,19 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
       fita:leitura?.fita,mostrarPistas:posicao===0 || leitura?.fita==="a" || leitura?.fita==="b"});
   }
 
+  function trecho(fita,t,pausa=0) {
+    const desvio=posicao*passo;
+    return {fita,desvio,golpes:eventos(fita,desvio),t,pausa,pausada:false,programada:false,inicio:null,semAvanco:0};
+  }
+
   function ouvir(fita, pausa=0) {
     som.parar();
     ultimaSolo=fita==="a" || fita==="b" ? fita : null;
     if (ultimaSolo) consultadas.add(ultimaSolo);
-    const desvio=posicao*passo;
-    leitura={fita,desvio,golpes:eventos(fita,desvio),t:0,pausa,programada:false,inicio:null,semAvanco:0};
-    if (fita==="dupla") fase="ouvindo";
+    instante=0;
+    ultimaFita=fita;
+    leitura=trecho(fita,0,pausa);
+    if (fita==="dupla") { fase="ouvindo"; ouvidoAte=0; }
     espera=0;
     refletir();
   }
@@ -537,11 +562,17 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
   }
 
   function acionar(acao) {
+    if (!encerrado && leitura?.pausada && acao==="disco") {
+      reproduzir(true);
+      return;
+    }
     if (encerrado || fase==="resolvido" || fase==="erro" || fase==="ouvindo") return;
     som.ativar();
     if (fase==="pergunta" && (acao==="a" || acao==="b")) {
+      som.parar(); leitura=null;
       if (acao==="b") {
         fase="resolvido";
+        notas.add("Enviei o áudio antes de Rafael me chamar.");
         som.tecla("certo");
         refletir();
         aoResolver?.();
@@ -640,10 +671,10 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
   }
 
   function tocarTrecho(dt) {
-    pulsos[0].visible=pulsos[1].visible=false;
     if (fase==="erro" && (espera-=dt)<=0) ouvir("dupla");
-    if (!leitura) return 0;
+    if (!leitura || leitura.pausada) return;
     const l=leitura;
+    const anterior=l.t;
     if (!l.programada) {
       l.pausa-=dt;
       if (l.pausa>0 || (!som.pronto() && l.pausa>-.45)) return 0;
@@ -652,7 +683,7 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
     }
     if (l.inicio!==null) {
       const agora=som.agora();
-      const tempo=agora===null ? l.t : Math.max(0,agora-l.inicio);
+      const tempo=agora===null ? l.t : Math.max(l.t,agora-l.inicio);
       l.semAvanco=tempo>l.t ? 0 : l.semAvanco+dt;
       if (agora===null || l.semAvanco>=.7) {
         // Se o áudio parar, concluir pela legenda e evitar que a fila toque ao voltar.
@@ -661,6 +692,33 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
       } else l.t=tempo;
     }
     if (l.inicio===null) l.t+=dt;
+    instante=l.t=Math.min(duracao,l.t);
+    if (l.fita==="dupla" && fase==="ouvindo" && anterior<=ouvidoAte+.001) ouvidoAte=l.t;
+    if (l.fita==="a" && anterior<envio && l.t>=envio) notas.add("O sinal de envio está na fita de Téo.");
+    if (l.fita==="b" && anterior<chamado+l.desvio && l.t>=chamado+l.desvio) notas.add("Na outra fita, Rafael chama meu nome.");
+    if (l.t<duracao) return;
+    if (l.fita==="dupla" && fase==="ouvindo") {
+      // Uma busca pode pular um trecho. Antes da pergunta, ouvir o que faltou.
+      if (ouvidoAte<duracao) {
+        instante=ouvidoAte;
+        leitura=trecho("dupla",instante);
+        return;
+      }
+      notas.add("As três batidas coincidem nas duas fitas.");
+      fase="pergunta";
+    }
+    leitura=null;
+  }
+
+  // Um único desenho para a reprodução, a pausa e o arrasto nos dois sentidos.
+  function quadro() {
+    pulsos[0].visible=pulsos[1].visible=false;
+    cursor.visible=!!leitura;
+    if (!leitura) return 0;
+    const l=leitura;
+    cursor.position.x=(xTempo(l.t)/1280-.5)*larguraTela;
+    if(l.fita!=="b") bobinas[0].rotation.z=-l.t*2.5;
+    if(l.fita!=="a") bobinas[1].rotation.z=-l.t*2.5;
     let golpe=0;
     for(const evento of l.golpes) {
       const desde=l.t-evento.t;
@@ -676,12 +734,52 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
         golpe=Math.max(golpe,1-x*x);
       }
     }
-    if(l.t>=duracao) {
-      if(l.fita==="dupla") fase="pergunta";
-      leitura=null;
-    }
     return golpe;
   }
+
+  function buscar(segundos) {
+    if (encerrado || !Number.isFinite(segundos)) return;
+    som.parar(true);
+    instante=limite(segundos,0,duracao);
+    leitura=trecho(ultimaFita,instante);
+    leitura.pausada=true;
+    golpeAtual=quadro();
+    refletir();
+  }
+
+  function reproduzir(tocar) {
+    if (encerrado) return;
+    if (!tocar) {
+      if (leitura && !leitura.pausada) buscar(instante);
+      return;
+    }
+    if (leitura && !leitura.pausada) return;
+    som.ativar();
+    if (instante>=duracao) instante=0;
+    leitura=trecho(ultimaFita,instante);
+    refletir();
+  }
+
+  function examinar(ray) {
+    if (encerrado || !ray?.ray) return "";
+    const visor=ray.intersectObject(maquina.visor.plano,false)[0];
+    if(visor) {
+      if(posicao===0) return visor.uv.y>.5?"A seta marca o envio do recado.":"O balão marca o chamado de Rafael.";
+      return visor.uv.y>.5?"A fita de Téo é a referência fixa.":"Desloque a fita de Rafael até unir os picos.";
+    }
+    const id=ray.intersectObjects(alvos,false)[0]?.object.userData.acao;
+    if (!id) return "";
+    if (id==="disco") return "O disco toca as duas faixas juntas.";
+    if (id==="esquerda" || id==="direita") return "Cada toque desloca a fita em 0,3 s.";
+    if (fase==="pergunta") return "Compare o sinal de envio com o chamado.";
+    return id==="a"?"A fita A guarda o recado de Téo.":"A fita B guarda a voz de Rafael.";
+  }
+
+  const memoria={
+    estado:()=>({tempo:instante,duracao,tocando:!!leitura&&!leitura.pausada&&!encerrado,
+      notas:[...notas],titulo:"Galeria da Estação · A prensa"}),
+    buscar,reproduzir,examinar
+  };
 
   function atualizar(dt,cabeca,direcao,maos) {
     if(encerrado) return {golpe:0};
@@ -692,7 +790,8 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
       ultimoAlvo=maosNoPainel(maos);
       if(encerrado) return {golpe:0};
     } else ultimoAlvo=null;
-    const golpe=tocarTrecho(dt);
+    tocarTrecho(dt);
+    golpeAtual=quadro();
     disco.rotation.z=T.MathUtils.damp(disco.rotation.z,-angulo,19,dt);
     toquePlay=Math.max(0,toquePlay-dt);
     centro.position.z=toquePlay>0?-.006:0;
@@ -702,14 +801,8 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
       const pressionada=tecla.descer>0 || ultimoAlvo===id;
       tecla.objeto.position.z=T.MathUtils.damp(tecla.objeto.position.z,pressionada?-.009:0,35,dt);
     }
-    cursor.visible=!!leitura;
-    if (leitura) {
-      cursor.position.x=(xTempo(leitura.t)/1280-.5)*larguraTela;
-      if(leitura.fita!=="b") bobinas[0].rotation.z-=dt*2.5;
-      if(leitura.fita!=="a") bobinas[1].rotation.z-=dt*2.5;
-    }
     refletir();
-    return {golpe};
+    return {golpe:golpeAtual};
   }
 
   function encerrar() {
@@ -728,5 +821,5 @@ export function criarEnigma({scene, camera, renderer, rig, canvas, aoResolver}) 
 
   disco.rotation.z=-angulo;
   refletir();
-  return {atualizar,clicar,ativarAudio:som.ativar,encerrar};
+  return {atualizar,clicar,ativarAudio:som.ativar,encerrar,memoria,get golpe(){return golpeAtual;}};
 }

@@ -3,6 +3,7 @@ import { criarAmbiente } from "./ambiente.js";
 import { grupo,plano,mapa,texto,armarios,sinal } from "./objetos.js";
 import { armarVidro } from "./reflexo.js";
 import { criarSom,sinalAceso } from "./som.js";
+import { criarFita } from "./fita.js";
 
 const {clamp,smoothstep,lerp}=T.MathUtils;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -101,7 +102,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
   const raiz=grupo(scene);
   raiz.name="Memória 03 · Corredor de serviço";
   const ambiente=criarAmbiente(raiz),som=criarSom();
-  const {envelope}=armarios(raiz),placa=sinal(raiz);
+  const {envelope,numero}=armarios(raiz),placa=sinal(raiz);
   const espelho=armarVidro(raiz);
   const legenda=legendar(raiz),marcar=brilho(raiz),outro=brilho(raiz);
   const olhos=V(0,1.6,1.75),olhar=frente.clone(),pontoRadio=V(),dest=V(),rel=V();
@@ -128,6 +129,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
 
   let tempo=0,etapa="vidro",desde=0,limpou=Infinity;
   let canal=0,chamou=-Infinity,anterior=-Infinity,acertou=-Infinity,negou=-Infinity,reviu=-Infinity;
+  let luzVisivel=false;
   let indicio="",avisoFim=0,encerrado=false,entregue=false,libera=0;
   let viuUm=false,viuDois=false,achou=false,perto=false,olhandoTeclas=false;
   const textos={
@@ -138,6 +140,33 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     encaixar:["PATAMAR    /    01","O envelope cabe atrás da placa.","Toque na abertura para encaixar a via."],
     sair:["VIA GUARDADA    /    PATAMAR 01","O envelope ficou aqui. O vídeo está comigo.","Quando quiser descer, use a barra da porta."]
   };
+  const fita=criarFita({
+    terminou:()=>encerrado||entregue,
+    redesenhar:()=>atualizar(0,olhos,olhar,[],true),
+    examinar
+  });
+  const resultados=[];
+  function examinar(ray){
+    // A lupa lê o objeto atual. A leitura não dispara ações, não toca som
+    // nem altera o caderno enquanto a lente permanece sobre uma pista.
+    function mira(obj,filhos=false){
+      obj.updateWorldMatrix(true,filhos);
+      resultados.length=0;
+      ray.intersectObject(obj,filhos,resultados);
+      return resultados.length>0&&resultados[0].distance<3.4;
+    }
+    if(mira(numero))return "Armário 12. A via de Mauro já está comigo.";
+    if(envelope.visible&&mira(envelope,true))return "Via original do portão de carga. Mauro assinou. Para Cida.";
+    if(mira(placa,true))return etapa==="sair"?"Patamar 01. A via ficou atrás da placa.":"Os parafusos de baixo estão soltos. Há espaço atrás da placa.";
+    if(mira(espelho.selo))return "Canal 02 da supervisão. Dois bipes curtos e um longo.";
+    if(mira(alvos.um))return viuUm?"Manutenção, 01. Só chiado.":"Canal 01. Chama a manutenção.";
+    if(mira(alvos.dois))return viuDois?"Supervisão, 02. A chamada teve três pulsos.":"Canal 02. Chama a supervisão.";
+    if(etapa!=="vidro"&&mira(alvos.radio)){
+      return luzVisivel?"A luz no cinto repete o sinal da supervisão.":"O rádio está preso ao cinto. O visor está apagado.";
+    }
+    if(mira(alvos.vidro))return etapa==="vidro"?"O vidro embaçou. As marcas estão do lado de cá.":"O homem está atrás de mim. A placa da estação aparece invertida.";
+    return "";
+  }
   function aviso(frase,duracao=3.2){
     indicio=frase;avisoFim=tempo+duracao;
   }
@@ -155,16 +184,18 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
   function agir(id){
     if((tempo<libera&&id!=="radio")||encerrado||entregue)return false;
     if(!ativos.includes(alvos[id]))return false;
+    fita.acao();
     som.localizar(olhos,olhar,alvos[id].position);
     libera=tempo+.235;
     switch(id){
       case "vidro":
         if(etapa==="escolher"){
-          reviu=tempo;libera=tempo+1.32;
+          reviu=tempo;libera=tempo+1.32;fita.acao(3);
           som.tocar("canal2");aviso("O rádio no cinto responde ao canal 02.",3);
           break;
         }
-        limpou=tempo;som.tocar("vidro");mudar("chamar",.83);break;
+        limpou=tempo;som.tocar("vidro");mudar("chamar",.83);
+        fita.acao(0);fita.anotar("Vi um homem atrás de mim no reflexo.");break;
       case "um":case "dois":{
         const numero=id==="um"?1:2;
         if(etapa==="escolher"){
@@ -173,20 +204,23 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
             aviso("O 01 só chiou. Toque no vidro para ouvir de novo.",5);
           }else{
             acertou=tempo;som.tocar("descoberta");mudar("placa",.48);
+            fita.acao(5.3);fita.anotar("Quem me seguiu foi Mauro, da supervisão.");
           }
         }else{
-          canal=numero;chamou=tempo;libera=tempo+.71;
+          canal=numero;chamou=tempo;libera=tempo+.71;fita.acao(canal===2?3:2.1);
           som.tocar("canal"+canal);avisoFim=0;
         }
         break;
       }
       case "radio":
         achou=true;som.tocar("folha");
+        fita.anotar("A luz no cinto respondeu ao canal 02.");
         liberarResposta();break;
       case "placa":
-        som.tocar("placa");mudar("encaixar",.64);break;
+        som.tocar("placa");mudar("encaixar",.64);fita.acao(5.6);break;
       case "encaixar":
-        som.tocar("guardar");mudar("sair",1.32);break;
+        som.tocar("guardar");mudar("sair",1.32);fita.acao(6.5);
+        fita.anotar("Escondi a via atrás da placa do patamar 01.");break;
       case "sair":
         entregue=true;som.tocar("porta");aoConcluir?.();break;
       default:return false;
@@ -228,9 +262,13 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
       maoAnterior.set(chave,{fechada,encostou:tocou||(anterior.encostou&&d<.09)});
     }
   }
-  function atualizar(dt,cabeca,direcao,maos=[]){
+  function atualizar(dt,cabeca,direcao,maos=[],soQuadro=false){
     if(encerrado||entregue)return;
-    tempo+=clamp(Number.isFinite(dt)?dt:0,0,.15);
+    const passo=clamp(Number.isFinite(dt)?dt:0,0,.15);
+    tempo+=passo;
+    const ouvir=fita.avancar(passo);
+    const revisao=fita.revisao,quadroFita=fita.tempo;
+    if(ouvir&&viuDois)som.tocar("canal2");
     if(cabeca)olhos.copy(cabeca);
     if(direcao&&direcao.lengthSq()>.001)olhar.copy(direcao).normalize();
     const xr=!!renderer?.xr?.isPresenting||maos.some(m=>m?.frameReady);
@@ -241,31 +279,39 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     quadro.setFromRotationMatrix(mat);
     ambiente(tempo);
     const guardando=etapa==="sair";
-    const oculto=guardando&&t>=1.225;
-    placa.rotation.x=-.117-.367*(etapa==="encaixar"?smoothstep(t,0,.58):guardando?1-smoothstep(t,.82,1.23):0);
+    const instante=revisao?quadroFita-6.5:t;
+    const abertura=revisao?quadroFita-5.6:t;
+    const oculto=guardando&&instante>=1.225;
+    const inserindo=guardando&&instante>=0;
+    const erguendo=etapa==="encaixar"||guardando&&!inserindo;
+    placa.rotation.x=-.117-.367*(erguendo?smoothstep(abertura,0,.58):guardando?1-smoothstep(instante,.82,1.23):0);
     if(oculto)placa.rotation.x=-.1;
-    envelope.visible=guardando&&!oculto||(etapa==="encaixar"&&t>.42);
+    envelope.visible=inserindo&&!oculto||(erguendo&&abertura>.42);
     if(envelope.visible){
       // Passa por baixo da borda da placa antes de subir no vão da parede.
-      const u=guardando?smoothstep(t,.035,.744):0;
-      const subir=guardando?smoothstep(t,.36,.91):0;
-      const apresentar=guardando?1:smoothstep(t,.42,.76);
+      const u=inserindo?smoothstep(instante,.035,.744):0;
+      const subir=inserindo?smoothstep(instante,.36,.91):0;
+      const apresentar=inserindo?1:smoothstep(abertura,.42,.76);
       envelope.position.set(lerp(1.246,1.744,u),.555+.283*apresentar+.447*subir,-3.57);
       envelope.rotation.set(0,-Math.PI/2,.055*(1-u));
     }
     const canalAberto=canal===2&&etapa==="chamar";
     const revendo=etapa==="escolher"&&tempo-reviu<1.32;
-    const flash=revendo?sinalAceso(tempo-reviu):canalAberto&&sinalAceso(c%3.48);
-    if(etapa==="chamar"&&c>.61){
-      if(canal===1)viuUm=true;
-      if(canal===2)viuDois=true;
+    const registrado=viuDois||canal===2&&c>=.24;
+    const flash=revisao?registrado&&sinalAceso(quadroFita-3):revendo?sinalAceso(tempo-reviu):canalAberto&&sinalAceso(c%3.48);
+    if(!soQuadro&&etapa==="chamar"&&c>.61){
+      if(canal===1&&!viuUm){viuUm=true;fita.anotar("01 · Manutenção. Só ouvi chiado.");}
+      if(canal===2&&!viuDois){viuDois=true;fita.anotar("02 · Supervisão. Dois bipes curtos e um longo.");}
       liberarResposta();
     }
-    if(canalAberto&&!achou&&Math.floor(c/3.48)>anterior&&c>=3.48){
+    if(!revisao&&canalAberto&&!achou&&Math.floor(c/3.48)>anterior&&c>=3.48){
       anterior=Math.floor(c/3.48);som.tocar("canal2");
     }
     if(c<.6)anterior=0;
-    espelho.animar(tempo,tempo,tempo-limpou,flash,achou&&!revendo,olhos,pontoRadio);
+    const instanteAtor=revisao?quadroFita:tempo;
+    luzVisivel=revisao?registrado&&quadroFita>=3.24:achou||canalAberto&&c>=.24;
+    espelho.animar(instanteAtor,instanteAtor,tempo-limpou,flash,revisao?luzVisivel&&quadroFita>=6.77:achou&&!revendo,
+      olhos,pontoRadio,revisao?(registrado?quadroFita-3.24:Infinity):undefined);
     const visivel=pontoRadio.x> -1.61&&pontoRadio.x<-.09&&pontoRadio.y>1.045&&pontoRadio.y<2.15;
     alvos.radio.position.copy(pontoRadio);
     let fraseCanal="01   /   02      •      CHAMADA";
@@ -274,12 +320,15 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     else if(acertou>0)fraseCanal="02   /   MAURO   •   SUPERVISÃO";
     else if(canal===1)fraseCanal=c>.86?"01    /    SEM RETORNO":"01    /    CHAMANDO";
     else if(canal===2)fraseCanal=flash?"02    /    ▮ ▮ ▮":c<.24?"02    /    CHAMANDO":"02    /    COM RETORNO";
+    if(revisao&&registrado&&etapa!=="escolher"){
+      fraseCanal=quadroFita<3.24?"02    /    ANTES DO SINAL":flash?"02    /    ▮ ▮ ▮":"02    /    COM RETORNO";
+    }
     espelho.painel(etapa==="escolher",fraseCanal);
     ativos.length=0;
     if(etapa==="chamar"||etapa==="escolher"){
       ativos.push(alvos.um,alvos.dois);
       if(etapa==="escolher")ativos.push(alvos.vidro);
-      if(canalAberto&&c>=.24&&visivel&&!achou)ativos.unshift(alvos.radio);
+      if(canalAberto&&luzVisivel&&visivel&&!achou)ativos.unshift(alvos.radio);
     }else ativos.push(alvos[etapa]);
     for(const obj of ativos)obj.updateMatrixWorld(true);
     // Ao olhar para as teclas em XR, a faixa superior encobria a luz no cinto.
@@ -352,6 +401,11 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
       orientacao="Recue um passo para ver o vidro e os dois botões.";
     }
     const guia=!(etapa==="chamar"&&canalAberto&&!achou&&visivel&&c<7.8);
+    if(revisao&&registrado&&etapa==="chamar"&&!achou&&quadroFita<3.24){
+      linha="O rádio no cinto ainda está apagado.";
+      orientacao="Avance até o primeiro bipe ou chame o canal 02.";
+      marca.copy(alvos.dois.position);alvo2=null;
+    }
     marcar(guia?marca:null,quadro,tempo,perto,etapa==="chamar"&&canalAberto&&!achou?cores.original:cores.ouro);
     outro(alvo2,quadro,tempo+.6,perto);
     legenda.escrever(titulo,linha,orientacao,cor);
@@ -363,7 +417,7 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     const yFaixa=(xr?(olhandoTeclas?.81:.675):1.19*fov-faixa.scale.y*.56)*(emCima?1:-1);
     faixa.position.set(0,yFaixa,-1.295).applyQuaternion(quadro).add(olhos);
     faixa.quaternion.copy(quadro);
-    contatos(maos);
+    if(!soQuadro)contatos(maos);
   }
   function encerrar(){
     if(encerrado)return;
@@ -379,5 +433,5 @@ export function criarCorredor({scene,camera,renderer,rig,canvas,aoConcluir}){
     }
   }
   mudar("vidro",0);atualizar(0,olhos,olhar,[]);
-  return {atualizar,clicar,ativarAudio,encerrar,mover};
+  return {atualizar,clicar,ativarAudio,encerrar,mover,memoria:fita.memoria};
 }

@@ -151,7 +151,7 @@ export function criarInterruptor(raiz,camera) {
     if(tipo==='luz') {
       ids=['antes','depois'];
       const detalhe=vistos===3?'Os dois trechos estão disponíveis.':vistos?'Falta o outro instante.':xr?'Aproxime a mão e aperte o botão lateral.':'Clique nas duas teclas de luz.';
-      escreverPlaca('Era o mesmo homem quando a luz voltou?',detalhe,false);
+      escreverPlaca('Era o mesmo homem quando a luz voltou?',erro || detalhe,!!erro);
     } else if(tipo==='hipotese'){
       ids=['mauro','rafael','rever'];
       escreverPlaca('Quem me empurrou e levou o celular?',erro || 'E quem veio me socorrer?',!!erro);

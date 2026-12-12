@@ -68,11 +68,14 @@ function criarLinhas() {
   return linhas;
 }
 
-export function criarOnda({scene, rig}) {
+export function criarOnda({scene, rig, temporaria=false}) {
   const origem = {value: new T.Vector3()}, raio = {value: -2};
   const linhas = criarLinhas();
   scene.add(linhas);
   const pos = new T.Vector3(), preparados = new WeakMap(), imunes = new WeakMap();
+  // Uma fase pode encerrar e abrir novamente na mesma sessão. Devolver os
+  // materiais compartilhados antes de o motor liberar a cena anterior.
+  const devolver = temporaria ? [] : null;
   let tempo = 0, ativa = false, terminou = false;
   const fundoOriginal = scene.background?.isColor ? scene.background.clone() : null;
   const nevoaOriginal = scene.fog?.color.clone();
@@ -108,7 +111,14 @@ export function criarOnda({scene, rig}) {
       shader.fragmentShader = "varying vec3 pontaMundo; uniform vec3 pontaOrigem; uniform float pontaRaio;\n" +
         shader.fragmentShader.replace("#include <fog_fragment>", trechoFragmento);
     };
+    const chaveAnterior=mat.customProgramCacheKey, compilador=mat.onBeforeCompile;
     mat.customProgramCacheKey = () => chave + "/ponta-onda-1";
+    devolver?.push(()=>{
+      if(mat.onBeforeCompile!==compilador)return;
+      mat.onBeforeCompile=anterior;
+      mat.customProgramCacheKey=chaveAnterior;
+      mat.needsUpdate=true;
+    });
     mat.needsUpdate = true;
   }
   function prepararCena() {
@@ -127,10 +137,16 @@ export function criarOnda({scene, rig}) {
           copia.onBeforeCompile = gravado.anterior;
           copia.customProgramCacheKey = () => gravado.chave;
           imunes.set(mat, copia);
+          devolver?.push(()=>copia.dispose());
         }
         return imunes.get(mat);
       }
-      obj.material = Array.isArray(obj.material) ? obj.material.map(isolar) : isolar(obj.material);
+      const anterior=obj.material;
+      const separado=Array.isArray(anterior) ? anterior.map(isolar) : isolar(anterior);
+      if(separado!==anterior){
+        obj.material=separado;
+        devolver?.push(()=>{if(obj.material===separado)obj.material=anterior});
+      }
     }
   }
   prepararCena();
@@ -184,5 +200,13 @@ export function criarOnda({scene, rig}) {
     if ((!ativa && !terminou) || !obj || proteger(obj)) return false;
     return terminou || obj.getWorldPosition(pos).distanceTo(origem.value) <= raio.value;
   }
-  return {iniciar, atualizar, reiniciar, atingiu, get terminou() { return terminou; }};
+  function encerrar(){
+    if(!devolver)return;
+    reiniciar();
+    while(devolver.length)devolver.pop()();
+    linhas.removeFromParent();
+    linhas.geometry.dispose();
+    linhas.material.dispose();
+  }
+  return {iniciar, atualizar, reiniciar, atingiu, encerrar, get terminou() { return terminou; }};
 }

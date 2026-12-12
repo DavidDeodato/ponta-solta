@@ -1206,6 +1206,12 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
 
   return {
     quadro, cliquePC, arrastePC, soltarPC, sons, estado,
+    notas() {
+      return [
+        ...[...estado.pistas].map(id => PISTAS[id]?.texto),
+        ...[...estado.falhas].map(id => FALHAS[id]?.texto),
+      ].filter(Boolean);
+    },
     suspender, retomar() { suspensa = false; },
     soltarControles() { maos().forEach(liberarMao); },
     destravarAudio() { if (!suspensa) sons.destravar(); },

@@ -59,6 +59,19 @@ function criarCelular(pai) {
   c.fillStyle='white';c.textAlign='center';c.font='bold 28px Arial';c.fillText('● REC',72,35);
   c.strokeStyle='white';c.lineWidth=3;c.strokeRect(20,65,104,125);
   face(g,t.mat,0,0,.008,.086,.16);
+  const vidro=tela(144,272),ctx=vidro.g;
+  ctx.lineWidth=3;ctx.strokeStyle='#eeffff';
+  for(const linha of [
+    [0,79,24,88,43,82,58,113,101,155,107,182,144,193],
+    [43,82,58,66,63,41,108,0],[43,82,37,124,20,167,20,199,0,227],
+    [43,82,89,79,144,58],[24,88,12,64,0,60],[20,167,49,199,57,272]
+  ]){
+    ctx.beginPath();ctx.moveTo(linha[0],linha[1]);
+    for(let i=2;i<linha.length;i+=2)ctx.lineTo(linha[i],linha[i+1]);
+    ctx.stroke();
+  }
+  const trinca=face(g,vidro.mat,0,0,.0087,.086,.16);
+  trinca.name='Vidro trincado';trinca.renderOrder=2;
   caixa(g,0x141828,-.026,.063,-.01,.03,.034,.007);
   return g;
 }
@@ -149,6 +162,7 @@ function teoNoTempo(teo,t) {
   teo.sombra.scale.x=1+q*.42;
 }
 function agressao(ator,teo,celular,bolsa,led,t) {
+  celular.getObjectByName('Vidro trincado').visible=t>=2.66;
   const avanca=s(t,.54,1.68), corre=s(t,2.87,3.93), sai=s(t,6.37,8.18);
   const volta=s(t,6.04,6.88);
   const x=.53-.198*avanca+.114*corre-1.25*sai;
@@ -241,7 +255,10 @@ export function criarElenco(pai) {
     rafael.root.visible=rafael.sombra.visible=!antes;
     teoNoTempo(teo,antes?t:3.3);
     if(antes) agressao(mauro,teo,celular,bolsa,led,t);
-    else socorro(rafael,teo,t);
+    else {
+      bolsa.rotation.z=0;bolsa.position.x=-.04;
+      socorro(rafael,teo,t);
+    }
   }
   return {carregar,atualizar,encerrar(){cancelado=true;},get pronto(){return !!teo;}, get falha(){return palco.userData.falha;}};
 }

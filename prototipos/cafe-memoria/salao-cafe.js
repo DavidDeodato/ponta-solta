@@ -1,6 +1,7 @@
 import * as THREE from "../../demo/assets/three.module.min.js";
 import { criarPersonagemAnimado } from "./personagens-animados.js";
 import { criarAlcance } from "./pegada-rapaz.js";
+import { prepararCliente } from "./gestos-salao.js";
 import {
   criarAcucareiro, criarCadernoLapis, criarCelular, criarLivroAberto,
   criarLivroFechado, criarPortaGuardanapos,
@@ -229,11 +230,14 @@ export function gesticularBarista(segundos = 5, referencia = "") {
 
 // O atendente reconhece quem chegou, busca a lembrança no salão e indica
 // o pedido com a mão próxima à registradora. A mão volta à pedra entre falas.
-function atender(rig, direita, t, dt) {
+function atender(rig, direita, pano, t, dt) {
   const b = rig.bones, raiz = rig.root;
   const u = tempoGestoBarista/duracaoFala;
   const comanda = assunto === "comanda", indica = comanda || assunto === "mesa";
-  const escutar = pesoOlhar, trabalho = olhada(t + 2, 9, 3.4) * (1 - escutar);
+  const escutar = pesoOlhar;
+  const trabalho = olhada(t - 5.38, 13.8, 4.25) * (1 - escutar) * (1 - indicacao);
+  const limpar = trabalho*Math.sin((t-5.38)*3.52);
+  const receber = gesto(u,.012,.068,.13,.23);
   const k = 1-Math.exp(-dt*12);
   lembrar += ((indica ? gesto(u,.21,.285,.49,.65) : 0)-lembrar)*k;
   indicacao += ((indica ? gesto(u,.32,.445,.57,.74) : 0)-indicacao)*k;
@@ -249,22 +253,25 @@ function atender(rig, direita, t, dt) {
     olharPitch += (pitch-olharPitch)*seguir;
   }
   const respirar = Math.sin(t*1.67);
-  const giro = .24*olharYaw*escutar - .22*indicacao;
-  const inclinacao = .105 + .061*escutar + .045*trabalho + .012*respirar;
+  const giro = .24*olharYaw*escutar - .25*indicacao - .095*trabalho + .065*limpar;
+  const inclinacao = .105 + .061*escutar + .054*trabalho + .012*respirar + .031*receber;
   b.torso.rotation.set(.65*inclinacao,.38*giro,-.038*escutar+.034*indicacao);
   b.peito.rotation.set(.35*inclinacao,.62*giro,.025*indicacao);
-  const rosto = THREE.MathUtils.lerp(-.23*trabalho+.08*Math.sin(t*.51),olharYaw,escutar);
-  const altura = THREE.MathUtils.lerp(.07+.42*trabalho,olharPitch,escutar);
+  const rosto = THREE.MathUtils.lerp(-.39*trabalho+.126*limpar-.18+.064*Math.sin(t*.51),olharYaw,escutar);
+  const altura = THREE.MathUtils.lerp(.05+.51*trabalho,olharPitch,escutar);
   b.cabeca.rotation.set(
-    THREE.MathUtils.lerp(altura,comanda?.21:.09,lembrar)-inclinacao+.125*afirmacao,
-    THREE.MathUtils.lerp(rosto,comanda?-.86:-.98,lembrar)-giro,
+    THREE.MathUtils.lerp(altura,comanda?.235:.11,lembrar)-inclinacao+.125*afirmacao,
+    THREE.MathUtils.lerp(rosto,comanda?-.88:-.98,lembrar)-giro,
     .067*escutar-.104*lembrar-.021*afirmacao, "YXZ");
 
   // O cotovelo acompanha a rotação do tórax sem levar os dedos junto.
   // Deixa a mão no vão entre o moinho e o peito, até vista do caixa.
   const lateral = comanda ? .152 : .102;
-  maoBarista.set(-.205-lateral*indicacao+.043*trabalho*Math.sin(t*2.1),
-    1.2845+(comanda ? .106 : .185)*indicacao+.012*trabalho, .47-.054*indicacao);
+  const dx=.112*limpar, dz=.024*trabalho*Math.sin((t-5.38)*7.04);
+  pano.position.set(-.205+dx,1.235,.536+dz);
+  pano.rotation.y=.092+.118*limpar;
+  maoBarista.set(-.205-lateral*indicacao+dx,
+    1.296+(comanda ? .106 : .185)*indicacao+.026*receber, .47-.054*indicacao+dz);
   direita(raiz.localToWorld(maoBarista),1,-.74,-.84,-.72);
   b.antebracoD.getWorldQuaternion(qCotovelo);
   ePalma.set(-1.54+.14*indicacao,-.04-.84*indicacao,-1.39+1.42*indicacao,"YZX");
@@ -278,24 +285,15 @@ export function animarSalao(tempo) {
   ultimoTempoSalao = tempo;
   pesoOlhar += ((alvoOlhar ? 1 : 0) - pesoOlhar) * Math.min(1, dtSalao * 4);
   tempoGestoBarista += dtSalao;
-  for (const { rig, tipo, fase, direita } of vivos) {
-    const t = tempo + fase, b = rig.bones;
+  for (const { rig, tipo, fase, direita, pano, agir } of vivos) {
+    const t = tempo + fase;
     if (tipo === "barista") {
-      atender(rig, direita, t, dtSalao);
+      atender(rig, direita, pano, t, dtSalao);
       continue;
     }
     const leitura = tipo === "leitora";
     rig.posarSentado(t, leitura ? "leitura" : "celular");
-    b.peito.rotation.x += .014 * Math.sin(t * 1.5);
-    if (leitura) {
-      const ergue = olhada(t, 12, 3.4);
-      b.cabeca.rotation.y = .08 * Math.sin(t * .9) * (1 - ergue) + .40 * ergue;
-      b.cabeca.rotation.x += .025 * Math.sin(t * 1.8) * (1 - ergue) - .20 * ergue;
-    } else {
-      const ergue = olhada(t, 8, 2.6), lado = Math.floor(t / 8) % 2 ? 1 : -1;
-      b.cabeca.rotation.y = lado * .45 * ergue + .03 * Math.sin(t * .6);
-      b.cabeca.rotation.x -= .30 * ergue;
-    }
+    agir(tempo,indicacao);
   }
 }
 
@@ -305,28 +303,25 @@ function criarPessoaDaCena(tipo, dados) {
   root.name = NOMES_PESSOAS[tipo];
   root.userData.texturasProntas = rig.ready;
   const direitaDoBalcao = tipo === "barista" ? criarAlcance(rig,"D") : null;
-  vivos.push({ rig, tipo, fase: vivos.length * 2.37, direita: direitaDoBalcao });
+  const ator={ rig, tipo, fase: vivos.length * 2.37, direita: direitaDoBalcao };
+  vivos.push(ator);
   if (tipo === "barista") {
+    const pano=ator.pano=new THREE.Group();
+    pano.userData.arteLivre=true;
+    pano.name="Pano de serviço dobrado";
+    pano.position.set(-.205,1.235,.536);
+    root.add(pano);
+    box(pano,"#71958c",0,.006,0,.239,.012,.171);
+    box(pano,"#edd4a3",-.095,.0125,0,.011,.0015,.17);
     rig.posarEmPe(0);
     return root;
   }
   rig.posarSentado(0,tipo === "leitora" ? "leitura" : "celular");
   root.updateMatrixWorld(true);
-  const esquerda = root.worldToLocal(rig.pontoMao("esquerda"));
-  const direita = root.worldToLocal(rig.pontoMao("direita"));
   const leitura = tipo === "leitora";
   const item = leitura ? criarLivroAberto() : criarCelular();
-  if (leitura) {
-    item.position.copy(esquerda).lerp(direita,.5);
-    item.position.y += .014;
-    item.rotation.x = .44;
-  } else {
-    item.position.copy(direita);
-    item.position.y += .013;
-    item.rotation.x = .80;
-    item.rotation.z = Math.PI;
-  }
-  root.add(item);
+  ator.agir=prepararCliente(rig,item,leitura);
+  ator.agir(0,0);
   return root;
 }
 
@@ -393,6 +388,9 @@ export function criarConjuntoMesa(tipo) {
 }
 
 export function povoarSalao(scene) {
+  vivos.length=0;
+  alvoOlhar=null;ultimoTempoSalao=null;tempoGestoBarista=Infinity;
+  pesoOlhar=olharYaw=olharPitch=lembrar=indicacao=afirmacao=0;
   const group = new THREE.Group();
   group.name = "Clientes e objetos de mesa";
   scene.add(group);

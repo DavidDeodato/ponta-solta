@@ -1,4 +1,6 @@
 import * as T from '../../demo/assets/three.module.min.js';
+import { criarEntrada } from '../efeitos-memoria/entrada.js';
+import { criarOnda } from '../efeitos-memoria/onda.js';
 
 const etapas = {
   poscafe: ['O recibo', recibo],
@@ -263,13 +265,14 @@ function ancorar(grupo, etapa, camera, cabeca, direcao) {
   grupo.position.set(lateral * 1.55, 0, -1.55).applyQuaternion(grupo.quaternion).add(cabeca);
 }
 
-export function criarPassagem({scene, etapa}) {
+function criarLetreiro({scene, etapa}) {
   const [titulo, simbolo] = etapas[etapa];
   const reduzido = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const duracao = reduzido ? 1.82 : 2.28;
   const origem = new T.Vector3();
   let grupo = new T.Group(), placa = legenda(titulo), motivo = gravura(simbolo);
   grupo.name = 'Passagem · ' + titulo;
+  grupo.userData.imuneOnda = true;
   grupo.visible = false;
   if (placa) grupo.add(placa);
   grupo.add(motivo.relevo);
@@ -312,4 +315,75 @@ export function criarPassagem({scene, etapa}) {
   }
 
   return {atualizar, encerrar, get ativa() { return !!grupo; }};
+}
+
+// A bancada e o epílogo conservam só o fio do fragmento. Nas memórias,
+// as duas frentes são as mesmas do café, sem seu painel de retorno.
+export function criarPassagem({scene, etapa, rig, camera}) {
+  const memoria = etapa==='galeria' || etapa==='corredor' || etapa==='escada';
+  const letreiro = criarLetreiro({scene,etapa});
+  const pes = new T.Vector3();
+  let entrada, onda, aoFim;
+  let estado = memoria ? 'aguardando' : 'livre';
+  const recriando = () => estado==='aguardando' || estado==='recriando';
+  function liberarEntrada() {
+    entrada?.encerrar();
+    entrada=null;
+  }
+  function atualizar(dt,cabeca,direcao) {
+    if(estado==='encerrada' || estado==='concluida')return;
+    const passo=Number.isFinite(dt) && dt>0 ? dt : 0;
+    if(estado==='fechando'){
+      onda.atualizar(passo);
+      if(onda.terminou){
+        estado='concluida';
+        const concluir=aoFim;
+        aoFim=null;
+        concluir();
+      }
+      return;
+    }
+    if(cabeca)pes.set(cabeca.x,0,cabeca.z);
+    if(estado==='aguardando'){
+      if(!cabeca || !direcao || direcao.lengthSq()<.001)return;
+      camera ??= scene.getObjectByProperty('isPerspectiveCamera',true);
+      rig ??= camera?.parent!==scene ? camera?.parent : null;
+      entrada=criarEntrada({scene,acessoriosDoCafe:false,
+        ignorar:obj=>obj===rig || obj===camera || obj.userData.imuneOnda});
+      entrada.iniciar(pes,direcao,cabeca.y);
+      estado='recriando';
+    }
+    letreiro.atualizar(passo,cabeca,direcao);
+    if(entrada){
+      entrada.atualizar(passo);
+      if(!entrada.ativo){liberarEntrada();estado='livre'}
+    }
+  }
+  function fechar(concluir){
+    if(!memoria || estado==='encerrada')return false;
+    if(estado==='fechando' || estado==='concluida')return true;
+    if(typeof concluir!=='function')return false;
+    if(estado==='aguardando' && camera){camera.getWorldPosition(pes);pes.y=0}
+    liberarEntrada();
+    letreiro.encerrar();
+    estado='fechando';
+    aoFim=concluir;
+    onda=criarOnda({scene,rig,temporaria:true});
+    onda.iniciar(pes);
+    return true;
+  }
+  function encerrar(){
+    if(estado==='encerrada')return;
+    estado='encerrada';
+    aoFim=null;
+    liberarEntrada();
+    letreiro.encerrar();
+    onda?.encerrar();
+    onda=null;
+  }
+  return {atualizar,fechar,encerrar,
+    get ativa(){return recriando() || letreiro.ativa},
+    get recriando(){return recriando()},
+    get fechando(){return estado==='fechando'}
+  };
 }

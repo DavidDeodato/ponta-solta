@@ -1,17 +1,16 @@
 import * as THREE from '../../demo/assets/three.module.min.js';
+import { criarMonitorClinico, criarLeitorFisico, criarCartuchoMemoria, criarCartuchoDeTeste } from '../hospital/leitor.js';
 import { criarQuarto } from '../hospital/quarto.js';
 import { criarArDaSala } from '../hospital/ambientacao-clinica.js';
 
-// O tampo de Santa Luzia é o mesmo da abertura. Só o console telescópico
-// ajusta a altura no primeiro quadro válido, antes de Téo tocar no aparelho.
 const V = THREE.Vector3;
 const {clamp, smoothstep} = THREE.MathUtils;
 const TINTA = '#241d33', MARFIM = '#fff0cf', MENTA = '#a1efd1', OURO = '#ffcf69';
 const ALTURA_BASE = .974;
-const BANDEJA = new V(-.245, .0785, 1.176);
-const BOCA = new V(0, .075, 1.244);
-const LIDO = new V(0, .075, 1.176);
-const INCLINACAO = .43;
+const BANDEJA = new V(-.30, .018, 1.176);
+const BOCA = new V(0, .090, 1.191);
+const LIDO = new V(0, .089, 1.151);
+const TECLA = new V(-.03, .294, 1.187);
 const ENCOSTAR = .18;
 // Pulso relativo ao cartucho de 137 mm. O pegador do laboratório
 // espelha esta pegada na mão esquerda, inclusive o apoio do polegar.
@@ -32,60 +31,6 @@ function grupo(pai, nome, x=0, y=0, z=0) {
   g.position.set(x,y,z);
   pai.add(g);
   return g;
-}
-
-// Cada conjunto rígido é uma malha de cores por vértice, inclusive os
-// chanfros, as ranhuras e os rebites. Os letreiros são texturas do modelo.
-function ferragens(pai) {
-  const xyz=[], normais=[], cores=[];
-  const cor = new THREE.Color(), v = new V(), n = new V();
-  const matriz = new THREE.Matrix4(), normal = new THREE.Matrix3();
-  const cubo = new THREE.BoxGeometry();
-  function adicionar(geometria, tinta, x,y,z, rx=0, sx=1,sy=1,sz=1) {
-    matriz.makeRotationX(rx).scale(v.set(sx,sy,sz)).setPosition(x,y,z);
-    normal.getNormalMatrix(matriz);
-    cor.set(tinta);
-    const {position, normal:nor} = geometria.attributes, idx=geometria.index;
-    for (let i=0; i<(idx?.count ?? position.count); i++) {
-      const k=idx ? idx.getX(i) : i;
-      v.fromBufferAttribute(position,k).applyMatrix4(matriz);
-      n.fromBufferAttribute(nor,k).applyNormalMatrix(normal);
-      xyz.push(v.x,v.y,v.z); normais.push(n.x,n.y,n.z); cores.push(cor.r,cor.g,cor.b);
-    }
-    if (geometria!==cubo) geometria.dispose();
-  }
-  return {
-    placa(tinta,x,y,z,w,h,d,r=0,rx=0) {
-      if (!r) return adicionar(cubo,tinta,x,y,z,rx,w,h,d);
-      const b=Math.min(.0025, d*.24, r*.32);
-      const a=w/2-b, c=h/2-b, curva=Math.min(a,c,r-b), s=new THREE.Shape();
-      s.moveTo(-a+curva,-c); s.lineTo(a-curva,-c); s.quadraticCurveTo(a,-c,a,-c+curva);
-      s.lineTo(a,c-curva); s.quadraticCurveTo(a,c,a-curva,c);
-      s.lineTo(-a+curva,c); s.quadraticCurveTo(-a,c,-a,c-curva);
-      s.lineTo(-a,-c+curva); s.quadraticCurveTo(-a,-c,-a+curva,-c);
-      const geo = new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelThickness:b,bevelSize:b,bevelSegments:1,curveSegments:4});
-      adicionar(geo.translate(0,0,-d/2+b),tinta,x,y,z,rx);
-    },
-    eixo(tinta,x,y,z,r,h,rx=0) {
-      adicionar(new THREE.CylinderGeometry(r,r,h,16),tinta,x,y,z,rx);
-    },
-    haste(tinta,inicio,fim,r) {
-      const a=new V(...inicio), b=new V(...fim), geo=new THREE.CylinderGeometry(r,r,a.distanceTo(b),12);
-      const centro=a.clone().lerp(b,.5);
-      geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0,1,0),b.sub(a).normalize()));
-      adicionar(geo,tinta,centro.x,centro.y,centro.z);
-    },
-    fechar() {
-      cubo.dispose();
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
-      geo.setAttribute('normal',new THREE.Float32BufferAttribute(normais,3));
-      geo.setAttribute('color',new THREE.Float32BufferAttribute(cores,3));
-      const p = new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true, roughness:.72}));
-      pai.add(p);
-      return p;
-    },
-  };
 }
 
 function rotulo(pai, nome, x,y,z, w,h, largura,altura, rx=0) {
@@ -188,253 +133,37 @@ function telaPrincipal(rot, pagina) {
   });
 }
 
-function cartucho(pai, n, ativo) {
-  const g=grupo(pai,'Cartucho '+n+(n==='01'?' · Café da Estação':' · Galeria da Estação'));
-  const {placa,fechar}=ferragens(g);
-  const cor=ativo?'#ffc85f':'#77b79f', escuro=ativo?'#7d482f':'#32585a';
-  placa(escuro,0,0,0,.137,.137,.028,.011,-Math.PI/2);
-  placa(cor,0,.014,0,.13,.13,.009,.008,-Math.PI/2);
-  placa('#47364a',0,.000,.070,.097,.022,.009,.004);
-  for(let i=-5;i<=5;i++) {
-    placa('#ebac6e',i*.009,.011,-.069,.006,.009,.008);
-    placa('#a78a74',i*.007,.000,.075,.002,.012,.001);
-  }
-  fechar();
-  const papel=rotulo(g,'Etiqueta '+n,0,.019,0,.119,.118,440,440,-Math.PI/2);
-  papel.desenhar(c=>{
-    c.fillStyle=cor; c.fillRect(0,0,440,440);
-    linha(c,TINTA,18,[177,60],[220,20],[263,60]);
-    texto(c,n,220,188,219,TINTA,413,'800','center');
-    c.fillStyle=TINTA; c.fillRect(6,309,428,106);
-    texto(c,n==='01'?'CAFÉ':'GALERIA',220,358,71,cor,380,'750','center');
-  });
-  return g;
-}
-
-function faixaLuz(pai, x,y,z, w,h,d, cor) {
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:cor,toneMapped:false}));
-  m.position.set(x,y,z); pai.add(m); return m;
-}
-
 function equipamento(pai,fim) {
-  const mesa=grupo(pai,'Posto de reconstrução',0,1.18,0);
-  // Com o leitor recolhido, a bandeja também baixa para liberar o pulso.
-  // O visor e a tecla continuam na mesma altura em relação aos olhos.
-  const rebaixo=fim ? .041 : 0;
-  const bandeja=grupo(mesa,'Bandeja do console',0,-rebaixo,0);
-  const {placa,eixo,fechar}=ferragens(bandeja);
-  const painel=ferragens(mesa);
-  const cobre='#cb9673', metal='#70556a', caixa='#47394e', borracha='#2b2336';
-  const suporte=grupo(pai,'Base telescópica',0,ALTURA_BASE,1.02);
-  const base=ferragens(suporte);
-  base.placa('#695469',0,.5,0,.787,1,.335);
-  for(const x of [-.367,.367]) base.placa('#b39294',x,.5,.167,.033,1,.012);
-  base.fechar();
-  const espessura=fim ? .017 : .051;
-  placa(caixa,0,-.0085-espessura/2,1.04,.912,espessura,.476,.012);
-  placa('#d0af99',0,-.008,1.04,.909,.016,.475,.006);
-  placa(cobre,0,-.009-espessura/2,1.278,.854,.006,.003);
-  const tampo=rotulo(bandeja,'Fórmica do console',0,.00013,1.04,.904,.470,1024,532,-Math.PI/2);
-  tampo.desenhar(g=>{
-    // Oclusão de contato dos três apoios, pintada uma vez no tampo.
-    const verniz=g.createLinearGradient(0,0,119,533);
-    verniz.addColorStop(0,'#836576'); verniz.addColorStop(.56,'#c69b88'); verniz.addColorStop(1,'#e3b495');
-    g.fillStyle=verniz; g.fillRect(0,0,1024,532);
-    for(const x of [234,512,790]){
-      const largura=x===512?298:226;
-      g.shadowColor='#37253d'; g.shadowBlur=51;
-      g.fillStyle='#644353'; g.beginPath();
-      g.roundRect(x-largura/2, x===512?232:295, largura,x===512?256:201,16);
-      g.fill();
-    }
-    g.shadowBlur=0;
-    for(let lado of [50,974]){
-      g.strokeStyle='#a4746e'; g.lineWidth=3;
-      g.beginPath();g.arc(lado,485,12,0,Math.PI*2);g.stroke();
-      linha(g,'#a4746e',4,[lado-5,490],[lado+5,480]);
-    }
-  });
-  for(const x of [-.05,.05]) painel.eixo(metal,x,.18-rebaixo/2,.878,.019,.36+rebaixo);
-  // A moldura de baquelite envolve o vidro, com o filete de cobre na junção.
-  painel.placa(caixa,0,.406,.875,.905,.435,.135,.049);
-  painel.placa(cobre,0,.406,.943,.886,.417,.007,.038);
-  painel.placa('#59465e',0,.406,.951,.879,.410,.015,.034);
-  painel.placa('#201b2c',0,.406,.961,.847,.379,.014,.021);
-  for(const x of [-.427,.427]) for(const y of [.234,.578]) {
-    painel.eixo('#d6ab89',x,y,.958,.005,.003,Math.PI/2);
-    painel.placa(caixa,x,y,.960,.007,.001,.001);
-  }
-  const visor=rotulo(mesa,'Fragmentos de Téo',0,.406,.969,.818,.341,1536,640);
+  // A câmera da campanha chega em (0, olhos, 1.75). Reposicionar a sala
+  // inteira preserva o contato entre tampo, bandeja, leitor e monitor.
+  const mesa=grupo(pai,'Posto de reconstrução',0,ALTURA_BASE,0);
+  const ala=grupo(mesa,'Sala 01',7.32,-ALTURA_BASE,6.426);
+  criarQuarto(ala);
+  criarMonitorClinico(ala);
+  const {sinalizar}=criarLeitorFisico(ala);
+  const visor=rotulo(ala,'Fragmentos de Téo',-7.35,1.46,-5.355,.82,.287,1536,640);
   telaPrincipal(visor,fim?'relato':'cafe');
-  painel.placa(caixa,0,.190,.978,.837,.100,.155,.019);
-  painel.placa(borracha,0,.192,1.056,.800,.082,.012,.013);
-  for(const x of [-.374,.374]) for(let j=0;j<6;j++) painel.placa(metal,x,.167+.010*j,1.063,.027,.004,.002);
-  painel.fechar();
-  const tecla=grupo(mesa, fim?'Tecla do relato':'Guia do leitor',0,.191,1.066);
-  const corpo=ferragens(tecla);
-  corpo.placa(fim?cobre:'#32283f',0,0,0,.695,.074,.027,.012);
-  corpo.fechar();
+  const tecla=grupo(mesa,fim?'Tecla do relato':'Guia do leitor',TECLA.x,TECLA.y,TECLA.z-.014);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.695,.082,.022),new THREE.MeshStandardMaterial({color:0x34283a}));
+  tecla.add(base);
   const dica=rotulo(tecla,'Instrução de uso',0,0,.014,.675,.064,1350,128);
-  for(const lado of [-1,1]) {
-    // Gavetas inclinadas, com batente no fundo do cartucho.
-    const x=lado*.245;
-    placa('#6b5869',x,.018,1.155,.195,.034,.182,.009);
-    placa(caixa,x,.051,1.175,.188,.167,.022,.016,INCLINACAO-Math.PI/2);
-    placa(borracha,x,.021,1.252,.159,.027,.013,.005);
-    for(const dx of [-.084,.084]) placa(cobre,x+dx,.06,1.174,.009,.167,.024,.004,INCLINACAO-Math.PI/2);
-  }
-  if(fim) {
-    // Recolher o leitor e deixar espaço para o pulso abaixo da tecla.
-    // A tampa traz a grade acústica da bancada, rente ao tampo.
-    placa(caixa,0,.0015,1.138,.262,.226,.003,.015,-Math.PI/2);
-    placa(cobre,0,.003,1.138,.246,.210,.003,.012,-Math.PI/2);
-    placa('#544258',0,.005,1.138,.237,.201,.003,.009,-Math.PI/2);
-    for(let j=-8;j<=8;j++) {
-      const tamanho=.034+.058*(.5+.5*Math.cos(j*1.45))*Math.cos(j*.166);
-      placa(borracha,j*.012,.007,1.134,.007,tamanho,.002,.003,-Math.PI/2);
-    }
-    for(const x of [-.105,.105]) for(const z of [1.056,1.219]) eixo(cobre,x,.007,z,.004,.002);
-  } else {
-    // A frente fica vazada. Os trilhos sustentam o cartucho depois do encaixe.
-    placa(metal,0,.069,1.05,.264,.132,.049,.015);
-    placa('#271e30',0,.075,1.074,.205,.063,.006,.006);
-    for(const y of [.023,.123]) placa(caixa,0,y,1.149,.264,y<.1?.045:.031,.189,.011);
-    for(const x of [-.113,.113]) placa('#674f63',x,.076,1.149,.038,.077,.187,.008);
-    for(const x of [-.100,.100]) placa(cobre,x,.075,1.244,.008,.070,.005,.003);
-    for(const y of [.041,.107]) placa(cobre,0,y,1.244,.201,.006,.005,.003);
-    for(const x of [-.047,.047]) placa(cobre,x,.053,1.168,.009,.016,.133);
-    for(const x of [-.090,.090]) for(let i=0;i<4;i++) placa('#392d40',x,.139,1.164+i*.015,.045,.002,.006);
-    placa(borracha,0,.124,1.244,.126,.014,.004,.004);
-    const nome=rotulo(bandeja,'Leitor de memória',0,.140,1.187,.114,.043,396,144,-Math.PI/2);
-    nome.desenhar(c=>{
-      c.fillStyle='#332940'; c.fillRect(0,0,396,144);
-      texto(c,'LEITOR',198,69,86,'#f6d2aa',355,'750','center');
-    });
-  }
-  fechar();
-  const led=faixaLuz(bandeja,0,fim ? .007 : .124,fim ? 1.210 : 1.247,.11,fim ? .002 : .008,.005,'#79596a');
-  const guia=faixaLuz(bandeja,-.245,.020,1.260,.126,.009,.003,OURO);
-  const velho=cartucho(bandeja,'01',false);
-  velho.position.copy(BANDEJA); velho.position.x*=-1; velho.rotation.x=INCLINACAO;
-  const novo=cartucho(bandeja,'02',!fim);
-  novo.position.copy(BANDEJA); novo.rotation.x=INCLINACAO;
+
+  const teste=criarCartuchoDeTeste();
+  teste.position.set(-7.07,.992,-5.44);
+  ala.add(teste);
+  const velho=criarCartuchoMemoria();
+  velho.name='Cartucho 01 · Café da Estação';
+  velho.position.set(-7.07,.992,-5.25);
+  ala.add(velho);
+  const novo=criarCartuchoMemoria(2);
+  novo.name='Cartucho 02 · Galeria da Estação';
+  novo.position.copy(BANDEJA);
+  mesa.add(novo);
   function ajustar(y) {
     mesa.position.y=clamp(y-.408,1.045,1.325);
-    suporte.scale.y=mesa.position.y-ALTURA_BASE-rebaixo-espessura-.004;
     mesa.updateWorldMatrix(true,true);
   }
-  return {mesa,ajustar,visor,tecla,dica,novo,led,guia};
-}
-
-// O quadro iluminado e a bancada de exames retomam a sala do storyboard.
-// A mesma paisagem, agora à noite, marca o intervalo até a resposta da irmã.
-function salaDoLaboratorio(raiz,ala) {
-  const parede=ala.getObjectByName('Quarto, mobiliário e vista urbana');
-  if(parede) parede.material.color.setRGB(.80,.67,1);
-  const laboratorio=grupo(raiz,'Laboratório de Santa Luzia');
-  const {placa,eixo,haste,fechar}=ferragens(laboratorio);
-  const sombra='#392e47', violeta='#756180', ameixa='#564364', marfim='#efc1ad';
-  const bronze='#ad776c', metal='#b198ad';
-  placa(sombra,1.13,1.654,.148,.670,.781,.076,.016);
-  placa(bronze,1.13,1.654,.191,.642,.753,.011,.009);
-  placa(ameixa,1.13,1.654,.197,.635,.746,.011,.009);
-  const painel=rotulo(laboratorio,'Paisagem da Estação',1.13,1.654,.204,.596,.707,600,712);
-  function paisagem(noite) {
-    painel.desenhar((g,w,h)=>{
-      const ceu=g.createLinearGradient(0,0,40,h*.89);
-      ceu.addColorStop(0,noite?'#39365c':'#bd7e84');
-      ceu.addColorStop(.65,noite?'#856a93':'#f3ad7e');
-      ceu.addColorStop(1,noite?'#b77e88':'#ffd59e');
-      g.fillStyle=ceu;g.fillRect(0,0,w,h);
-      g.fillStyle=noite?'#e3bfbe':'#ffdf9e';
-      g.beginPath();g.arc(noite?168:350,noite?143:354,noite?55:141,0,Math.PI*2);g.fill();
-      if(noite)for(let i=0;i<18;i++) {
-        g.fillStyle=i%2?'#ffddc2':'#cfa5ba';g.fillRect((i*97)%577,20+(i*137)%284,4,4);
-      }
-      for(let i=0;i<13;i++) {
-        const y=346+(i*83)%195;
-        g.fillStyle=noite?'#685575':'#d38a78';g.fillRect(54*i-26,y,48,h-y);
-      }
-      for(let i=0;i<8;i++) {
-        const y=449+(i*39)%123;
-        g.fillStyle=noite?'#514368':'#ac7078';g.fillRect(84*i-35,y,79,h-y);
-        g.fillRect(84*i-23,y-15,52,22);
-        if(noite)for(let j=0;j<4;j++)if((i+j)%3) {
-          g.fillStyle='#e7b291';g.fillRect(84*i-21,y+20+22*j,41,9);
-        }
-      }
-      const ponte=noite?'#373054':'#815366';
-      for (const x of [219,410]) {
-        for(let j=-4;j<=4;j++) linha(g,ponte,3,[x,295],[x+j*56,588]);
-        linha(g,ponte,17,[x-8,247],[x+24,709]);
-        linha(g,ponte,17,[x+8,247],[x-24,709]);
-      }
-      linha(g,ponte,29,[-5,594],[614,594]);
-      g.fillStyle=noite?'#3c3656':'#79516a';g.fillRect(0,667,w,62);
-      // Um pendente, a árvore e as linhas da ponte enquadram o pôr do sol.
-      linha(g,ponte,7,[98,14],[98,174]);
-      g.beginPath();g.moveTo(34,221);g.quadraticCurveTo(98,116,162,221);g.closePath();g.fill();
-      linha(g,ponte,16,[98,160],[98,181]);
-      linha(g,ponte,28,[581,698],[552,360],[555,166]);
-      linha(g,ponte,15,[555,349],[502,275],[493,199]);
-      linha(g,ponte,9,[555,257],[612,196]);
-      for(const [x,y,r] of [[581,168,128],[533,106,87],[494,191,69],[571,251,58]]){
-        g.beginPath();
-        for(let j=0;j<9;j++){
-          const angulo=j*Math.PI*2/9,distancia=r*(1+.13*Math.sin(j*3.62));
-          g.lineTo(x+distancia*Math.cos(angulo),y+distancia*.78*Math.sin(angulo));
-        }
-        g.closePath();g.fill();
-      }
-      g.fillRect(0,0,w,41);
-      g.fillRect(0,0,24,h); g.fillRect(w-24,0,24,h);
-    });
-  }
-  paisagem(false);
-  // Gaveteiro e microscópio no recuo à direita. O metal não usa a cor
-  // luminosa das peças manipuláveis.
-  placa(sombra,1.029,.060,.608,.663,.104,.40,.019);
-  placa(ameixa,1.029,.494,.608,.731,.802,.465,.017);
-  for(const y of [.238,.490,.742]) {
-    placa(violeta,1.029,y,.858,.692,.237,.050,.018);
-    placa(sombra,1.029,y+.03,.884,.193,.029,.010,.006);
-    placa(metal,1.029,y+.034,.901,.146,.018,.026,.005);
-  }
-  placa(bronze,1.029,.904,.607,.806,.035,.551,.014);
-  placa(marfim,1.029,.948,.607,.814,.060,.556,.014);
-  const apoio=rotulo(laboratorio,'Apoio de exames',1.029,.9783,.607,.796,.532,768,512,-Math.PI/2);
-  apoio.desenhar(g=>{
-    const reflexo=g.createLinearGradient(174,0,298,512);
-    reflexo.addColorStop(0,'#98778b'); reflexo.addColorStop(.36,'#d0a28f'); reflexo.addColorStop(1,'#dfb4a1');
-    g.fillStyle=reflexo;g.fillRect(0,0,768,512);
-    g.fillStyle='#725364';g.shadowColor='#633f58';g.shadowBlur=47;
-    g.fillRect(92,221,284,202);g.fillRect(479,182,202,182);
-  });
-  placa(ameixa,.875,1.003,.673,.293,.039,.216,.012);
-  placa(sombra,.875,1.033,.673,.240,.036,.188,.012);
-  haste(violeta,[.979,1.03,.666],[1.005,1.263,.666],.033);
-  haste(violeta,[1.005,1.263,.666],[.867,1.326,.666],.032);
-  placa(sombra,.876,1.157,.667,.188,.023,.158,.005);
-  placa(metal,.854,1.172,.681,.095,.01,.068);
-  for(const z of [.626,.706]) {
-    eixo(sombra,.989,1.214,z,.049,.048,Math.PI/2);
-    eixo(metal,.989,1.214,z+.026,.031,.011,Math.PI/2);
-    eixo(ameixa,.989,1.214,z+.034,.019,.009,Math.PI/2);
-  }
-  eixo(metal,.857,1.265,.667,.032,.109);
-  eixo(sombra,.857,1.235,.667,.051,.024);
-  haste(metal,[.827,1.228,.667],[.810,1.193,.667],.011);
-  eixo(bronze,.856,1.209,.667,.014,.034);
-  placa(violeta,.86,1.337,.667,.108,.086,.091,.020);
-  haste(sombra,[.846,1.353,.667],[.781,1.458,.667],.025);
-  haste(metal,[.785,1.449,.667],[.775,1.465,.667],.030);
-  haste(ameixa,[.775,1.465,.667],[.763,1.484,.667],.031);
-  for(let j=0;j<3;j++) {
-    placa(['#93657a',violeta,ameixa][j],1.231,.996+j*.038,.620,.203,.036,.187,.005);
-    placa('#bba2b0',1.243,.997+j*.038,.712,.178,.023,.011);
-  }
-  fechar();
-  return ()=>paisagem(true);
+  return {mesa,ajustar,visor,tecla,dica,novo,sinalizar};
 }
 
 function montarSom() {
@@ -542,18 +271,12 @@ function descartar(raiz) {
 export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}) {
   const fim=etapa==='fim';
   const raiz=grupo(scene,'Santa Luzia · '+(fim?'Epílogo':'Depois do café'));
-  // Deixar a saída dos cabos atrás do vidro inclusive na posição sentada.
-  const ala=grupo(raiz,'Sala 01',7.39,0,6.355);
-  criarQuarto(ala);
-  const anoitecer=salaDoLaboratorio(raiz,ala);
-  const teto=new THREE.HemisphereLight(0xffefde,0xb9a4db,1.8);
-  const frente=new THREE.DirectionalLight(0xffecd0,1.35);
-  frente.position.set(-1,3,2.4);
-  const borda=new THREE.DirectionalLight(0xffbf98,.68);
-  borda.position.set(1,1,-2);
-  raiz.add(teto,frente,borda);
+  const teto=new THREE.HemisphereLight(0xffeddb,0xad91ae,1.7);
+  const frente=new THREE.DirectionalLight(0xffdebf,1.15);
+  frente.position.set(-2,4,2);
+  raiz.add(teto,frente);
   const som=montarSom();
-  const {mesa,ajustar,visor,tecla,dica,novo,led,guia}=equipamento(raiz,fim);
+  const {mesa,ajustar,visor,tecla,dica,novo,sinalizar}=equipamento(raiz,fim);
   const dados=canvas?.dataset || {};
   const alvo=new V(), de=new V(), ponto=new V();
   const giroInicial=new THREE.Quaternion(), relativa=new THREE.Quaternion(), neutra=new THREE.Quaternion();
@@ -568,8 +291,7 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
     dados.bancada=estado;
     dados.bancadaXR=xr?'sim':'nao';
     escreverTecla(dica,estado,xr,fim);
-    led.material.color.set(estado==='alinhar'||estado==='lendo'||fim?MENTA:estado==='mao'?OURO:'#895e65');
-    guia.material.color.set(estado==='bandeja'?OURO:'#876676');
+    sinalizar(fim||estado==='lendo'?'lido':estado==='alinhar'?'soltar':estado==='mao'?'aproximar':'repouso');
   }
   function mudar(novoEstado) {
     if(novoEstado===estado) return;
@@ -610,7 +332,7 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
     if(t-apertou<.48) return false;
     if(estado==='relato') {
       telaPrincipal(visor,'resposta');
-      anoitecer();
+      teto.color.set(0xbcc6ff); frente.color.set(0xffc79a);
       mudar('resposta');
     } else if(estado==='resposta') mudar('voltando');
     else return false;
@@ -649,7 +371,7 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
     const limite=estado==='alinhar' ? .135 : .103;
     alinhado=afastamento<limite && centro.z>1.13;
     if(alinhado) {
-      novo.position.set(0,.075,1.303);
+      novo.position.copy(BOCA);
       novo.quaternion.identity();
       return;
     }
@@ -695,7 +417,7 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
       for(const h of maos) {
         if(!h.frameReady || !h.tip) continue;
         const p=local(h.tip);
-        const x=Math.abs(p.x), y=Math.abs(p.y-.191), z=Math.abs(p.z-1.08);
+        const x=Math.abs(p.x-TECLA.x), y=Math.abs(p.y-TECLA.y), z=Math.abs(p.z-TECLA.z);
         if(x>.37 || y>.072 || z>.069) {
           dedosNaTecla.delete(h.side);
         } else if(dedosNaTecla.has(h.side)) {
@@ -724,7 +446,7 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
       const k=smoothstep(u,0,.4);
       novo.position.lerpVectors(de,BANDEJA,k);
       novo.position.y+=Math.sin(k*Math.PI)*.094;
-      novo.rotation.set(angulo+(INCLINACAO-angulo)*k,0,0);
+      novo.rotation.set(angulo*(1-k),0,0);
       if(k===1) mudar('bandeja');
     } else if(estado==='mao' && !dono) {
       const k=smoothstep(u,0,.24);
@@ -737,15 +459,13 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
       else {
         const erguer=smoothstep(u,0,.15), levar=smoothstep(u,.15,.4);
         novo.position.lerpVectors(de,alvo.set(-.219,.163,1.358),erguer);
-        novo.position.lerp(alvo.set(0,.075,1.358),levar);
+        novo.position.lerp(alvo.set(0,BOCA.y,1.358),levar);
         novo.position.lerp(LIDO,smoothstep(u,.4,fimCurso));
         novo.rotation.x=angulo*(1-erguer);
       }
       if(u>=fimCurso-.035 && !travou) {travou=true; som.toque(true);}
     }
-    if(estado==='bandeja') guia.material.color.set(OURO).multiplyScalar(.8+.18*Math.sin(t*4));
-    if(estado==='mao') led.material.color.set(OURO).multiplyScalar(.8+.18*Math.sin(t*5));
-    if(fim) tecla.position.z=1.066-.014*Math.max(0,Math.sin(clamp((t-apertou)*4,0,1)*Math.PI));
+    if(fim) tecla.position.z=TECLA.z-.014-.009*Math.max(0,Math.sin(clamp((t-apertou)*4,0,1)*Math.PI));
   }
   function atualizar(dt,cabeca,direcao,maos=[]) {
     if(!operando || acabou) return;
@@ -773,12 +493,12 @@ export function criarBancada({scene,camera,renderer,rig,canvas,aoConcluir,etapa}
     raio.copy(raycaster.ray);
     raio.origin.y-=mesa.position.y;
     if(raio.origin.z<1.285 || raio.origin.distanceToSquared(BOCA)>1.6**2) return false;
-    if(fim) return toca(0,.191,1.080,.35,.042,.023) && acionar();
+    if(fim) return toca(TECLA.x,TECLA.y,TECLA.z,.35,.042,.023) && acionar();
     if(estado==='bandeja' && toca(BANDEJA.x,BANDEJA.y,BANDEJA.z,.094,.075,.093)) {
       pegar(null); return true;
     }
     if(estado==='mao' && !dono) {
-      if(toca(0,.071,1.177,.139,.084,.097)) { inserir(); return true; }
+      if(toca(BOCA.x,BOCA.y,BOCA.z,.139,.084,.097)) { inserir(); return true; }
       if(toca(-.226,.105,1.236,.084,.136,.152)) { devolver(); return true; }
     }
     return false;

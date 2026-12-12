@@ -1,7 +1,7 @@
 // A chuva e as duas vozes são os mesmos takes da abertura do jogo.
 const amostras = ['chuva.mp3', 'passos.wav', 'tecido.wav', 'papel.wav', 'louca.wav', 'oito.mp3', 'prometo.mp3'];
 export function criarSons() {
-  let ctx, mix, chuva, ruido, fechado = false, jantar = false;
+  let ctx, mix, chuva, fonteChuva, ruido, fechado = false, jantar = false;
   const dados = {}, fontes = new Set();
   const abortar = new AbortController();
   const agendar = (fonte, volume, pan, atraso = 0, duracao = 0) => {
@@ -25,6 +25,7 @@ export function criarSons() {
     fonte.buffer = dados[nome];
     fonte.playbackRate.value = velocidade;
     fonte.loop = nome === 'chuva';
+    if (fonte.loop) fonteChuva = fonte;
     return agendar(fonte, volume, pan);
   }
   function nota(f, fim, volume, duracao, pan, atraso = 0, tipo = 'sine') {
@@ -105,5 +106,9 @@ export function criarSons() {
     fontes.clear();
     if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
   }
-  return {ativar, efeito, encerrar};
+  function interromperTrecho() {
+    if(fechado)return;
+    for(const f of fontes)if(f!==fonteChuva)f.stop();
+  }
+  return {ativar, efeito, interromperTrecho, encerrar};
 }

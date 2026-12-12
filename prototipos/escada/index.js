@@ -4,6 +4,7 @@ import {criarElenco} from './elenco.js';
 import {criarInterruptor} from './interruptor.js';
 import {criarSons} from './sons.js';
 import {criarJantar} from './jantar.js';
+import {criarInvestigacao} from './investigacao.js';
 import {grupo,descartar,v,suave} from './formas.js';
 
 const trechos = {
@@ -31,6 +32,7 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
   const raiz=grupo(scene,'Escada de serviço'), local=grupo(raiz,'Patamar');
   const ambiente=criarAmbiente(local);
   const elenco=criarElenco(local);
+  const livro=criarInvestigacao(local);
   const controle=criarInterruptor(raiz,camera);
   const som=criarSons();
   const jantar=criarJantar(raiz);
@@ -38,8 +40,14 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
   const lados=new Map();
   let visto=0,estado='carga',erro='',t=0,relogio=0,bloco='antes',travado=0;
   let fechado=false,concluido=false,comMao=false;
+  let tempo=0,pausa=true,previa=false,retorno='luz';
+  // O livro segue a parte assistida sem saltos. Rebobinar não apaga o que
+  // já foi visto e avançar por uma lacuna não torna o trecho concluído.
+  const assistido={antes:0,depois:0};
+  const disponivel=()=>!fechado&&!concluido&&['luz','filme','hipotese','prova'].includes(estado);
   const ativarAudio=()=>{if(!fechado && !concluido) som.ativar();};
   function transitar(destino,explicacao='') {
+    previa=false;
     estado=destino;t=0;erro=explicacao;travado=.22;
     controle.dizer('','');
     controle.painelDe(estado,visto,erro,comMao);
@@ -50,6 +58,7 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
     ativarAudio();
     if(estado==='luz' && (acao==='antes' || acao==='depois')){
       bloco=acao;
+      tempo=0;pausa=false;retorno='luz';
       som.efeito('chave');
       controle.pressionar(acao);
       transitar('filme');
@@ -63,12 +72,14 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
       som.efeito('erro');
       transitar('hipotese','Rafael chegou. Eu já estava no chão.');
     } else if(estado==='hipotese' && acao==='mauro') {
+      livro.notas.add('Mauro levou a filmagem. Rafael veio me socorrer.');
       som.efeito('acerto');
       transitar('prova');
     } else if(estado==='prova' && acao==='armario') {
       som.efeito('erro');
       transitar('prova','Rafael tirou o envelope do 12 e me entregou no corredor.');
     } else if(estado==='prova' && acao==='placa') {
+      livro.notas.add('A via assinada está atrás da placa de saída no patamar 01.');
       som.efeito('papel');
       transitar('lembrar');
     } else if(estado==='fim' && acao==='voltar') {
@@ -96,15 +107,72 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
     controle.realcar(perto);
     if(acao) acionar(acao);
   }
-  function somETexto(trecho,anterior) {
+  function somETexto(trecho,anterior,agora=t) {
     const parte=trechos[trecho];
-    for(const [quando,id] of parte.som) if(anterior<quando && t>=quando) som.efeito(id);
+    for(const [quando,id] of parte.som) if(anterior<quando && agora>=quando) som.efeito(id);
     let texto='';
-    for(const [quando,fala] of parte.legenda) if(t>=quando) texto=fala;
+    for(const [quando,fala] of parte.legenda) if(agora>=quando) texto=fala;
     let titulo=parte.titulo;
-    if(trecho==='depois' && t>=1.38) titulo='LUZ REACESA';
-    if(trecho==='jantar' && t>=.55) titulo=t<4.52?'MINHA IRMÃ   ·   DE MANHÃ':'EU   ·   DE MANHÃ';
+    if(trecho==='depois' && agora>=1.38) titulo='LUZ REACESA';
+    if(trecho==='jantar' && agora>=.55) titulo=agora<4.52?'MINHA IRMÃ   ·   DE MANHÃ':'EU   ·   DE MANHÃ';
     controle.dizer(titulo,texto,trecho==='jantar'?'#ffcc6d':undefined);
+  }
+  function mostrarQuadro() {
+    const luz=bloco==='antes'?1-suave(tempo,7.94,8.24):suave(tempo,1.31,1.44);
+    ambiente.atualizar(tempo,luz);
+    elenco.atualizar(bloco,tempo);
+  }
+  const memoria={
+    estado() {
+      const ativo=disponivel();
+      return {tempo:ativo?tempo:0,duracao:ativo?trechos[bloco].duracao:0,
+        tocando:ativo&&estado==='filme'&&!pausa,notas:[...livro.notas],
+        titulo:ativo?(bloco==='antes'?'Antes de apagar':'Ao reacender'):'Escada de serviço'};
+    },
+    buscar(segundos) {
+      if(!disponivel() || !Number.isFinite(segundos))return;
+      tempo=T.MathUtils.clamp(segundos,0,trechos[bloco].duracao);
+      previa=estado!=='filme';pausa=true;
+      som.interromperTrecho();
+      mostrarQuadro();
+      somETexto(bloco,tempo,tempo);
+      local.updateWorldMatrix(true,true);
+    },
+    reproduzir(tocar) {
+      if(!disponivel())return;
+      if(!tocar) {
+        if(!pausa)som.interromperTrecho();
+        pausa=true;
+        return;
+      }
+      if(estado==='filme' && !pausa)return;
+      ativarAudio();
+      if(tempo>=trechos[bloco].duracao)tempo=0;
+      if(estado!=='filme'){retorno=estado;transitar('filme');}
+      pausa=false;
+      mostrarQuadro();
+      somETexto(bloco,tempo,tempo);
+    },
+    examinar(ray) {
+      if(fechado || concluido || !elenco.pronto)return '';
+      return livro.examinar(ray,bloco,tempo);
+    }
+  };
+  function rodarFita(dt) {
+    if(pausa)return;
+    const de=tempo,duracao=trechos[bloco].duracao;
+    tempo=Math.min(duracao,de+dt);
+    somETexto(bloco,de,tempo);
+    if(de<=assistido[bloco]+.0001){
+      livro.registrar(bloco,de,tempo);
+      assistido[bloco]=Math.max(assistido[bloco],tempo);
+    }
+    if(tempo<duracao)return;
+    pausa=true;
+    if(assistido[bloco]>=duracao)visto|=bloco==='antes'?1:2;
+    const destino=retorno!=='luz'?retorno:visto===3?'hipotese':'luz';
+    const aviso=assistido[bloco]<duracao?'Faltou um trecho. Toque na tecla para rever.':'';
+    transitar(destino,aviso);
   }
   function atualizar(dt,cabeca,direcao,maos=[]) {
     if(fechado || concluido) return;
@@ -117,13 +185,7 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
     t+=dt;
     if(estado==='carga' && elenco.pronto) {transitar('luz');travado=0;}
     if(estado==='carga' && elenco.falha) transitar('falha');
-    if(estado==='filme') {
-      somETexto(bloco,anterior);
-      if(t>=trechos[bloco].duracao) {
-        visto|=bloco==='antes'?1:2;
-        transitar(visto===3?'hipotese':'luz');
-      }
-    }
+    if(estado==='filme')rodarFita(dt);
     if(estado==='lembrar') {
       controle.dizer('PATAMAR 01','A via assinada ficou atrás da placa de saída.');
       if(t>=3.55) {
@@ -141,17 +203,12 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
       jantar.atualizar(t+trechos.jantar.duracao);
       controle.dizer('TÉO','Vou ligar pra minha irmã. Hoje a gente janta junto.','#ffcc6d');
     }
-    if(local.visible) {
-      const filme=estado==='filme';
-      let luz=.68;
-      if(filme) luz=bloco==='antes'?1-suave(t,7.94,8.24):suave(t,1.31,1.44);
-      else if(visto===1) luz=0;
-      else if(visto) luz=.85;
-      const a=filme?bloco:visto&2?'depois':'antes';
-      const instante=filme?t:visto&2?6.89:visto?8.56:0;
+    if(estado==='filme'||previa)mostrarQuadro();
+    else if(local.visible) {
+      const luz=estado==='lembrar'?.85:tempo===0?.68:bloco==='antes'?0:.85;
       const encaixe=estado==='lembrar'?suave(t,0,.67)*(1-suave(t,2.28,3.28)):0;
       ambiente.atualizar(relogio,luz,encaixe);
-      elenco.atualizar(a,instante);
+      elenco.atualizar(bloco,tempo);
     }
     controle.painelDe(estado,visto,erro,comMao);
     controle.posicionar(dt,olhos,olhar,comMao);
@@ -166,10 +223,10 @@ export function criarEscada({scene,camera,renderer,rig,canvas,aoConcluir}) {
   function encerrar() {
     if(fechado)return;
     fechado=true;
-    lados.clear();elenco.encerrar();som.encerrar();
+    lados.clear();elenco.encerrar();som.encerrar();livro.encerrar();
     descartar(raiz);
     if(scene.background===fundo)scene.background=original.background;
     if(scene.fog===nevoa)scene.fog=original.fog;
   }
-  return {atualizar,clicar,ativarAudio,encerrar,mover};
+  return {atualizar,clicar,ativarAudio,encerrar,mover,memoria};
 }

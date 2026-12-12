@@ -132,17 +132,52 @@ function alinharPista(h, obj) {
   obj.position.copy(h.pulso).sub(desvio.copy(pulso).applyQuaternion(obj.quaternion));
 }
 
+// Posições em metros a partir do centro do objeto. O pulso segue o
+// controle. Só a peça troca de referencial para chegar à ponta dos dedos.
+function pegadaDeMesa(obj) {
+  const c = obj.userData.corpoFisica;
+  const tipo = c?.opts.pegada;
+  if (!tipo) return null;
+  let def, giro, forma;
+  if (tipo === "folha") {
+    def = pinca([.116, -.118, .054], [.233125, .243856, -.656429, .67475], .38, 1.15);
+    giro = inclinar(-.23);
+    forma = { tipo: "caixa", meio: [.059, .05, .001] };
+  } else if (tipo === "haste" || tipo === "telefone") {
+    const fina = obj.name === "Lápis sextavado";
+    const larga = tipo === "telefone";
+    const x = larga ? .099 : .079;
+    def = pinca([x, .055, .108], [-.31228, -.29173, -.6366, .64193], .357, 1.074);
+    giro = inclinar(Math.PI / 2 - .22);
+    forma = { tipo: "caixa", meio: larga ? [.037, .005, .074] : fina ? [.004, .004, .081] : [.0085, .003, .073] };
+  } else {
+    const apoio = PADRAO.xicara.pegadas.pires;
+    const raio = tipo === "prato" ? .111 : tipo === "tampa" ? .048 : .079;
+    const z = raio + .016;
+    const y = -.029 - c.h;
+    def = { ...apoio, pos: [-.133, y, z], esquerda: { ...apoio.esquerda, pos: [-.133, y, -z] } };
+    giro = PADRAO.xicara.giro;
+    forma = { tipo: "cilindro", raio, meiaAltura: c.h, eixo: "y" };
+  }
+  const local = p => new T.Vector3(...p).add(c.centroLocal).divide(obj.scale).toArray();
+  const lado = pegadaDoLado(def, "left");
+  def = { ...def, pos: local(def.pos), esquerda: { ...lado, pos: local(lado.pos) } };
+  obj.userData.formas = [{ ...forma, centro: local([0, 0, 0]) }];
+  return { def, giro };
+}
+
 export function segurarPista(h, obj, nome) {
   if (!h.modelo?.peg || !h.segurarObjeto || !h.pulso) return false;
   if (h.objetoNaMao?.() === obj) return true;
   nome ??= obj.name === "Crachá caído" ? "cracha" : obj.name === "Xícara do Téo" ? "xicara"
     : obj.name.startsWith("Comanda ") ? "comanda" : null;
-  if (!PADRAO[nome]?.giro) return false;
+  const mesa = nome ? null : pegadaDeMesa(obj);
+  if (!mesa && !PADRAO[nome]?.giro) return false;
   if (nome === "recibo") unirVersoDoRecibo(obj);
-  const def = PEGADAS[nome];
+  const def = mesa?.def ?? PEGADAS[nome];
   const pulso = new T.Vector3(...pegadaDoLado(def, h.side).pos).multiply(obj.scale);
-  apoios.set(obj, { giro: PADRAO[nome].giro, pulso });
-  prepararObjetoLab(obj, nome);
+  apoios.set(obj, { giro: mesa?.giro ?? PADRAO[nome].giro, pulso });
+  if (!mesa) prepararObjetoLab(obj, nome);
   alinharPista(h, obj);
   h.segurarObjeto(obj, def, alinharPista);
   return true;

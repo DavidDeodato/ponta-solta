@@ -4,6 +4,7 @@ import {criarPersonagemAnimado} from "./personagens-animados.js";
 import {povoarSalao} from "./salao-cafe.js";
 import {criarXicaraPires} from "./mesa-v2.js";
 import {ruaChuvosa} from "./rua-chuva.js";
+import {completarEstacao} from "./rua-estacao.js";
 import {PENDENTES, pendentes, pisoDoCafe, sombraDaCadeira, verniz, luzNoVertice, cafePassado, vidroDoCafe, arandelas} from "./luz-cafe.js";
 import {croissant, detalhesDoBalcao} from "./balcao-cafe.js";
 
@@ -113,7 +114,7 @@ function quadra(p,z,direcao) {
     for(let j=0;j<4;j++)block(rua,i%4?"#b7a3bd":"#d9ba9e",i*3.45-17.25+(j%2-.5)*.95,
       h-.67-Math.floor(j/2)*.7,12.365+(i*3%5)*.62,.46,.18,.025);
   }
-  for(const [xx,zz,altura,largura] of [[-7.2,1.82,2.5,.96],[-.85,6.96,2.9,.83],[4.28,1.86,2.23,.76],[7.9,6.97,2.57,1.05]]){
+  for(const [xx,zz,altura,largura] of [[-7.2,1.82,2.5,.96],[-.85,6.96,2.9,.83],[direcao>0?7.42:4.28,1.86,2.23,.76],[7.9,6.97,2.57,1.05]]){
     rod(rua,tronco,[xx,0,zz],[xx-.12,altura,zz],.09);
     rod(rua,tronco,[xx-.06,altura*.55,zz],[xx+.46,altura*.91,zz+.15],.044);
     lump(rua,"#637779",xx-.21,altura+.12,zz,largura,.68,.61);
@@ -140,6 +141,7 @@ function quadra(p,z,direcao) {
     for(let i=0;i<6;i++)block(travessia,"#d9ba9e",(i-2.5)*.27,-.112,0,.17,.006,3.65);
   }
   ruaChuvosa(rua,direcao);
+  if(direcao>0)completarEstacao(rua,{block,drum,rod,cut});
 }
 function poster(p,x,y,z){
   const t=canvasTex(288,390,(g,w,h)=>{g.fillStyle="#efcbb2";g.fillRect(0,0,w,h);g.fillStyle="#4a3557";g.fillRect(18,18,252,354);
@@ -461,13 +463,9 @@ function entranceDecor(p,vidroJanela){
   const dx=(PORTA_ENTRADA.x0+PORTA_ENTRADA.x1)/2,dw=PORTA_ENTRADA.x1-PORTA_ENTRADA.x0,dh=PORTA_ENTRADA.y1;
   block(p,P.deep,dx-dw/2-.06,(dh+.1)/2,z1-.06,.12,dh+.1,.16);block(p,P.deep,dx+dw/2+.06,(dh+.1)/2,z1-.06,.12,dh+.1,.16);
   block(p,P.deep,dx,dh+.08,z1-.06,dw+.24,.14,.16);
-  for(const s of [-1,1])block(p,P.plum,dx+s*(dw/2-.07),dh/2,z1-.04,.14,dh,.06);
-  block(p,P.plum,dx,.26,z1-.04,dw-.28,.52,.06);block(p,P.plum,dx,dh-.06,z1-.04,dw-.28,.12,.06);block(p,P.plum,dx,1.12,z1-.04,dw-.28,.08,.06);
-  const vidroPorta=mesh(p,plane,vidroJanela,dx,1.49,z1-.022,dw-.28,1.9,1);
-  vidroPorta.rotation.y=Math.PI;
-  for(const yy of [.95,1.45])block(p,P.gold,dx-dw/2+.24,yy,z1-.09,.03,.03,.06);
-  rod(p,P.gold,[dx-dw/2+.24,.93,z1-.12],[dx-dw/2+.24,1.47,z1-.12],.018);
-  const open=face(p,pageTexture("Aberto","ENTRE, O CAFÉ ESTÁ PASSANDO",P.coral,P.cream),dx,1.95,z1-.08,.6,.2);open.rotation.y=Math.PI;
+  // A folha e o puxador pertencem à porta articulada. Soleira sem degrau.
+  block(p,"#926559",dx,-.017,6.56,dw,.032,.20);
+  block(p,"#d0a476",dx,.002,6.62,dw,.008,.033);
   block(p,P.wine,dx,.008,z1-.42,1.2,.016,.6);
   arandelas(p,z1,{block,drum});
   // Painéis recuados sob o vidro, fora da passagem e do vão da porta.

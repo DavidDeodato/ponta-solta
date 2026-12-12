@@ -301,7 +301,17 @@ export function criarTestemunha(scene, focusZ = -.70) {
     eixo.set(Math.cos(beta), 0, -Math.sin(beta)).cross(yUp).normalize();
     qSwing.setFromAxisAngle(eixo, psi * sm(phi, .6, 1.3));
     maleta.quaternion.copy(qSwing).multiply(qYaw).multiply(qTilt);
-    if (r === rig) fecharMao(1, maleta, palm);
+    if (r === rig) {
+      fecharMao(1, maleta, palm);
+      // A mão gravada guia o centro da palma, mas os dedos agora abraçam a
+      // alça. Transferir a carga aos poucos evita um salto na saída da mesa.
+      if (t < R_ERGUE[0]+.22) {
+        caminhoRafael(t,contato).lerp(palm,sm(t,R_ERGUE[0],R_ERGUE[0]+.22));
+        punhoNaAlca(rig,maleta,contato,pulso);
+        livreRafael(scene.localToWorld(pulso),1,.66,-.58,-.70);
+        fecharMao(1,maleta,palm);
+      }
+    }
     maleta.position.copy(ALCA).applyQuaternion(maleta.quaternion).negate().add(palm);
   }
 
@@ -382,10 +392,11 @@ export function criarTestemunha(scene, focusZ = -.70) {
       const recuo = sm(t,.54,1.23);
       // Manter o punho do lado de cá da borda durante toda a virada.
       const contornar = sm(t,1.54,2.15);
-      pulso.set(-.19-.048*recuo+.087*contornar,.81-.12*recuo+.218*contornar,.08-.092*recuo+.255*contornar);
+      pulso.set(-.19-.048*recuo-.033*contornar,.81-.12*recuo+.218*contornar,.08-.092*recuo+.255*contornar);
       actor.localToWorld(pulso);
       pulso.z = Math.max(pulso.z,-.954);
-      direitaRafael(pulso,apoio,-.64+.84*contornar,-.8,-.88);
+      // O cotovelo guia a volta pelo lado de fora da costela.
+      direitaRafael(pulso,apoio,-.64-.36*contornar,-.8,-.88);
       if (livre) {
         pulso.set(.18+.087*recuo,.805-.143*recuo,.106-.154*recuo);
         livreRafael(actor.localToWorld(pulso),1-sm(t,1.19,1.81),.68,-.75,-.9);
@@ -525,16 +536,15 @@ export function criarTestemunha(scene, focusZ = -.70) {
     // Antes do contato, a mão passa pela frente da borda e desce até a pega.
     if (time <= R_ERGUE[0]) {
       const preparar = sm(time,.23,.81), descer = sm(time, R_ALCANCA[0], R_ALCANCA[1]);
-      const fechar = sm(time,.81,R_ERGUE[0]);
-      // O punho parte do colo e contorna a frente da alça. Segura o trecho
-      // mais próximo da esquerda de Rafael, onde o peso entra na mão.
+      const orientar = sm(time,.60,.915), fechar = sm(time,1.15,R_ERGUE[0]);
+      // Encaixar pela frente. Primeiro alinhar o polegar por baixo, depois
+      // envolver o couro com os outros dedos, antes de aplicar a carga.
       punhoNaAlca(rig,maleta,alcaMundo,pulso);
-      pulso.x -= .042 + .061*preparar*(1-descer);
-      pulso.y += .147*(1-descer) - .251*(1-preparar);
-      pulso.y += .003*sm(time,.96,1.10)*(1-sm(time,1.10,1.29));
-      pulso.z += .143*(1-descer) - .006;
+      pulso.x -= (.042 + .061*preparar)*(1-sm(time,.72,.985));
+      pulso.y += .147*(1-sm(time,.72,.995)) - .251*(1-preparar);
+      pulso.z += .143*(1-descer);
       livreRafael(scene.localToWorld(pulso),1,.66,-.58,-.70);
-      fecharMao(fechar,maleta);
+      fecharMao(fechar,maleta,null,orientar);
       return;
     }
     // A montagem leva a maleta; a mão vazia do fragmento é independente.

@@ -293,9 +293,9 @@ export function ruaChuvosa(rua,direcao) {
   arte.name="Rua da Estação ao entardecer";
   arte.userData.arteLivre=true;
   cidade.piso(.010,0,2.25); cidade.piso(-.113,2.39,6.54); cidade.piso(.003,6.66,9.85);
-  cidade.frente(0,12.8,24.4,92,35.6,direcao<0?0:470,265,direcao<0?1024:554,246);
+  // O céu contínuo contorna as duas quadras e a rua acessível.
   for(let i=0; i<10; i++) luzes.lajotas((i-4.5)*3.8);
-  for(const x of POSTES) luzes.frente(x+.41,1.58,6.88,3.12,3.16,405,682,319,322);
+  for(const x of POSTES) luzes.frente(x+.41,1.58,direcao>0?8.61:6.88,3.12,3.16,405,682,319,322);
 
   const copas=[];
   let loja=0, torre=0;

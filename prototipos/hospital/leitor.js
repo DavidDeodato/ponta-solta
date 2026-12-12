@@ -175,19 +175,19 @@ function montarGuias(leitor){
   return acender;
 }
 
-function etiqueta(grupo,pessoal){
+function etiqueta(grupo,pessoal,galeria=false){
   const c=document.createElement("canvas");c.width=352;c.height=272;
   const g=c.getContext("2d");
-  const tinta=pessoal?"#153f39":"#393143";
+  const tinta=galeria?"#54341e":pessoal?"#153f39":"#393143";
   g.fillStyle=tinta;g.beginPath();g.roundRect(0,0,352,272,18);g.fill();
-  g.fillStyle=pessoal?"#a9edc9":"#f9d5a5";
+  g.fillStyle=galeria?"#ffcf69":pessoal?"#a9edc9":"#f9d5a5";
   g.beginPath();g.moveTo(176,12);g.lineTo(250,83);g.lineTo(199,83);
   g.lineTo(199,113);g.lineTo(153,113);g.lineTo(153,83);g.lineTo(102,83);g.fill();
   g.textAlign="center";g.textBaseline="middle";g.fillStyle="#fff4db";
   if(pessoal){
-    g.font="700 34px system-ui";g.fillText("TÉO",57,61,80);g.fillText("01",295,61);
+    g.font="700 34px system-ui";g.fillText("TÉO",57,61,80);g.fillText(galeria?"02":"01",295,61);
   }
-  g.font="800 70px system-ui";g.fillText(pessoal?"CAFÉ":"TESTE",176,158,324);
+  g.font="800 70px system-ui";g.fillText(galeria?"GALERIA":pessoal?"CAFÉ":"TESTE",176,158,324);
   g.font="700 41px system-ui";g.fillText(pessoal?"DA ESTAÇÃO":"CORREDOR",176,227,320);
   const mapa=new T.CanvasTexture(c);mapa.colorSpace=T.SRGBColorSpace;mapa.anisotropy=4;
   const placa=new T.Mesh(new T.PlaneGeometry(.093,.072),new T.MeshBasicMaterial({map:mapa,transparent:true}));
@@ -206,7 +206,31 @@ export function criarCartuchoDeTeste(){
   return teste;
 }
 
-export function montarLeitor(scene,canvas,aoLer,aoRetirar){
+// A ala e o retorno das memórias usam as mesmas peças e o mesmo referencial.
+export function criarMonitorClinico(scene){
+  const monitor=new T.Mesh(new T.BoxGeometry(.89,.42,.042),new T.MeshStandardMaterial({color:0x564359,roughness:.82}));
+  monitor.position.set(-7.35,1.45,-5.41);scene.add(monitor);
+  // A régua avança a partir do aro inferior do monitor, acima da carenagem do leitor.
+  const regua=new T.Mesh(new T.BoxGeometry(.84,.106,.151),new T.MeshStandardMaterial({color:0x4c4154,roughness:.78}));
+  regua.position.set(-7.35,1.265,-5.339);scene.add(regua);
+  const suporteTela=new T.Mesh(new T.CylinderGeometry(.028,.045,.40,14),new T.MeshStandardMaterial({color:0x6d5d70,roughness:.76}));
+  suporteTela.position.set(-7.35,1.175,-5.53);scene.add(suporteTela);
+  return monitor;
+}
+
+export function criarCartuchoMemoria(numero=1){
+  const pessoal=new T.Group(),galeria=numero===2;
+  corpo(pessoal,[
+    [galeria?0x84552b:0x285857,[0,0,0],[.11,.019,.114]],
+    [galeria?0xffcf69:0x9fdac1,[0,.011,.001],[.105,.004,.108]],
+    [0xe1a878,[0,.014,-.047],[.099,.004,.015]],
+    [0x282b36,[0,.004,.058],[.063,.018,.008]]
+  ]);
+  etiqueta(pessoal,true,galeria);
+  return pessoal;
+}
+
+export function criarLeitorFisico(scene){
   const leitor=new T.Group();
   leitor.name="Leitor de cartucho";
   leitor.position.set(-7.32,1.01,-5.39);
@@ -215,29 +239,27 @@ export function montarLeitor(scene,canvas,aoLer,aoRetirar){
   detalhesDoLeitor(leitor);
   const sinalizar=montarGuias(leitor);
 
-  const objeto=new T.Group();
-  objeto.name="Cartucho de calibração";
-  objeto.userData.action="cartucho";
-  scene.add(objeto);
-  const teste=criarCartuchoDeTeste(),pessoal=new T.Group();
-  objeto.add(teste,pessoal);pessoal.visible=false;
-  corpo(pessoal,[
-    [0x285857,[0,0,0],[.11,.019,.114]],
-    [0x9fdac1,[0,.011,.001],[.105,.004,.108]],
-    [0xe1a878,[0,.014,-.047],[.099,.004,.015]],
-    [0x282b36,[0,.004,.058],[.063,.018,.008]]
-  ]);
-  etiqueta(pessoal,true);
-  const alvo=new T.Mesh(new T.BoxGeometry(.12,.041,.125),new T.MeshBasicMaterial({visible:false}));
-  objeto.add(alvo);
-  const repouso=new T.Vector3(-7.62,.992,-5.25), orientacao=new T.Quaternion();
-  const encaixe={position:new T.Vector3(-7.32,1.063,-5.275),quaternion:orientacao};
-  const zona=new T.Vector3(-7.32,1.064,-5.235);
-  const bandeja=new T.Group();bandeja.position.copy(repouso);scene.add(bandeja);
+  const bandeja=new T.Group();bandeja.position.set(-7.62,.992,-5.25);scene.add(bandeja);
   corpo(bandeja,[
     [caixa,[0,-.015,0],[.156,.01,.154]],
     ...[-.074,.074].map(x=>[cobre,[x,-.008,0],[.009,.015,.154]])
   ]);
+  return {leitor,sinalizar,bandeja};
+}
+
+export function montarLeitor(scene,canvas,aoLer,aoRetirar){
+  const {leitor,sinalizar,bandeja}=criarLeitorFisico(scene);
+  const objeto=new T.Group();
+  objeto.name="Cartucho de calibração";
+  objeto.userData.action="cartucho";
+  scene.add(objeto);
+  const teste=criarCartuchoDeTeste(),pessoal=criarCartuchoMemoria();
+  objeto.add(teste,pessoal);pessoal.visible=false;
+  const alvo=new T.Mesh(new T.BoxGeometry(.12,.041,.125),new T.MeshBasicMaterial({visible:false}));
+  objeto.add(alvo);
+  const repouso=bandeja.position.clone(), orientacao=new T.Quaternion();
+  const encaixe={position:new T.Vector3(-7.32,1.063,-5.275),quaternion:orientacao};
+  const zona=new T.Vector3(-7.32,1.064,-5.235);
   const mira=new T.Mesh(new T.BoxGeometry(.158,.086,.16),new T.MeshBasicMaterial({visible:false}));
   mira.position.set(0,.051,.129);
   mira.name="Entrada do leitor";

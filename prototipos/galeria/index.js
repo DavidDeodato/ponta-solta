@@ -55,12 +55,46 @@ export function criarGaleria({scene,camera,renderer,rig,canvas,aoConcluir}) {
   const ambiente=criarAmbiente(scene);
   const armario=criarArmario({scene,camera,renderer,canvas,aoConcluir},ambiente);
   const enigma=criarEnigma({scene,camera,renderer,rig,canvas,aoResolver:armario.resolver});
-  let tempo=0, encerrada=false;
+  let tempo=0, abertura=0, encerrada=false;
+  const fita=enigma.memoria;
+  const evidencias=[];
+  const memoria={
+    estado() {
+      const estado=fita.estado();
+      estado.notas.push(...evidencias);
+      return estado;
+    },
+    buscar(segundos) {
+      if (encerrada) return;
+      fita.buscar(segundos);
+      // A fita controla só o mecanismo. Chuva e porta mantêm seus relógios.
+      ambiente.atualizar(tempo,enigma.golpe,abertura);
+    },
+    reproduzir:fita.reproduzir,
+    examinar(ray) {
+      if (encerrada || !ray?.ray) return "";
+      const leitura=fita.examinar(ray);
+      if (leitura) return leitura;
+      const {prensa,porta12,envelope}=ambiente;
+      if (ray.intersectObject(prensa,true).length) return "A prensa bate uma vez e depois duas seguidas.";
+      if (envelope.visible && ray.intersectObject(envelope,true).length) return "O lacre identifica a manutenção da estação.";
+      if (ray.intersectObject(porta12,true).length) {
+        if (armario.fase==="enigma") return "O número 12 também está no verso do recibo.";
+        if (armario.fase==="destravado") return "O trinco cedeu. Abra o armário pelo puxador.";
+        return "O armário 12 fica junto à passagem de serviço.";
+      }
+      return "";
+    }
+  };
   function atualizar(dt,cabeca,direcao,maos=[]) {
     if(encerrada) return;
     tempo+=dt;
     const {golpe}=enigma.atualizar(dt,cabeca,direcao,maos);
-    const abertura=armario.atualizar(dt,cabeca,direcao,maos);
+    abertura=armario.atualizar(dt,cabeca,direcao,maos);
+    if (armario.fase==="envelope" && !evidencias.length) evidencias.push("O envelope estava no armário 12.");
+    if (canvas?.dataset?.viaPronta==="sim" && evidencias.length===1) {
+      evidencias.push("Mauro liberou o portão antes do conserto.");
+    }
     if(!encerrada) ambiente.atualizar(tempo,golpe,abertura);
   }
   function clicar(raio) {
@@ -80,5 +114,5 @@ export function criarGaleria({scene,camera,renderer,rig,canvas,aoConcluir}) {
     armario.encerrar();
     // campanha.js descarta os demais materiais e geometrias da cena após remover o rig.
   }
-  return {atualizar,clicar,ativarAudio,encerrar,mover};
+  return {atualizar,clicar,ativarAudio,encerrar,mover,memoria};
 }

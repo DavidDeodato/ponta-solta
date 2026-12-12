@@ -120,7 +120,7 @@ export function armarios(raiz){
   for(const y of [.026,.176])p.caixa(.214,y,.065,.033,.02,.064,0x9b8d78);
   p.fim({metalness:.32,roughness:.5});
   plano(porta,0,0,.038,.69,1.78,portaMetal(11));
-  plano(movel,.358,1.672,-.598,.365,.146,mapa(460,184,(g,w,h)=>{
+  const numero=plano(movel,.358,1.672,-.598,.365,.146,mapa(460,184,(g,w,h)=>{
     fundo(g,w,h,"#b4aa8d","#8c816d");
     texto(g,"12",230,93,119,"#253235");
   }));
@@ -144,7 +144,7 @@ export function armarios(raiz){
   envelope.name="Envelope da Cida";
   envelope.rotation.x=-.13;
   envelope.visible=false;
-  return {envelope};
+  return {envelope,numero};
 }
 
 export function sinal(raiz){

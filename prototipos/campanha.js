@@ -2,6 +2,9 @@ import * as T from "../demo/assets/three.module.min.js";
 import { criarGiroXR, criarPasso } from "./giro-xr.js";
 import { createHandInteraction } from "./cafe-memoria/maos-xr.js";
 import { criarPassagem } from "./galeria/passagem.js";
+import { criarKit } from "./memoria/kit.js";
+import { criarArquivo } from "./memoria/arquivo.js";
+import { criarTrilha } from "./trilha/index.js";
 
 const fases = {
   poscafe: ["Sala de reconstrução", () => import("./galeria/bancada.js").then(m => m.criarBancada)],
@@ -44,7 +47,7 @@ function montarTela(canvas) {
   return {painel, titulo:painel.querySelector("h1"), aviso:painel.querySelector("aside"), enter:painel.querySelector("#enter")};
 }
 
-export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis, antesDeEntrar, medicaoXR}={}) {
+export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis, arquivo=criarArquivo(perfis), antesDeEntrar, medicaoXR}={}) {
   if (!ordem.includes(etapa)) etapa="galeria";
   if (!renderer) {
     renderer = new T.WebGLRenderer({canvas,antialias:true});
@@ -64,6 +67,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   const cabeca=new T.Vector3(), direcao=new T.Vector3(), olhar=new T.Quaternion();
   const local=new T.Vector3(), destino=new T.Vector3(), ray=new T.Raycaster(), uv=new T.Vector2();
   const fundo=new T.Scene();
+  const semMaos=[];
   fundo.background=new T.Color(0x130e1d);
   let tela, atual, alterando=false, marca=null, ancorar=true, arraste, toqueAudio=false, fim=false;
   let sequencia=0, anterior=0;
@@ -96,16 +100,34 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   function som() {
     toqueAudio=true;
     atual?.controle.ativarAudio?.();
+    atual?.trilha.ativarAudio();
+  }
+  function passagem(scene,etapa){
+    return criarPassagem({scene,etapa,rig,camera,renderer});
+  }
+  function bloqueada(){
+    return alterando || atual.passagem.fechando || atual.passagem.recriando;
+  }
+  function mostrarFerramentas(visivel){
+    if(atual.visivel===visivel)return;
+    atual.visivel=visivel;
+    atual.kit?.visivel?.(visivel);
+    if(!visivel)arraste=null;
   }
   function mudarModo(){
     prepararVista();
-    atual.passagem?.encerrar();
-    atual.passagem=criarPassagem({scene:atual.scene,etapa:atual.etapa});
+    if(!atual.passagem.fechando){
+      atual.passagem.encerrar();
+      atual.passagem=passagem(atual.scene,atual.etapa);
+    }
+    mostrarFerramentas(!bloqueada());
     tela.painel.hidden=renderer.xr.isPresenting;
     tela.enter.disabled=false;
     if (renderer.xr.isPresenting) som();
   }
   function removerAnterior(){
+    atual?.kit?.encerrar();
+    atual?.trilha.encerrar();
     atual?.passagem?.encerrar();
     atual?.controle.encerrar?.();
     maos.reset();
@@ -135,7 +157,11 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       const aoConcluir=()=>{
         if(indice!==sequencia||alterando||fim)return;
         som();
-        abrir(ordem[ordem.indexOf(nome)+1]);
+        if(controle.memoria)arquivo.registrar(nome,controle.memoria.estado().notas);
+        const proxima=ordem[ordem.indexOf(nome)+1];
+        const continuar=()=>{if(indice===sequencia)abrir(proxima)};
+        mostrarFerramentas(false);
+        if(!atual.passagem.fechar?.(continuar))continuar();
       };
       const controle=fabrica({scene,camera,renderer,rig,canvas,aoConcluir,etapa:nome});
       if(!controle?.atualizar) throw new Error("Cena incompleta: "+nome);
@@ -147,9 +173,15 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       }
       removerAnterior();
       scene.add(rig);
-      atual={etapa:nome,scene,controle,passagem:criarPassagem({scene,etapa:nome})};
+      atual={etapa:nome,scene,controle,passagem:passagem(scene,nome),trilha:criarTrilha({etapa:nome,canvas})};
       sequencia=indice;
       prepararVista();
+      if(controle.memoria){
+        const memoria=controle.memoria;
+        memoria.historico=()=>arquivo.anteriores(nome);
+        atual.kit=criarKit({scene,rig,camera,renderer,canvas,etapa:nome,memoria});
+        mostrarFerramentas(!bloqueada());
+      }
       document.title="Ponta Solta · "+fases[nome][0];
       tela.titulo.textContent=fases[nome][0];
       tela.painel.querySelector("details").open=false;
@@ -178,11 +210,14 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   }
 
   await abrir(etapa);
+  ouvir(document,"pointerdown",e=>{
+    if(!toqueAudio && e.target.closest?.("#kit-memoria"))som();
+  });
   ouvir(window,"resize",ajustar);
   ouvir(window,"blur",()=>{arraste=null;passo.limpar()});
   ouvir(document,"visibilitychange",()=>{anterior=0;passo.limpar()});
   ouvir(canvas,"pointerdown",e=>{
-    if(renderer.xr.isPresenting||alterando||e.button!==0)return;
+    if(renderer.xr.isPresenting||bloqueada()||e.button!==0)return;
     som();
     arraste={x:e.clientX,y:e.clientY,id:e.pointerId,movido:false};
     canvas.setPointerCapture(e.pointerId);
@@ -197,14 +232,14 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   });
   ouvir(canvas,"pointerup",e=>{
     if(!arraste||arraste.id!==e.pointerId)return;
-    const clicar=!arraste.movido&&!renderer.xr.isPresenting&&!alterando;
+    const clicar=!arraste.movido&&!renderer.xr.isPresenting&&!bloqueada();
     arraste=null;
     if(!clicar)return;
     const r=canvas.getBoundingClientRect();
     uv.set(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
     camera.updateWorldMatrix(true,false);
     ray.setFromCamera(uv,camera);
-    atual.controle.clicar?.(ray);
+    if(!atual.kit?.clicar(ray))atual.controle.clicar?.(ray);
   });
   ouvir(canvas,"pointercancel",()=>{arraste=null});
   renderer.xr.addEventListener("sessionstart",mudarModo);
@@ -263,7 +298,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
         rig.position.set(-local.x, Math.max(0,1.48-local.y), 1.75-local.z);
         ancorar=false;
       }
-      giro.atualizar(frame,pose.transform,!alterando);
+      giro.atualizar(frame,pose.transform,!bloqueada());
       cabeca.copy(pose.transform.position).applyQuaternion(rig.quaternion).add(rig.position);
       olhar.copy(pose.transform.orientation).premultiply(rig.quaternion);
       rig.updateMatrixWorld(true);
@@ -271,11 +306,18 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       camera.getWorldPosition(cabeca);
       camera.getWorldQuaternion(olhar);
     }
-    if(!alterando)mover(frame?.session,dt);
-    if(xr)maos.update(frame,renderer.xr.getReferenceSpace());
+    if(!bloqueada())mover(frame?.session,dt);
+    if(xr)maos.update(frame,renderer.xr.getReferenceSpace(),dt);
     direcao.set(0,0,-1).applyQuaternion(olhar);
-    if(!alterando)atual.controle.atualizar(dt,cabeca,direcao,maos.estados());
+    const livre=!bloqueada();
+    mostrarFerramentas(livre);
+    if(livre){
+      const entrada=xr?maos.estados():semMaos;
+      const usando=atual.kit?.atualizar(dt,cabeca,direcao,entrada);
+      atual.controle.atualizar(dt,cabeca,direcao,usando?semMaos:entrada);
+    }
     if(fim)return;
+    atual.trilha.atualizar(dt,{memoria:atual.controle.memoria,transicao:!livre});
     atual.passagem?.atualizar(dt,cabeca,direcao);
     if(!atual.passagem.ativa && tela.painel.classList.contains("passagem"))tela.painel.classList.remove("passagem");
     renderer.render(atual.scene,camera);

@@ -70,7 +70,7 @@ function palavra() {
   return placa;
 }
 
-export function criarEntrada({scene,ignorar=()=>false}) {
+export function criarEntrada({scene,ignorar=()=>false,acessoriosDoCafe=true}) {
   const palco=new T.Group(), placa=palavra(), arco=arcoDoPiso();
   const ponto=new T.Mesh(new T.IcosahedronGeometry(.025,0),new T.MeshBasicMaterial({color:0xffdc9c,toneMapped:false}));
   const selo=new T.Mesh(new T.RingGeometry(.064,.069,12),new T.MeshBasicMaterial({color:0xd5b984,side:T.DoubleSide,transparent:true,depthWrite:false}));
@@ -140,7 +140,7 @@ export function criarEntrada({scene,ignorar=()=>false}) {
   function iniciar(pes,frente,altura){
     if(ativo)finalizar();
     tempo=progresso=0;ativo=true;
-    for(const nome of acessorios){
+    if(acessoriosDoCafe)for(const nome of acessorios){
       const objeto=scene.getObjectByName(nome);
       if(objeto?.visible){restaurarAcessorios.push(objeto);objeto.visible=false}
     }
@@ -191,5 +191,16 @@ export function criarEntrada({scene,ignorar=()=>false}) {
     ponto.scale.setScalar(reduced?1:.72+.24*Math.sin(progresso*13));
     selo.scale.setScalar(reduced?1:1+.34*progresso);
   }
-  return {iniciar,atualizar,get ativo(){return ativo;},get progresso(){return progresso;}};
+  function encerrar(){
+    if(ativo)finalizar();
+    palco.removeFromParent();
+    placa.material.map.dispose();
+    for(const objeto of palco.children){
+      // O Sprite do Three compartilha geometria com as outras legendas.
+      if(!objeto.isSprite)objeto.geometry.dispose();
+      objeto.material.dispose();
+    }
+    palco.clear();
+  }
+  return {iniciar,atualizar,encerrar,get ativo(){return ativo;},get progresso(){return progresso;}};
 }
