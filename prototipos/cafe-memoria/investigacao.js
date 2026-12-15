@@ -1,3 +1,4 @@
+import { criarAjuda } from "../memoria/ajuda.js";
 // Investigação dentro de uma memória (VR e PC) — fórmula usada em todas as memórias:
 //   PERGUNTA → PISTAS EM CORRENTE → FALHAS DA MONTAGEM (lupa + fita) → CONCLUSÃO → GANCHO
 // Cores fixas: DOURADO = ferramenta/ação · CIANO = original (verdade) · LILÁS = montagem da Central.
@@ -289,9 +290,14 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   abaLivro.mesh.name = "Ler caderno";
   abaLivro.mesh.position.set(-.082, .144, .011); abaLivro.mesh.renderOrder = 24;
   livro.add(capa, paginas.mesh, abaLivro.mesh);
+  const ajuda = criarAjuda(canvas);
   function ampliarCaderno(ativo) {
     abaLivro.mesh.position.x = ativo ? 0 : -.082;
     abaLivro.mesh.scale.setScalar(ativo ? .72 : 1);
+    if (estado.lendoPC && !ativo) {
+      ajuda.recolher();
+      desenharCaderno();
+    }
     estado.lendoPC = ativo;
     canvas.dataset.caderno = ativo ? "aberto" : "canto";
     abaLivro.desenhar((g, w, h) => {
@@ -322,7 +328,16 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     return ["placa4", "comanda", "cracha", "voce"].every(id => estado.pistas.has(id)) && estado.falhas.has("maleta");
   }
 
+  function dicasManuais() {
+    if (estado.introAberta || completa(estado)) return null;
+    const alvo = sugestao();
+    if (!alvo) return null;
+    if (podeResponder() && !estado.respondida)
+      return [alvo.pergunta, "Compare as mãos do rapaz na saída com o último quadro da fita."];
+    return [alvo.pergunta, alvo.dica];
+  }
   function desenharCaderno() {
+    const apoio = ajuda.consultar(dicasManuais());
     botoesResp.length = 0;
     paginas.desenhar((g, w, h) => {
       // duas folhas
@@ -333,8 +348,8 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       // --- Página esquerda: Central + perguntas com lacunas
       g.textAlign = "left";
       caixa(g, 30, 26, w / 2 - 60, 100, 14, "rgba(42,33,64,.92)", estado.novidade ? OURO : "#6a5a86", 4);
-      g.fillStyle = LILAS; g.font = "bold 23px sans-serif"; g.fillText(completa(estado) ? "MEMÓRIA RECONSTRUÍDA" : "CENTRAL", 48, 53);
-      g.fillStyle = "#fff4dc"; g.font = "bold 26px sans-serif"; quebrar(g, estado.central, 48, 84, w / 2 - 100, 29, 2);
+      g.fillStyle = LILAS; g.font = "bold 23px sans-serif"; g.fillText(apoio.texto ? "AJUDA SOLICITADA" : completa(estado) ? "MEMÓRIA RECONSTRUÍDA" : "CENTRAL", 48, 53);
+      g.fillStyle = "#fff4dc"; g.font = "bold 26px sans-serif"; quebrar(g, apoio.texto || estado.central, 48, 84, w / 2 - 100, 29, 2);
       let y = 172;
       const linha = (rot, val, ok) => {
         g.font = "bold 30px Georgia"; g.fillStyle = TINTA; g.fillText(rot, 50, y);
@@ -390,6 +405,12 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       g.font = "bold 30px Georgia"; g.fillStyle = TINTA; g.fillText(`Pistas ${estado.pistas.size}/${Object.keys(PISTAS).length}`, x0, 62);
       g.textAlign = "right"; g.fillStyle = estado.falhas.size === 3 ? "#1f7a8a" : TINTA;
       g.fillText(`Falhas da Central ${estado.falhas.size}/3`, w - 40, 62); g.textAlign = "left";
+      caixa(g, x0, 872, larg, 97, 14, "#276469");
+      g.fillStyle = "#fff4dc"; g.font = "bold 34px sans-serif";
+      g.fillText(apoio.acao || "Autonomia", x0 + 20, 915);
+      g.font = "bold 27px sans-serif";
+      g.fillText(apoio.resumo + " · só ajuda solicitada", x0 + 20, 951, larg - 40);
+      if (apoio.acao) botoesResp.push({ i: -1, u0: x0/w, u1: (x0+larg)/w, v0: .031, v1: .128 });
       let yy = 110;
       const pendente = estado.respondida && !estado.reciboLido && falhaParaInvestigar();
       if (pendente) {
@@ -412,7 +433,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       const lista = [...[...estado.falhas].map(id => ({ ...FALHAS[id], falha: true })).reverse(), ...[...estado.pistas].map(id => PISTAS[id]).reverse()];
       // Quando o espaço diminui, conservar cada prova em uma linha.
       // Assim um achado novo não empurra a primeira pista para fora da folha.
-      const passo = Math.floor((h - yy - 22) / Math.max(1, lista.length));
+      const passo = Math.floor((858 - yy) / Math.max(1, lista.length));
       for (const item of lista) {
         if (passo < 110) {
           g.fillStyle = item.falha ? "#165f75" : "#744209";
@@ -482,6 +503,11 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     }
   }
   function responder(i) {
+    if (i === -1) {
+      ajuda.pedir(dicasManuais());
+      desenharCaderno();
+      return;
+    }
     if (estado.respondida || !podeResponder()) return;
     const r = RESPOSTAS[i];
     if (!r.certa) { estado.descartadas.add(i); sons.erro(); vibrarTodas(.2, 60); anotar(r.contra, { audivel: false }); return; }
@@ -743,6 +769,10 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       else livro.position.set(Math.max(-.21, -largura * .5 + escala * .18 + .008), -.12, -.42);
       livro.quaternion.identity(); livro.scale.setScalar(escala);
       livro.visible = !estado.introAberta; perto = true;
+    }
+    if (!perto && abertura > .8 && ajuda.consultar(dicasManuais()).texto) {
+      ajuda.recolher();
+      desenharCaderno();
     }
     abertura = T.MathUtils.lerp(abertura, perto ? 1 : 0, 1 - Math.exp(-10 * dt));
     paginas.mesh.visible = abertura > .05;
@@ -1150,7 +1180,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     if (o === abaLivro.mesh) { ampliarCaderno(!estado.lendoPC); return "consumido"; }
     if (o === paginas.mesh && hit.uv) {
       const b = botoesResp.find(b => hit.uv.x > b.u0 && hit.uv.x < b.u1 && hit.uv.y > b.v0 && hit.uv.y < b.v1);
-      if (b) responder(b.i);
+      if (b && (b.i !== -1 || estado.lendoPC)) responder(b.i);
       else ampliarCaderno(!estado.lendoPC);
       return "consumido";
     }

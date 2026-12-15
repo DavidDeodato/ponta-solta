@@ -154,6 +154,7 @@ if(limite>0){
         sons.volume(.13);
         canvas.dataset.tensao="colapso";
       }});
+    canvas.dataset.duracaoMemoria=String(T.MathUtils.clamp(limite,12,3600));
     canvas.dataset.tensao="espera";
 }
 function tempoNaMemoria(dt,cabeca,direcao){

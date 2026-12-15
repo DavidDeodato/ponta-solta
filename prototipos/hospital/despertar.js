@@ -552,6 +552,7 @@ export function dirigirDespertar({scene, camera, renderer, canvas, carregarMedic
         }
       }
     },
+    pararDialogo,
     parar(){ativo=false;ala.pausarReescuta?.();pararDialogo();canvas.removeEventListener("hospital:reescuta",pararDialogo);canvas.removeEventListener("hospital:varredura",varrer);canvas.removeEventListener("hospital:fragmentos",apresentarCartuchos);recado.pause();recado.onended=recado.onerror=null;contexto?.close().catch(()=>{})}
   }
 }

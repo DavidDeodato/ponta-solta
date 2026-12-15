@@ -24,6 +24,14 @@ const frases = [
 ];
 const amostras = [52,64,50,62]; // duas regiões de piano e duas de arco, 6 s cada
 const limitar = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
+const curva=x=>{x=limitar(x);return x*x*(3-2*x);};
+// Células de oito colcheias. Os vazios deixam respirar o tema de cada lugar.
+const celulas={
+  cafe:     [0,-1,1,2,-1,1,-1,2],
+  galeria:  [0,2,-1,1,3,-1,2,-1],
+  corredor: [0,-1,0,1,-1,2,1,-1],
+  escada:   [0,1,2,-1,3,2,-1,1],
+};
 const urlTeclas = new URL('./teclas.wav',import.meta.url);
 const urlRua = new URL('../cafe-memoria/audio/clipes/rua.wav',import.meta.url);
 const urlAgua = new URL('../escada/audio/chuva.mp3',import.meta.url);
@@ -35,6 +43,9 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
   let ativo=!cafe, aberto=false, rua=0, pausa=false, transicao=false, ouvindo=false;
   let alvoRua=0, lado=0, ultimaConsulta=-1, proximo=0, compasso=0, cenaAnterior="";
   let notas=0, revelada=false, abrirAte=-1, prioridade=-1, rever=false;
+  let pressao=0, final=0, colapso=false, proximaBatida=0, batida=0, painel=canvas;
+  let acorde=0, inicioAcorde=0, anterior=0, cordas, madeira, estalo;
+  const instrumentais=new Set();
   let semente=1937+entrada*131;
   const acaso=()=>((semente=(Math.imul(semente,1664525)+1013904223)>>>0)/4294967296);
 
@@ -53,10 +64,12 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     no.connect(alvo);
     return no;
   }
-  function conectar(fonte,ultimo) {
+  function conectar(fonte,ultimo,instrumento=false) {
     vozes.add(fonte);
+    if(instrumento)instrumentais.add(fonte);
     fonte.onended=()=>{
       vozes.delete(fonte);
+      instrumentais.delete(fonte);
       fonte.disconnect();
       ultimo.disconnect();
     };
@@ -113,6 +126,22 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     musica=ganho(nivel,saida);
     piano=ganho(.92,musica);
     arco=ganho(1,musica);
+    cordas=ganho(0,musica);
+    madeira=ganho(0,musica);
+    if(celulas[etapa]){
+      // Dois pequenos impactos numa caixa de madeira, sem os agudos de um bip.
+      const sr=ctx.sampleRate;
+      estalo=ctx.createBuffer(1,Math.ceil(.083*sr),sr);
+      const amostra=estalo.getChannelData(0);
+      let ruido=0, s=743;
+      for(let i=0;i<amostra.length;i++){
+        const x=i/sr, a=2*Math.PI*x;
+        s=(Math.imul(s,1664525)+1013904223)>>>0;
+        ruido+=(s/2147483648-1-ruido)*(1-Math.exp(-15000/sr));
+        amostra[i]=(1-Math.exp(-x*5200))*(.42*Math.sin(a*920)*Math.exp(-x*190)
+          +(.25*Math.sin(a*2191)+ruido)*Math.exp(-x*235)+.31*Math.sin(a*415)*Math.exp(-x*134));
+      }
+    }
     // Reflexões assimétricas e escuras. Sem realimentação ou cauda infinita.
     for(const [tempo,pan,amp] of [[.041,-.72,.20],[.068,.73,.17],[.153,.21,.11]]) {
       const eco=ctx.createDelay(.2),lado=ctx.createStereoPanner();
@@ -161,14 +190,75 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     const g=ganho(volume,lado);
     lado.connect(sustentar?arco:piano);
     fonte.connect(g);
-    conectar(fonte,lado);
+    conectar(fonte,lado,true);
     fonte.start(t,faixa*6,5.99);
+  }
+  function toque(buffer,t,offset,razao,volume,duracao,pan,bus) {
+    const fonte=ctx.createBufferSource(), lado=ctx.createStereoPanner();
+    const g=ganho(0,lado);
+    fonte.buffer=buffer;
+    fonte.playbackRate.value=razao;
+    lado.pan.value=pan;
+    lado.connect(bus);
+    fonte.connect(g);
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(volume,t+(buffer===estalo?.0008:.014));
+    g.gain.exponentialRampToValueAtTime(.00001,t+duracao);
+    conectar(fonte,lado,true);
+    fonte.start(t,offset);
+    fonte.stop(t+duracao);
+  }
+  function pulsar(t) {
+    if(!banco || !ativo || transicao || pressao<=.01 || t+.105<proximaBatida)return;
+    const inicio=Math.max(t+.012,proximaBatida);
+    const posicao=batida%8;
+    const intervalo=(.57-.30*pressao)*pulso;
+    const grau=compassos[inicio<inicioAcorde?anterior:acorde];
+    const indice=celulas[etapa][posicao];
+    // Ataque abafado do piano em registro grave, dobrado só no clímax.
+    if(indice>=0 && (posicao%2===0 || pressao>.57)){
+      const midi=raiz+grau[indice]-(indice>1 || posicao===0?12:0);
+      const vol=(posicao===0?.106:.063)*(.88+.22*acaso());
+      toque(banco,inicio,.012,2**((midi-52)/12),vol,intervalo*2.85,(indice-1)*.22,cordas);
+      if(pressao>.84 && posicao===0)
+        toque(banco,inicio+.025,6.012,2**((raiz+grau[2]-64)/12),.037,.84,.21,cordas);
+    }
+    if(final>0 && (posicao%2===0 || (final>.73 && posicao===7))){
+      const par=posicao%4===0;
+      toque(estalo,inicio,0,(par?1:.90)+acaso()*.038,par?.088:.061,.075,par?-.15:.15,madeira);
+    }
+    batida++;
+    proximaBatida=inicio+intervalo;
+  }
+  function lerRelogio(dados,t) {
+    if(!celulas[etapa])return;
+    const bloqueada=dados?.tensao==='colapso';
+    const segundos=Number(dados?.segundos), duracao=Number(dados?.duracaoMemoria)||480;
+    const progresso=dados?.tensao==='ativa' && Number.isFinite(segundos)
+      ? limitar(1-segundos/duracao) : 0;
+    pressao=curva((progresso-.22)/.78);
+    final=curva((progresso-.87)/.13);
+    if(!pressao){proximaBatida=0;batida=0;}
+    if(bloqueada!==colapso){
+      colapso=bloqueada;
+      if(colapso){
+        // Libera até as notas futuras do compasso. A rua tem outro barramento.
+        for(const fonte of instrumentais)fonte.stop(t+.19);
+        rever=false; abrirAte=prioridade=-1;
+        proximo=0; compasso=0;
+      }
+    }
+    if(dados){
+      const valor=String(Math.round(100*pressao));
+      if(dados.trilhaPressao!==valor)dados.trilhaPressao=valor;
+    }
   }
   function compor(t) {
     const i=(entrada+compasso)%compassos.length;
+    anterior=acorde; acorde=i; inicioAcorde=t;
     const grau=compassos[i];
     const frase=frases[(compasso+entrada)%frases.length];
-    const passo=pulso*(.95+acaso()*.10);
+    const passo=pulso*(.95+acaso()*.10)*(1-.23*pressao);
     // Tempo e vozes variam independentemente da fita do jogador.
     nota(raiz+grau[0],t,.029,-.20,true);
     if(compasso%3!==1)nota(raiz+grau[1],t+2.6*passo,.018,.32,true);
@@ -193,7 +283,9 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     rever=true;
   }
   function lerEstado(e,t) {
-    const dados=(e.canvas||canvas)?.dataset;
+    painel=e.canvas||canvas;
+    const dados=painel?.dataset;
+    lerRelogio(dados,t);
     const m=e.memoria?.estado?.();
     const total=m?.notas?.length||0;
     if(etapa==="escada" && cenaAnterior==="Ao reacender" && !m?.duracao)destacar(14);
@@ -223,8 +315,9 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     if(t-ultimaConsulta<.035)return;
     lerEstado(estado,t);
     for(const agendar of paisagem)agendar();
-    if(banco && ativo && t+.24>=proximo)compor(Math.max(t+.045,proximo));
-    if(banco && rever && ativo && !ouvindo && t>=prioridade) {
+    if(!colapso && banco && ativo && t+.24>=proximo)compor(Math.max(t+.045,proximo));
+    pulsar(t);
+    if(!colapso && banco && rever && ativo && !ouvindo && t>=prioridade) {
       abrirAte=t+5.5;
       rever=false;
       nota(raiz+4,t+.13,.036,.10,true);
@@ -234,7 +327,9 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     const alvo=baixo?.15:(pausa?.62:1);
     const ganhoGeral=ativo && !transicao ? 1 : 0;
     suavizar(saida.gain,ganhoGeral,t,transicao?.065:.34);
-    suavizar(musica.gain,nivel*alvo*(1-.32*rua),t,baixo?.024:.41);
+    suavizar(musica.gain,colapso?0:nivel*alvo*(1-.32*rua),t,baixo||colapso?.024:.41);
+    suavizar(cordas.gain,pressao,t,pressao?.31:.052);
+    suavizar(madeira.gain,baixo?0:final,t,baixo||!final?.025:.15);
     suavizar(piano.gain,pausa?.065:(t<abrirAte?.51:.92),t,.21);
     suavizar(arco.gain,pausa?.83:1,t,.6);
     if(cafe) {
@@ -244,7 +339,7 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     }
     if((estado.canvas||canvas)?.dataset) {
       const dados=(estado.canvas||canvas).dataset;
-      const modo=!ativo?'espera':!banco?'carregando':transicao?'saindo':baixo?'escuta':t<abrirAte?'revelacao':pausa?'pausa':rua>.5?'rua':'tema';
+      const modo=colapso?'colapso':!ativo?'espera':!banco?'carregando':transicao?'saindo':baixo?'escuta':t<abrirAte?'revelacao':pausa?'pausa':rua>.5?'rua':'tema';
       if(dados.trilha!==modo)dados.trilha=modo;
     }
   }
@@ -254,11 +349,12 @@ export function criarTrilha({etapa='cafe',canvas,contexto,destino}={}) {
     vida.abort();
     for(const fonte of vozes){try{fonte.stop();}catch{}}
     vozes.clear();
+    instrumentais.clear();
     paisagem.length=0;
     banco=null;
     saida?.disconnect();
     if(!contexto && ctx && ctx.state!=='closed')ctx.close().catch(()=>{});
-    if(canvas?.dataset)delete canvas.dataset.trilha;
+    if(painel?.dataset){delete painel.dataset.trilha;delete painel.dataset.trilhaPressao;}
   }
   return {ativarAudio,atualizar,encerrar,destacar,revelar,
     ambiente(ligado){ativo=!!ligado;},

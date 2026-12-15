@@ -1,3 +1,4 @@
+import { criarAjuda, orientacao } from "./ajuda.js";
 import * as T from "../../demo/assets/three.module.min.js";
 
 const ouro="#ffd485", tinta="#25192f", ciano="#79eeeb";
@@ -142,6 +143,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
     if(fim||!ativo)return;
     const e=memoria.estado();
     if(i<2){
+      if(modo===0)ajuda.recolher();
       modo=modo===i?-1:i;escolhida=modo===1?mao:null;
       cursor.set(0,0);ultimoLivro="";
       pagina=0;total=1;capitulo=null;
@@ -163,14 +165,22 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
   window.addEventListener("keydown",e=>{
     if(!renderer.xr.isPresenting&&e.key==="Escape"&&modo>=0)acionar(modo);
   },{signal:controle.signal});
+  const ajuda=criarAjuda(canvas);
+  const painel=scene.getObjectByName(etapa==="escada"?"Minuteria":"Memória 03 · Corredor de serviço")?.userData;
+  const dicas=e=>orientacao(etapa,canvas.dataset,painel,e.notas);
+  const botaoAjuda=(x,y)=>pagina===0&&x>.54&&x<.95&&y>.052&&y<.15;
   function folhear(x,y){
+    if(botaoAjuda(x,y)){
+      ajuda.pedir(dicas(memoria.estado()));ultimoLivro="";return true;
+    }
     if(y<.795||y>.98||x<0||x>1)return false;
     const salto=x<.43?-1:x>.57?1:0;
     if(salto && pagina+salto>=0 && pagina+salto<total){pagina+=salto;capitulo=null;ultimoLivro="";return true;}
     return false;
   }
   function desenharLivro(e,xr){
-    const marca=[e.titulo,xr,pagina,...e.notas].join("|");if(marca===ultimoLivro)return;ultimoLivro=marca;
+    const apoio=ajuda.consultar(dicas(e));
+    const marca=[e.titulo,xr,pagina,apoio.acao,apoio.texto,...e.notas].join("|");if(marca===ultimoLivro)return;ultimoLivro=marca;
     livro.desenhar((g,w,h)=>{
       const folhas=[];
       g.font="36px Georgia";
@@ -202,7 +212,18 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
       g.fillStyle=tinta;g.font="bold 47px Georgia";g.fillText("Caderno de Téo",74,110);
       g.font="bold 34px Arial";g.fillStyle="#6f3b38";g.fillText(cap.titulo||etapa,74,166,555);
       g.fillStyle="#276469";g.fillText((ordem?"Antes":"Agora")+"  ·  "+cap.notas.length+(cap.notas.length===1?" pista":" pistas"),785,108);
+      if(!pagina){
+        g.font="29px Arial";g.fillStyle="#60404a";g.fillText(xr?"Toque em Caderno para fechar":"Clique na página para fechar",75,825,510);
+      }
       g.font="32px Arial";g.fillStyle="#60404a";g.fillText(xr?"Toque em Caderno para fechar":"Clique na página para fechar",785,163,565);
+      if(!pagina){
+        caixa(g,754,39,630,149,12,"#fbefd6");
+        if(apoio.acao){
+          caixa(g,780,48,585,86,18,"#276469");
+          g.font="bold 39px Arial";g.fillStyle="#fff1d6";g.fillText(apoio.acao,818,105);
+        }
+        g.fillStyle=tinta;g.font="bold 31px Arial";g.fillText(apoio.resumo,785,173,573);
+      }
       for(const x of [76,785]){
         g.fillStyle="#d7be96";g.fillRect(x,197,570,4);
         g.fillStyle="#a0805a35";
@@ -219,6 +240,15 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
         if(!j){g.fillStyle="#186568";g.font="bold 30px Arial";g.fillText(String(i+1).padStart(2,"0"),x,y);}
         g.fillStyle=tinta;g.font="36px Georgia";g.fillText(s,x+57,y,510);
       }));
+      if(!pagina&&apoio.texto){
+        caixa(g,753,216,631,515,18,"#f3e3c3");
+        g.fillStyle="#276469";g.font="bold 33px Arial";g.fillText("AJUDA NESTA MEMÓRIA",784,280);
+        g.fillStyle=tinta;g.font="bold 38px Georgia";
+        quebrar(g,apoio.texto,560).forEach((s,i)=>g.fillText(s,784,353+i*48));
+        g.font="30px Arial";
+        g.fillText("Só pedidos contam na autonomia.",784,630,555);
+        g.fillText("Dicas automáticas são livres.",784,676);
+      }
       g.font="bold 32px Arial";
       if(pagina>0){caixa(g,72,754,533,94,18,"#276469");g.fillStyle="#fff1d6";g.fillText("‹   Voltar",112,812);}
       if(pagina+1<total){
@@ -267,10 +297,10 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
     for(const m of maos){
       if(!m?.frameReady || m.pegadaInterrompida || m.aguardaSoltura || m.ocupada || m.closed || !m.tip){contatos.delete(m);continue;}
       const anterior=contatos.get(m);
-      if(modo===0&&livro.obj.visible&&total>1){
+      if(modo===0&&livro.obj.visible){
         livro.obj.worldToLocal(testa.copy(m.tip));
         const u=.5+testa.x/.49,v=.5-testa.y/(.49*920/1440);
-        if(Math.abs(testa.z)<.032&&u>=0&&u<=1&&v>=.795&&v<=.98){
+        if(Math.abs(testa.z)<.032&&(botaoAjuda(u,v)||(total>1&&u>=0&&u<=1&&v>=.795&&v<=.98))){
           if(anterior===-1)folhear(u,v);
           contatos.set(m,6);usando=true;continue;
         }
@@ -387,7 +417,7 @@ export function criarKit({scene,rig,camera,renderer,canvas,etapa,memoria}){
   return {atualizar,visivel,clicar(ray){
     if(fim||!ativo||renderer.xr.isPresenting||modo<0)return false;
     if(modo===0){
-      const uv=total>1&&ray.intersectObject(livro.obj,false)[0]?.uv;
+      const uv=ray.intersectObject(livro.obj,false)[0]?.uv;
       if(!uv||!folhear(uv.x,1-uv.y))acionar(0);
     }
     else {raio.ray.copy(ray.ray);examinar();}

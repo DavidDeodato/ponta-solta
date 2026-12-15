@@ -14,6 +14,7 @@ import { criarPortaHospital } from "./porta.js";
 
 
 import { criarTransicaoDeMemoria } from "./transicao-memoria.js";
+import { criarTreino } from "./treino.js";
 import { criarPrologo } from "./prologo.js";
 import { criarPerfis } from "./perfis.js";
 
@@ -146,7 +147,17 @@ const antesDoCafe=parametros.get("slice")==="antes-do-cafe";
 const prologo=!antesDoCafe && parametros.get("historia")==="1"
   ? criarPrologo(canvas,despertarNoLeito) : null;
 const perfis=prologo ? criarPerfis() : null;
-let partidaIniciada=false;
+let partidaIniciada=false, treino=null, abrirTreino=false;
+canvas.addEventListener("hospital:treino",()=>{abrirTreino=true});
+function calibrar(vista){
+  abrirTreino=false;
+  drag=null;percurso.limparTeclas();cena.pararDialogo();cena.pausar();
+  treino=criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair(ok){
+    treino=null;drag=null;percurso.limparTeclas();
+    for(const h of gloves){h.touch=null;h.podeConfirmar=false}
+    cena.retomar();ala.voltarTreino(ok);
+  }});
+}
 function prepararElencoXR(){
   return import("../cafe-memoria/personagens-xr/carregar.js").then(m=>m.carregarPersonagensXR());
 }
@@ -320,7 +331,7 @@ window.addEventListener("resize",resize);
 function pausarHospital(){
   if(pausado || returned)return;
   medicaoXR?.pausar();
-  pausado=true;pausarRelogio();cena.pausar();percurso.limparTeclas();drag=null;
+  pausado=true;pausarRelogio();cena.pausar();treino?.pausar();percurso.limparTeclas();drag=null;
   if(prologo?.ativo)prologo.pausar();
   telefone.devolver();leitor.cancelar(relogio());
   for(const h of gloves){h.touch=null;h.aperto=false;h.pontaNaTela=false;grupoDaMao(h).visible=false}
@@ -380,7 +391,7 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=()=>{drag=null};
 function tecla(e){
-  if(pausado)return;
+  if(pausado||treino)return;
   if(e.key==="Escape"){
     if(telefone.estado==="leitura")telefone.devolver();
     if(leitor.nivel==="exame")leitor.devolver(relogio());
@@ -409,9 +420,11 @@ function iniciarCena(){
   retomarHospital();
   entrada.hidden=true;
   document.querySelector("#erro").textContent="";
+  if(treino){treino.retomar();return}
   if(!partidaIniciada){
     perfis?.travar();
     partidaIniciada=true;
+    if(parametros.get("slice")==="treino"){despertarNoLeito(true);return}
     const salvo=perfis?.marco() ?? "inicio";
     if(["poscafe","galeria","corredor","escada","fim"].includes(salvo)){retomarCapitulo(salvo);return}
     if(salvo==="cafe")retomandoCafe=true;
@@ -462,12 +475,12 @@ renderer.setAnimationLoop((timestamp,frame)=>{
   const space=renderer.xr.getReferenceSpace(),pose=frame.getViewerPose(space);
   medicaoXR?.quadro(timestamp,frame,loading?"Entrada na memória":prologo?.ativo?"Abertura":canvas.dataset.percursoHospital,!!pose);
   if(pose&&anchor){rig.position.copy(pose.transform.position).applyQuaternion(rig.quaternion).negate().add(destinoXR);anchor=false}
-  percurso.orientarXR(frame,pose?.transform,!loading && !prologo?.ativo);
+  percurso.orientarXR(frame,pose?.transform,!loading && !prologo?.ativo && !treino);
   if(pose){
    poseAtual=pose.transform;
    rig.localToWorld(observadorXR.position.copy(poseAtual.position));
    observadorXR.quaternion.copy(poseAtual.orientation).premultiply(rig.quaternion);observadorXR.updateMatrixWorld();
-   if(!prologo?.ativo){
+   if(!prologo?.ativo && !treino){
      percurso.atualizar(observadorXR,frame,poseAtual,time,loading?0:dt,ala.posicaoNPC);
      rig.localToWorld(observadorXR.position.copy(poseAtual.position));
      observadorXR.updateMatrixWorld();
@@ -498,7 +511,7 @@ renderer.setAnimationLoop((timestamp,frame)=>{
     rig.localToWorld(hand.pos.copy(transform.position));
     const grip=source.gamepad.buttons[1];
     const pressionado=!!(grip?.pressed || grip?.value>(hand.aperto?.25:.52));
-    if(pressionado&&!hand.aperto&&!loading){
+    if(!treino&&pressionado&&!hand.aperto&&!loading){
       const pegouCartucho=leitor.objeto.visible && leitor.pegar(side,hand.pos,hand.rot,relogio());
       if(!pegouCartucho)telefone.pegar(side,hand.pos,hand.rot);
     }
@@ -517,6 +530,10 @@ renderer.setAnimationLoop((timestamp,frame)=>{
     else{
       glove.fromController(transform,pressionado?poses.grab:poses.relaxed,points);
       glove.draw(points);
+    }
+    if(treino){
+      treino.mao(side,hand.pos,rig.localToWorld(contactPoint.copy(points[indexTip])),pressionado);
+      continue;
     }
     leitor.seguir(side,hand.pos,hand.rot,relogio());
     if(comCelular){
@@ -546,6 +563,12 @@ renderer.setAnimationLoop((timestamp,frame)=>{
  }
  if(prologo?.ativo)return;
  const observador=frame?observadorXR:camera;
+ if(abrirTreino)calibrar(observador);
+ if(treino){
+   treino.quadro(dt,observador);
+   renderer.render(scene,camera);
+   return;
+ }
  porta.atualizar(time);
  if(!frame)percurso.atualizar(observador,null,null,time,loading?0:dt,ala.posicaoNPC);
  ala.atualizar(observador,dt,time,frame?renderer.xr.getCamera().cameras:null);

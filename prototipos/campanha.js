@@ -191,8 +191,10 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       prepararVista();
       delete canvas.dataset.segundos;
       delete canvas.dataset.tensao;
+      delete canvas.dataset.duracaoMemoria;
       if(controle.memoria){
         if(duracao){
+          canvas.dataset.duracaoMemoria=String(duracao);
           canvas.dataset.tensao="espera";
           atual.relogio=criarInstabilidade({scene,camera,renderer,duracao,campanha:true,aoColapsar(){
             passo.limpar();

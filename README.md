@@ -8,6 +8,8 @@ Téo acorda no hospital depois de uma agressão. Ao lado do leito, a irmã deixo
 
 A Central usa fragmentos de memória para reconstruir aquele dia. Quando falta informação, ela preenche as lacunas e pode errar. Cabe ao jogador comparar a cena com os registros preservados e descobrir o que de fato aconteceu.
 
+[Treinar na bancada](https://pontasolta.vercel.app/prototipos/hospital/index.html?slice=treino&maos=lab) · Encaixe o cartucho cinza para experimentar a fita, a lupa e o caderno antes da investigação.
+
 ## Começar uma partida
 
 Abra [Ponta Solta](https://pontasolta.vercel.app/) e selecione **Iniciar jogo**. Escolha um perfil para retomar a campanha no mesmo navegador ou selecione **Jogar sem salvar**. No hospital, ouça o recado no telefone e acompanhe a médica até a sala de reconstrução.

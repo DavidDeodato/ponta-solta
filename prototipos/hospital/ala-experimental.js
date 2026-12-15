@@ -252,6 +252,17 @@ export function criarAlaExperimental(scene, targets, canvas, percurso, porta, en
       return;
     }
     if(calibracaoConcluida){prepararSessao();return}
+    fase("treino");
+    canvas.dispatchEvent(new Event("hospital:treino"));
+  }
+  function voltarTreino(concluido){
+    if(estado.fase!=="treino")return;
+    if(concluido){
+      calibracaoConcluida=true;
+      canvas.dataset.respostaCorredor="treino";
+      prepararSessao();
+      return;
+    }
     fase("montagem");
     repetir.group.visible=consentir.group.visible=false;
     painel.programar("montagem","Você passou por essas portas","Toque na que chamou ou reveja o trecho.");
@@ -535,7 +546,7 @@ export function criarAlaExperimental(scene, targets, canvas, percurso, porta, en
     }
 
   }
-  return {pronto,agir,atualizar,leitor,monitor,retomarLaboratorio,pausarReescuta,
+  return {pronto,agir,atualizar,voltarTreino,leitor,monitor,retomarLaboratorio,pausarReescuta,
     get luzDoCorredor(){return chamado.foco},
     // A tecla de comparação também surge sob os dedos ao soltar a amostra.
     // O mesmo teste de afastar e aproximar vale para a tecla ativa da régua.

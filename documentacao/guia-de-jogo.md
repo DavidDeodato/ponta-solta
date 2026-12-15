@@ -33,7 +33,9 @@ Na Escada, escolha uma das duas gravações antes de usar a fita. Para ouvir o d
 <details>
 <summary>Como sair do hospital?</summary>
 
-Ouça a médica e o recado no telefone. Use o botão na grade do leito para levantar e siga a médica. Na bancada, compare o mesmo instante nas duas imagens. Se perder o detalhe, use **Rever o instante**.
+Ouça a médica e o recado no telefone. Use o botão na grade do leito para levantar e siga a médica. Encaixe o cartucho cinza. Na sala branca, arraste a alça da fita até a luz acender e mantenha esse instante por meio segundo. Passe a lupa pelas duas lâmpadas. Abra o caderno e indique qual porta chamou na gravação.
+
+Durante a investigação, a música ganha pulsação conforme o tempo diminui. Para receber uma orientação, abra o caderno e escolha **Pedir ajuda**. **Mais uma dica** dá uma indicação mais direta. Reler uma dica é grátis. O caderno registra a autonomia em cada memória como independente (zero pedidos), apoio pontual (um ou dois) ou apoio frequente (três ou mais).
 
 </details>
 
@@ -82,7 +84,7 @@ Fique de frente para o vidro. Se os botões sumirem do campo de visão, recue um
 
 [Ver a demonstração da Galeria com áudio (MP4, 16 s)](imagens/campanha/prensa-e-duas-fitas.mp4)
 
-1. **Hospital.** Siga a médica até a Sala 01. Encaixe a amostra na bancada. No PC, clique no cartucho e pressione **E**. No Quest, solte-o no leitor. Selecione **Ver trecho preservado** e escolha a porta da esquerda, que acendeu na gravação. Use **Iniciar varredura** e encaixe o cartucho verde para entrar no café.
+1. **Hospital.** Siga a médica até a Sala 01. Encaixe a amostra na bancada. No PC, clique no cartucho e pressione **E**. No Quest, solte-o no leitor. Pare a fita em 3 segundos, confira as duas lâmpadas com a lupa e marque a porta esquerda no caderno. Use **Iniciar varredura** e encaixe o cartucho verde para entrar no café.
 2. **Café da Estação.** Examine a xícara de Téo na mesa 7, a placa da mesa 4 e o crachá sob a cadeira de Rafael. No balcão, confira as comandas das duas mesas. Olhe para o barista antes e depois de ler a comanda da mesa 4 para registrar as duas falas.
 3. **A troca.** Use a lupa no relógio e no vulto da janela. Mire na maleta da mesa 4 perto de **3 s** na fita e de novo a partir de **5,5 s**, quando a alça se ergue. Rafael saiu de mãos vazias. Foi Téo quem pegou a maleta.
 4. **O recibo.** No caderno, escolha **Queria a maleta de volta**. Abra os dois fechos e levante a tampa para ver as ordens de serviço. Pegue o recibo e vire o papel para ler o verso. No PC, clique nele outra vez. Com **10 pistas e 3 falhas**, volte à sala de reconstrução.
