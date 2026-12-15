@@ -6,16 +6,16 @@ import { criarMateria } from "./colapso/materia.js";
 
 // As peças têm raiz própria. O revestimento usa cópias temporárias e
 // devolve as referências exatas antes da onda. Só o dt recebido avança.
-export function criarInstabilidade({scene,camera,renderer,duracao,aoColapsar}) {
+export function criarInstabilidade({scene,camera,renderer,duracao,aoColapsar,campanha=false}) {
   const total=Number(duracao);
   if(!Number.isFinite(total) || total<=0)throw new RangeError("Duração em segundos deve ser positiva");
   const reduzido=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const raiz=new T.Group();
   raiz.name="Instabilidade da memória";raiz.userData.imuneOnda=true;
   const tempo=criarTempo(raiz,camera,renderer);
-  const rasgos=criarRasgos(raiz,reduzido);
-  const materia=criarMateria(scene);
-  const atraso=reduzido?null:criarAtraso(scene,raiz);
+  const rasgos=campanha?()=>{}:criarRasgos(raiz,reduzido);
+  const materia=criarMateria(scene,campanha);
+  const atraso=campanha||reduzido?null:criarAtraso(scene,raiz);
   const olhos=new T.Vector3(),dir=new T.Vector3();
   let decorrido=0,colapsou=false,encerrado=false;
 
@@ -49,11 +49,14 @@ export function criarInstabilidade({scene,camera,renderer,duracao,aoColapsar}) {
     aoColapsar?.();
   }
 
+  function suspender(){
+    tempo.limpar();rasgos(0);atraso?.limpar();materia.limpar();
+    raiz.removeFromParent();
+  }
   function restaurar() {
     if(encerrado)return false;
     decorrido=0;colapsou=false;
-    tempo.limpar();rasgos(0);atraso?.limpar();materia.limpar();
-    raiz.removeFromParent();
+    suspender();
     return true;
   }
 
@@ -73,7 +76,7 @@ export function criarInstabilidade({scene,camera,renderer,duracao,aoColapsar}) {
     });
   }
 
-  return {atualizar,restaurar,encerrar,clicar,
+  return {atualizar,suspender,restaurar,encerrar,clicar,
     get restante(){return total-decorrido},
     get colapsou(){return colapsou}
   };

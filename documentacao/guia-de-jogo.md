@@ -49,7 +49,7 @@ Se ainda faltar uma fala, solte a comanda e volte a olhar para o barista. O que 
 <details>
 <summary>O que acontece quando o tempo acaba?</summary>
 
-No café, a investigação dura oito minutos por tentativa. Em **Café sob pressão**, o mesmo ciclo dura 45 segundos. Quando o salão se desfizer, toque em **Restaurar** para continuar. As pistas e as falhas já registradas permanecem no caderno.
+Cada memória tem oito minutos por tentativa. O relógio recomeça na Galeria, no Corredor e na Escada. A sala de reconstrução fica fora da contagem. Em **Café sob pressão**, o mesmo ciclo dura 45 segundos. Quando o salão se desfizer, toque em **Restaurar** para continuar. As pistas e as falhas já registradas permanecem no caderno.
 
 ![A sala se fragmenta nos últimos segundos. Depois da restauração, a mesa reaparece com uma pista registrada.](imagens/campanha/tempo.gif)
 

@@ -1,6 +1,7 @@
 import * as T from "../demo/assets/three.module.min.js";
 import { criarGiroXR, criarPasso } from "./giro-xr.js";
 import { createHandInteraction } from "./cafe-memoria/maos-xr.js";
+import { criarInstabilidade } from "./efeitos-memoria/instabilidade.js";
 import { criarPassagem } from "./galeria/passagem.js";
 import { criarKit } from "./memoria/kit.js";
 import { criarArquivo } from "./memoria/arquivo.js";
@@ -68,6 +69,9 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   const local=new T.Vector3(), destino=new T.Vector3(), ray=new T.Raycaster(), uv=new T.Vector2();
   const fundo=new T.Scene();
   const semMaos=[];
+  const pedido=Number(new URLSearchParams(location.search).get("tensao") ?? 480);
+  const duracao=pedido===0?0:Number.isFinite(pedido)&&pedido>0?T.MathUtils.clamp(pedido,12,3600):480;
+  const situacao={maos:semMaos,pistas:0,falhas:0};
   fundo.background=new T.Color(0x130e1d);
   let tela, atual, alterando=false, marca=null, ancorar=true, arraste, toqueAudio=false, fim=false;
   let sequencia=0, anterior=0;
@@ -106,7 +110,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     return criarPassagem({scene,etapa,rig,camera,renderer});
   }
   function bloqueada(){
-    return alterando || atual.passagem.fechando || atual.passagem.recriando;
+    return alterando || atual.relogio?.colapsou || atual.passagem.fechando || atual.passagem.recriando;
   }
   function mostrarFerramentas(visivel){
     if(atual.visivel===visivel)return;
@@ -116,6 +120,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   }
   function mudarModo(){
     prepararVista();
+    atual.relogio?.suspender();
     if(!atual.passagem.fechando){
       atual.passagem.encerrar();
       atual.passagem=passagem(atual.scene,atual.etapa);
@@ -126,6 +131,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     if (renderer.xr.isPresenting) som();
   }
   function removerAnterior(){
+    atual?.relogio?.encerrar();
     atual?.kit?.encerrar();
     atual?.trilha.encerrar();
     atual?.passagem?.encerrar();
@@ -157,6 +163,10 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       const aoConcluir=()=>{
         if(indice!==sequencia||alterando||fim||atual.passagem.fechando)return;
         som();
+        atual.relogio?.encerrar();
+        atual.relogio=null;
+        delete canvas.dataset.segundos;
+        delete canvas.dataset.tensao;
         if(controle.memoria)arquivo.registrar(nome,controle.memoria.estado().notas);
         const proxima=ordem[ordem.indexOf(nome)+1];
         // A rede pode adiantar os módulos durante a onda. Só depois dela
@@ -179,7 +189,16 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       atual={etapa:nome,scene,controle,passagem:passagem(scene,nome),trilha:criarTrilha({etapa:nome,canvas})};
       sequencia=indice;
       prepararVista();
+      delete canvas.dataset.segundos;
+      delete canvas.dataset.tensao;
       if(controle.memoria){
+        if(duracao){
+          canvas.dataset.tensao="espera";
+          atual.relogio=criarInstabilidade({scene,camera,renderer,duracao,campanha:true,aoColapsar(){
+            passo.limpar();
+            mostrarFerramentas(false);
+          }});
+        }
         const memoria=controle.memoria;
         memoria.historico=()=>arquivo.anteriores(nome);
         atual.kit=criarKit({scene,rig,camera,renderer,canvas,etapa:nome,memoria});
@@ -220,7 +239,16 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   ouvir(window,"blur",()=>{arraste=null;passo.limpar()});
   ouvir(document,"visibilitychange",()=>{anterior=0;passo.limpar()});
   ouvir(canvas,"pointerdown",e=>{
-    if(renderer.xr.isPresenting||bloqueada()||e.button!==0)return;
+    if(renderer.xr.isPresenting||e.button!==0)return;
+    if(atual.relogio?.colapsou && !atual.passagem.ativa){
+      const r=canvas.getBoundingClientRect();
+      uv.set(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
+      camera.updateWorldMatrix(true,false);
+      ray.setFromCamera(uv,camera);
+      if(atual.relogio.clicar(ray))passo.limpar();
+      return;
+    }
+    if(bloqueada())return;
     som();
     arraste={x:e.clientX,y:e.clientY,id:e.pointerId,movido:false};
     canvas.setPointerCapture(e.pointerId);
@@ -315,6 +343,19 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     if(!bloqueada())mover(frame?.session,dt);
     if(xr)maos.update(frame,renderer.xr.getReferenceSpace(),dt);
     direcao.set(0,0,-1).applyQuaternion(olhar);
+    const relogio=atual.relogio;
+    if(relogio && !alterando && !document.hidden && !atual.passagem.ativa){
+      situacao.maos=xr?maos.estados():semMaos;
+      if(relogio.restante<=dtEfeito || relogio.colapsou)
+        situacao.pistas=atual.controle.memoria.estado().notas.length;
+      const pausado=relogio.colapsou;
+      relogio.atualizar(dtEfeito,cabeca,direcao,situacao);
+      if(pausado && !relogio.colapsou)passo.limpar();
+      const segundos=String(Math.ceil(relogio.restante));
+      const tensao=relogio.colapsou?"colapso":"ativa";
+      if(canvas.dataset.segundos!==segundos)canvas.dataset.segundos=segundos;
+      if(canvas.dataset.tensao!==tensao)canvas.dataset.tensao=tensao;
+    }
     const livre=!bloqueada();
     mostrarFerramentas(livre);
     if(livre){

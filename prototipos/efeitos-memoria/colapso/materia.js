@@ -11,7 +11,11 @@ const fragmento=`
   vec2 papel = n.x>max(n.z,n.y) ? p.zy : (n.y>n.z ? p.xz : p.xy);
   float inicio = 2.0;
   float escala = 2.35;
-  #ifdef RASGO_ENCOSTO
+  #ifdef RASGO_CAMPANHA
+    // A arquitetura se desfaz do teto ao piso em cada trecho da estação.
+    inicio=.10+.62*(1.-smoothstep(.0,3.1,p.y))+.095*sin(p.x*2.1+p.z*1.7);
+    escala=3.2;
+  #elif defined(RASGO_ENCOSTO)
     if (p.y>.94) {
       // Só a beirada do encosto, nunca a alça, a mão ou o crachá.
       inicio = .62 + (.28-p.x)*.98 + (1.18-p.y)*.82;
@@ -75,7 +79,7 @@ const fragmento=`
 }
 `;
 
-export function criarMateria(scene) {
+export function criarMateria(scene,campanha=false) {
   const avanco={value:0},pecas=[];
   let preparada=false,aplicada=false;
   function receber(obj,encosto=false) {
@@ -83,13 +87,13 @@ export function criarMateria(scene) {
     const copia=original.clone();
     const chave=original.customProgramCacheKey();
     const compilar=original.onBeforeCompile;
-    copia.customProgramCacheKey=()=>chave+"/materia-cafe-3-"+Number(encosto);
+    copia.customProgramCacheKey=()=>chave+"/materia-4-"+Number(encosto)+Number(campanha);
     copia.onBeforeCompile=function(shader,renderer){
       compilar.call(this,shader,renderer);
       shader.uniforms.ruinaAvanco=avanco;
       shader.vertexShader="varying vec3 ruinaPonto;\n"+shader.vertexShader.replace("#include <fog_vertex>",
         "#include <fog_vertex>\nruinaPonto=(modelMatrix*vec4(transformed,1.)).xyz;");
-      shader.fragmentShader=(encosto?"#define RASGO_ENCOSTO\n":"")+
+      shader.fragmentShader=(campanha?"#define RASGO_CAMPANHA\n":encosto?"#define RASGO_ENCOSTO\n":"")+
         "varying vec3 ruinaPonto; uniform float ruinaAvanco;\n"+
         shader.fragmentShader.replace("#include <fog_fragment>",fragmento);
     };
@@ -97,6 +101,19 @@ export function criarMateria(scene) {
   }
   function preparar() {
     preparada=true;
+    if(campanha){
+      scene.traverse(o=>{
+        const m=o.material;
+        if(!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !m || m.transparent ||
+           !(m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial))return;
+        if(!m.depthTest || !m.visible)return;
+        for(let pai=o;pai;pai=pai.parent)if(pai.userData.imuneOnda || pai.name==="Téo")return;
+        const g=o.geometry;
+        if(!g.boundingSphere)g.computeBoundingSphere();
+        if(g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis()>.8)receber(o);
+      });
+      return;
+    }
     for(const o of scene.children) {
       if(!o.isMesh || !o.material?.isMeshLambertMaterial || !o.material.vertexColors || !o.geometry.attributes.color)continue;
       // A rua compartilha o tipo de material e fica fora dos limites do salão.
