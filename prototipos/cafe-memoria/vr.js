@@ -1,3 +1,4 @@
+import { criarInstabilidade } from "../efeitos-memoria/instabilidade.js";
 import { criarEntrada } from "../efeitos-memoria/entrada.js";
 import { criarFinale } from "../efeitos-memoria/finale.js";
 import { criarDetalhes } from "../efeitos-memoria/detalhes.js";
@@ -138,12 +139,11 @@ const finale = criarFinale({interfaceCafe,scene,rig,camera,renderer,canvas,inves
   }, aoRetornar:continuarNaBancada});
 const entrada = criarEntrada({scene,ignorar:obj=>obj===rig || obj===envelope});
 const emEnsaio=new URLSearchParams(location.search).get("ensaio")==="1";
-const limite=Number(new URLSearchParams(location.search).get("tensao"));
+const pedido=Number(new URLSearchParams(location.search).get("tensao") ?? 480);
+const limite=Number.isFinite(pedido) && pedido>=0 ? pedido : 480;
 const situacao={pistas:0,falhas:0,maos:hands.estados()};
 let instabilidade=null, interrompida=false, encerrado=false;
-if(limite>0 && Number.isFinite(limite)){
-  import("../efeitos-memoria/instabilidade.js").then(({criarInstabilidade})=>{
-    if(encerrado || finale.ativo)return;
+if(limite>0){
     instabilidade=criarInstabilidade({scene,camera,renderer,rig,canvas,
       duracao:T.MathUtils.clamp(limite,12,3600),aoColapsar(){
         interrompida=true;
@@ -155,7 +155,6 @@ if(limite>0 && Number.isFinite(limite)){
         canvas.dataset.tensao="colapso";
       }});
     canvas.dataset.tensao="espera";
-  }).catch(erro=>{console.error(erro);canvas.dataset.tensao="indisponivel"});
 }
 function tempoNaMemoria(dt,cabeca,direcao){
   if(!instabilidade || entrada.ativo || revelando || document.hidden)return;

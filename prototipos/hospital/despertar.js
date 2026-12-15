@@ -495,7 +495,10 @@ export function dirigirDespertar({scene, camera, renderer, canvas, carregarMedic
         if(falasMedica.central[frase]?.foco){
           focoFisico=monitorLeito.frame.getWorldPosition(posicaoMonitor);
           const s=voz.paused||voz.error?relogio()-marca:voz.currentTime;
-          const peso=T.MathUtils.smoothstep(s,.22,1.05)*(1-T.MathUtils.smoothstep(s,5.98,7.47));
+          const trechos=falasMedica.central;
+          const inicio=trechos[frase-1]?.foco ? trechos[frase-1].inicio : trechos[frase].inicio;
+          const fim=trechos[frase+1]?.foco ? trechos[frase+2].inicio : trechos[frase+1].inicio;
+          const peso=T.MathUtils.smoothstep(s,inicio,inicio+.85)*(1-T.MathUtils.smoothstep(s,fim-1,fim));
           const borda=monitorLeito.frame.localToWorld(bordaMonitor.set(.228,-.125,.078));
           atriz.alcancar(borda,.85*peso,-1);
         }else atriz.alcancar(null,0);

@@ -36,7 +36,7 @@ Use a **fita** para rever um instante, a **lupa** para examinar um detalhe e o *
 | [![Posto de serviço e vidro embaçado ao lado da porta](documentacao/imagens/campanha/corredor.jpg)](https://pontasolta.vercel.app/prototipos/galeria/index.html?fase=corredor) | [![Duas teclas de luz permitem rever o patamar da escada](documentacao/imagens/campanha/escada.jpg)](https://pontasolta.vercel.app/prototipos/galeria/index.html?fase=escada) |
 | **Quem entrou no corredor?** Limpe o vidro e observe o reflexo ao trocar o canal do rádio. | **Quem estava ali quando a luz voltou?** Compare os dois instantes no patamar e localize o documento. |
 
-Em [**Café sob pressão**](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html?tensao=480), a lembrança começa a se desfazer ao longo de oito minutos. Se o tempo acabar, restaure a cena para continuar com as pistas que já reuniu. A campanha principal permite investigar sem limite de tempo.
+No café, a contagem de oito minutos começa quando você aceita investigar. Se o tempo acabar, restaure a cena e continue com as pistas que já reuniu. Para ver o efeito em 45 segundos, escolha [**Café sob pressão**](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html?tensao=45). Também dá para [explorar sem relógio](https://pontasolta.vercel.app/prototipos/cafe-memoria/vr.html?tensao=0).
 
 O [guia de jogo](documentacao/guia-de-jogo.md#dicas-sem-revelar-as-respostas) mostra em movimento como restaurar o café e comparar as fitas da Galeria. As soluções ficam recolhidas no fim da página.
 
