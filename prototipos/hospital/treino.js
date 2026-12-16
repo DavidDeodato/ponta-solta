@@ -67,10 +67,16 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
   aro(.052,.007,0,ameixa);aro(.045,.002,.004,menta);aro(.055,.002,.006,ouro);
   const cabo=bloco(lupa,.065,-.065,0,.024,.09,.022,ameixa);cabo.rotation.z=.785;
   bloco(cabo,0,-.03,0,.025,.008,.023,ouro);
+  // Mesma leitura sustentada de 800 ms do Café. A mira parte do olho atual.
+  const anel=new T.Mesh(new T.RingGeometry(.038,.044,64,1,Math.PI/2),
+    new T.MeshBasicMaterial({color:ouro,side:T.DoubleSide}));
+  anel.position.z=.009;lupa.add(anel);anel.visible=false;
+  const olho=new T.Vector3(), alvo=new T.Vector3();
+  let lendo=-1, leitura=0, rebobinar=false, repetindo=false, passado=0;
   const lampadas=estudio.portas.map((o,i)=>{
     const luz=new T.Mesh(new T.CircleGeometry(.039,32),new T.MeshBasicMaterial({color:i?0x342c49:0xffe166}));
     luz.position.set(i?.24:-.24,.125,-1.128);grupo.add(luz);luz.visible=false;
-    const selo=placa(grupo,luz.position.x,.218,-1.11,.213,.05);
+    const selo=placa(grupo,luz.position.x*1.64,.125,-1.11,.177,.047);
     selo.escrever(i?'APAGADA':'ACESA',ameixa,menta);selo.visible=false;
     return {luz,selo};
   });
@@ -94,7 +100,7 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     a.play().catch(()=>{if(voz===a)manual=true});
     tarefa.visible=!!ferramentas[id];
     if(id==='fita')tarefa.escrever(xr?'1 / 3    Segure a alça com o botão lateral. Pare na luz.':'1 / 3    Arraste a alça e pare na luz.');
-    if(id==='lupa')tarefa.escrever('2 / 3    Pegue pelo cabo e confira as luzes.    0/2');
+    if(id==='lupa')tarefa.escrever('2 / 3    Pegue a lupa pelo cabo.    0/2');
     if(id==='livro')tarefa.escrever('3 / 3    Abra o caderno.');
   }
   iniciar('ouvir');
@@ -107,12 +113,18 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     eventos.abort();voz.pause();grupo.removeFromParent();
     grupo.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});
     antigos.forEach(o=>o.visible=true);
-    delete canvas.dataset.treino;delete canvas.dataset.tempoTreino;
+    delete canvas.dataset.rebobinar;delete canvas.dataset.luzesLidas;delete canvas.dataset.treino;delete canvas.dataset.tempoTreino;
     aoSair(ok);
   }
   function mover(id,x,y){
-    if(dono!==id||proximo)return;
-    if(fase==='fita')tempoFita=T.MathUtils.clamp(x/.36+.5,0,1)*6;
+    if(dono!==id||proximo||repetindo)return;
+    if(fase==='fita'){
+      tempoFita=T.MathUtils.clamp(x/.36+.5,0,1)*6;
+      if(rebobinar&&tempoFita<1.5){
+        dono=null;repetindo=true;
+        tarefa.escrever('Veja de novo. Qual luz acende na montagem?',ameixa,ouro);
+      }
+    }
     if(fase==='lupa'){
       if(xr){
         const sentido=id==='left'?-1:1;
@@ -124,7 +136,7 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     }
   }
   function selecionar(id,x,y){
-    if(proximo||dono!==null)return;
+    if(proximo||dono!==null||repetindo)return;
     if(Math.abs(x-.307)<.065&&Math.abs(y+.251)<.025){proximo='sair';return}
     if(relogio<.42)return;
     if(fase==='livro'&&Math.abs(y+.142)<.066&&Math.abs(x)<(paginas.visible?.19:.11)){
@@ -156,18 +168,21 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     if(grip&&!pressionou[id]&&Math.abs(local.z+.52)<.21)selecionar(id,local.x,local.y);
     if(grip)mover(id,local.x,local.y);
     else if(dono===id)dono=null;
-    pressionou[id]=grip;
     grupo.worldToLocal(local.copy(ponta));
     const toca=Math.abs(local.z+.52)<.046;
-    if(!grip&&toca&&!toque[id]&&(fase==='livro'||local.x>.242))selecionar(id,local.x,local.y);
-    toque[id]=toca;
+    if(!grip&&!pressionou[id]&&toca&&!toque[id]&&(fase==='livro'||local.x>.242))selecionar(id,local.x,local.y);
+    pressionou[id]=grip;toque[id]=toca;
   }
   const raio=bloco(grupo,0,0,-.49,.4,.002,.002,menta);
-  function quadro(dt){
+  function quadro(dt,observador){
     if(proximo==='sair'){sair(false);return}
     const fala=falas[fase];
     relogio+=dt;
-    if(!manual&&!voz.ended&&voz.currentTime>0)relogio=voz.currentTime;
+    if(!manual&&!voz.ended&&voz.currentTime>0){
+      if(voz.currentTime!==passado)relogio=voz.currentTime;
+      else if(relogio-voz.currentTime>1.5){manual=true;voz.pause()}
+      passado=voz.currentTime;
+    }
     const linha=fala.linhas.filter(l=>l.inicio<=relogio).at(-1);
     legenda.visible=relogio<fala.duracao&&(!proximo||transicao>.25);
     if(legenda.visible){
@@ -192,21 +207,53 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     }
     estudio.atualizar(dt,tempoFita,g?fase:'vazio',fase==='fita'?Math.min(1,relogio*1.4):1);
     if(fase==='fita'){
+      if(repetindo)tempoFita=Math.min(3,tempoFita+dt*1.35);
       alca.position.x=(tempoFita/6-.5)*.36;
       tempo.escrever(tempoFita.toFixed(1).replace('.',',')+' s');
       canvas.dataset.tempoTreino=tempoFita.toFixed(2);
       estavel=tempoFita>=2.4&&tempoFita<=3.6?estavel+dt:0;
-      if(estavel>.55&&!proximo){tempoFita=3;concluir('lupa','✓    Instante fixado')}
+      if(!rebobinar&&estavel>.55){
+        rebobinar=true;estavel=0;
+        tarefa.escrever('Volte a alça para o início para rever a cena.',ameixa,ouro);
+        canvas.dataset.rebobinar='sim';
+      }else if(repetindo&&tempoFita===3&&estavel>.85&&!proximo){
+        repetindo=false;delete canvas.dataset.rebobinar;
+        concluir('lupa','✓    Instante fixado');
+      }
     }
     if(fase==='lupa'&&!proximo){
-      for(const [i,{luz,selo}] of lampadas.entries()){
-        if(Math.hypot(lupa.position.x-(i?.11:-.11),lupa.position.y-.057)<.048){
-          estudio.portas[i].userData.conferida=true;vistos.add(i);luz.visible=selo.visible=true;
-          tarefa.escrever('2 / 3    Mova a lupa sobre as luzes.    '+vistos.size+'/2');
+      grupo.worldToLocal(observador.getWorldPosition(olho));
+      let indice=-1;
+      if(dono!==null){
+        for(const [i,{luz}] of lampadas.entries()){
+          if(vistos.has(i))continue;
+          alvo.copy(luz.position).sub(olho);
+          if(alvo.z>=-.01)continue;
+          alvo.multiplyScalar((lupa.position.z-olho.z)/alvo.z).add(olho);
+          if(alvo.distanceTo(lupa.position)<.048)indice=i;
         }
+      }
+      if(indice!==lendo){lendo=indice;leitura=0}
+      anel.visible=indice>=0;
+      if(anel.visible){
+        leitura+=dt;
+        anel.geometry.setDrawRange(0,6*Math.min(64,Math.ceil(64*leitura/.8)));
+        if(leitura>=.8){
+          const {luz,selo}=lampadas[indice];
+          estudio.portas[indice].userData.conferida=true;
+          vistos.add(indice);luz.visible=selo.visible=true;
+          canvas.dataset.luzesLidas=String(vistos.size);
+        }
+      }
+      if(dono!==null||vistos.size){
+        tarefa.escrever('2 / 3    Mire até o anel fechar.    '+vistos.size+'/2');
       }
       if(vistos.size===2)concluir('livro','✓    As luzes mudaram de lado.');
     }
   }
-  return {quadro,mao,pausar(){voz.pause()},retomar(){if(!voz.ended)voz.play().catch(()=>manual=true)}};
+  function perderMao(id){
+    if(dono===id)dono=null;
+    pressionou[id]=true;toque[id]=false;
+  }
+  return {quadro,mao,perderMao,pausar(){voz.pause()},retomar(){if(!voz.ended)voz.play().catch(()=>manual=true)}};
 }

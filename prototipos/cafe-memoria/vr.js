@@ -132,7 +132,9 @@ const marcador=criarMarcador({scene,investigacao});
 const costura=criarCostura({witness,investigacao});
 const detalhes = criarDetalhes({scene,investigacao,witness,lote:3});
 const arquivo = criarArquivo(perfis);
+let tempoInvestigado=0;
 const finale = criarFinale({interfaceCafe,scene,rig,camera,renderer,canvas,investigacao,hands,sons,sign,
+  tempoAtivo:()=>tempoInvestigado,
   aoReconstruir:()=>{
     if(completa(investigacao.estado)) arquivo.registrar("cafe",investigacao.notas());
     perfis?.avancar("poscafe");
@@ -158,9 +160,11 @@ if(limite>0){
     canvas.dataset.tensao="espera";
 }
 function tempoNaMemoria(dt,cabeca,direcao){
-  if(!instabilidade || entrada.ativo || revelando || document.hidden)return;
+  if(entrada.ativo || revelando || document.hidden)return;
   const e=investigacao.estado;
   if(e.introAberta)return;
+  if(!interrompida && !finale.ativo && !completa(e))tempoInvestigado+=dt;
+  if(!instabilidade)return;
   if(finale.ativo || completa(e)){
     instabilidade.encerrar();
     instabilidade=null;
@@ -518,7 +522,7 @@ renderer.setAnimationLoop((time, frame) => {
       if(!finale.congelou(handCup)) fisica.atualizar(dtPC);
       if(!finale.congelou(cena.pistas.relogio)) cena.atualizar(dtPC, camera.getWorldPosition(cabecaXR));
     }
-    if(instabilidade)tempoNaMemoria(deltaEfeito,camera.getWorldPosition(cabecaXR),camera.getWorldQuaternion(cabecaXRQ));
+    tempoNaMemoria(deltaEfeito,camera.getWorldPosition(cabecaXR),camera.getWorldQuaternion(cabecaXRQ));
     ultimoPC = agora;
   }
   if(!frame)camera.getWorldPosition(cabecaXR);

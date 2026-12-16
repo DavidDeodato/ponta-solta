@@ -1,5 +1,28 @@
 // Uma consulta pertence à tentativa atual. Reabrir a página ou restaurar o
 // cenário não cobra de novo. A leitura automática nunca chama pedir().
+export function desenharBalanco(papel,canvas,{titulo,segundos,evidencias,erros}){
+  papel.width=1024;papel.height=384;
+  const c=papel.getContext("2d");
+  const total=Math.floor(segundos),dois=n=>String(n).padStart(2,"0");
+  const tempo=dois(Math.floor(total/60))+":"+dois(total%60);
+  const {pedidosAjuda,autonomia}=canvas.dataset;
+  const ajuda=pedidosAjuda+(pedidosAjuda==="1"?" dica":" dicas");
+  const medidas=erros==null?evidencias:evidencias+"   ·   "+erros+(erros===1?" erro":" erros");
+  canvas.dataset.balanco=[titulo,tempo,medidas,ajuda,autonomia].join(" / ");
+  c.fillStyle="#241932";c.fillRect(0,0,1024,384);
+  c.fillStyle="#90e4c8";c.fillRect(0,0,12,384);
+  c.fillStyle="#9ee4cb";c.font="bold 33px monospace";
+  c.fillText("MEMÓRIA RECONSTRUÍDA",48,61);
+  c.fillStyle="#ffdc95";c.textAlign="right";c.font="bold 44px monospace";
+  c.fillText(tempo,974,63);
+  c.textAlign="left";c.fillStyle="#fff0cf";c.font="bold 53px 'Segoe UI',sans-serif";
+  c.fillText(titulo,46,143,932);
+  c.fillStyle="#66546d";c.fillRect(48,181,926,3);
+  c.font="600 44px 'Segoe UI',sans-serif";c.fillStyle="#fff0cf";
+  c.fillText(medidas,46,256,932);
+  c.fillStyle="#9ee4cb";c.fillText(ajuda+"   ·   "+autonomia,46,330,932);
+}
+
 export function criarAjuda(canvas) {
   let pedidos=0, chave="", nivel=0, aberta=false;
   const avaliacao=()=>pedidos===0?"Independente":pedidos<=2?"Apoio pontual":"Apoio frequente";
@@ -7,6 +30,7 @@ export function criarAjuda(canvas) {
     canvas.dataset.pedidosAjuda=String(pedidos);
     canvas.dataset.autonomia=avaliacao();
   }
+  delete canvas.dataset.balanco;
   registrar();
   function consultar(par){
     const id=par?.join("|")||"";

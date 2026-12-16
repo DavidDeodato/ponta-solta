@@ -498,6 +498,7 @@ renderer.setAnimationLoop((timestamp,frame)=>{
     const transform=pose&&source&&frame.getPose(source.gripSpace||source.targetRaySpace,space)?.transform;
     grupoDaMao(hand).visible=!!transform;
     const rastreio=percurso.rastrearMao(hand,source,transform,time);
+    if(treino&&rastreio==="cancelar")treino.perderMao(side);
     if(rastreio==="pausa")continue;
     if(rastreio==="cancelar"){
       if(telefone.dono===side)telefone.devolver();

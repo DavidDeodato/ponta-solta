@@ -75,6 +75,14 @@ const fragmento=`
     gl_FragColor.rgb *= 1.-.58*borda*sombra;
     vec3 reboco=mix(vec3(.52,.30,.32),vec3(.94,.71,.57),faceta);
     gl_FragColor.rgb = mix(gl_FragColor.rgb,reboco,borda*dobra);
+    #if !defined(RASGO_CAMPANHA) && !defined(RASGO_ENCOSTO)
+      // A linha de corte surge antes de ceder a placa. Não pulsa nem se
+      // move com a cabeça. Na altura dos olhos o contraste fica atenuado.
+      float aviso=smoothstep(-.24,-.10,distancia)*(1.-abriu);
+      float filete=max(costura,max(linha.x,linha.y)*.72)*foco;
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.72,.52),
+         filete*aviso*smoothstep(1.48,2.5,p.y)*.74*smoothstep(.0,.18,ruinaAvanco));
+    #endif
   }
 }
 `;
@@ -87,7 +95,7 @@ export function criarMateria(scene,campanha=false) {
     const copia=original.clone();
     const chave=original.customProgramCacheKey();
     const compilar=original.onBeforeCompile;
-    copia.customProgramCacheKey=()=>chave+"/materia-4-"+Number(encosto)+Number(campanha);
+    copia.customProgramCacheKey=()=>chave+"/materia-5-"+Number(encosto)+Number(campanha);
     copia.onBeforeCompile=function(shader,renderer){
       compilar.call(this,shader,renderer);
       shader.uniforms.ruinaAvanco=avanco;
@@ -126,13 +134,13 @@ export function criarMateria(scene,campanha=false) {
     });
   }
   function atualizar(p) {
-    if(p<.58)return;
+    if(p<(campanha?.58:.48))return;
     if(!preparada)preparar();
     if(!aplicada){
       for(const {obj,original,copia} of pecas)if(obj.material===original)obj.material=copia;
       aplicada=true;
     }
-    avanco.value=T.MathUtils.clamp((p-.66)/.34,0,1);
+    avanco.value=T.MathUtils.clamp(campanha?(p-.66)/.34:(p-.52)/.48,0,1);
   }
   function limpar(){
     avanco.value=0;

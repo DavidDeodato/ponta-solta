@@ -1,8 +1,9 @@
+import { desenharBalanco } from "../memoria/ajuda.js";
 import * as T from "../../demo/assets/three.module.min.js";
 import { completa } from "./conclusao.js";
 import { criarOnda } from "./onda.js";
 
-export function criarFinale({interfaceCafe=document,scene,rig,camera,renderer,canvas,investigacao,hands,sons,sign,aoReconstruir,aoRetornar}) {
+export function criarFinale({interfaceCafe=document,scene,rig,camera,renderer,canvas,investigacao,hands,sons,sign,tempoAtivo=()=>0,aoReconstruir,aoRetornar}) {
   const ensaio = new URLSearchParams(location.search).get("ensaio")==="1";
   const ensaiar=interfaceCafe.querySelector("#ensaiar"), voltar=interfaceCafe.querySelector("#voltarSala");
   const status=interfaceCafe.querySelector("#status");
@@ -11,16 +12,6 @@ export function criarFinale({interfaceCafe=document,scene,rig,camera,renderer,ca
   const botao=sign("Voltar à sala",.26);
   const repetir=sign("Rever efeito",.23);
   const papel=document.createElement("canvas");
-  papel.width=1024;papel.height=288;
-  const ctx=papel.getContext("2d");
-  ctx.fillStyle="#241932";ctx.fillRect(0,0,1024,288);
-  ctx.fillStyle="#90e4c8";ctx.fillRect(0,0,11,288);
-  ctx.fillStyle="#fae3ae";
-  ctx.font="bold 59px 'Segoe UI',sans-serif";ctx.fillText("Memória reconstruída",50,81);
-  ctx.fillStyle="#9ee4cb";ctx.font="bold 32px monospace";
-  ctx.fillText("01  /  VERSO DO RECIBO",52,151);
-  ctx.fillStyle="#ffeed5";ctx.font="600 44px 'Segoe UI',sans-serif";
-  ctx.fillText("Galeria da Estação  ·  Armário 12  ·  17h",50,231,924);
   const mapa=new T.CanvasTexture(papel);mapa.colorSpace=T.SRGBColorSpace;
   botao.name="Retorno à bancada";repetir.name="Rever onda";
   const bancada=new URL("../hospital/index.html?slice=antes-do-cafe&maos=lab",import.meta.url);
@@ -105,6 +96,10 @@ export function criarFinale({interfaceCafe=document,scene,rig,camera,renderer,ca
       botao.position.copy(origem).addScaledVector(direcao,.51).addScaledVector(eixo,-.067);
       titulo.position.copy(botao.position).addScaledVector(eixo,.145);
       repetir.position.copy(botao.position).addScaledVector(eixo,-.125);
+      if(ocorrido&&!ensaio){
+        const w=Math.min(.48,.91*camera.aspect*Math.tan(camera.fov*Math.PI/360));
+        titulo.scale.set(w,w*.375,1);
+      }
       voltar.style.top="60.7%";
       return;
     }
@@ -152,9 +147,16 @@ export function criarFinale({interfaceCafe=document,scene,rig,camera,renderer,ca
   function confirmar(){
     fase("concluida");
     if(ocorrido&&!ensaio){
+      const {pistas,falhas}=investigacao.estado;
+      desenharBalanco(papel,canvas,{
+        titulo:"Galeria da Estação  ·  Armário 12  ·  17h",
+        segundos:tempoAtivo(),evidencias:pistas.size+" pistas   ·   "+falhas.size+" falhas",
+        erros:canvas.dataset.errosHipotese==null?null:Number(canvas.dataset.errosHipotese)
+      });
+      mapa.needsUpdate=true;
       titulo.material.map=mapa;
       titulo.material.needsUpdate=true;
-      titulo.scale.set(.49,.138,1);
+      titulo.scale.set(.48,.18,1);
       voltar.textContent="Voltar à sala de reconstrução";
       aoReconstruir?.();
     }

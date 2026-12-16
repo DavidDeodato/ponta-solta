@@ -25,7 +25,7 @@ const PISTAS = {
   cracha:    { titulo: "Crachá caído", texto: "\"Manutenção · Estação\", turno das 16h. Nome riscado." },
   fala1:     { titulo: "O pedido", texto: "O barista confirmou o coado da mesa 4." },
   fala2:     { titulo: "A saída", texto: "O barista viu o rapaz sair sem levar nada." },
-  voce:      { titulo: "A mão na alça", texto: "Fui eu que ergui a maleta da mesa 4." },
+  voce:      { titulo: "A mão na alça", texto: "Quem ergueu a alça veio da mesa 7." },
   ordens:    { titulo: "Dentro da maleta", texto: "Ordens de serviço do portão de carga. Via original." },
   recibo:    { titulo: "Verso do recibo", texto: "Galeria da Estação · armário 12 · 17h." },
 };
@@ -35,9 +35,9 @@ const FALHAS = {
   relogio: { titulo: "O relógio", texto: "Não eram 17h. Eram 15h40." },
 };
 const RESPOSTAS = [
-  { texto: "Queria me assaltar", certa: false, contra: "O que ele tentava tirar de você? Repare em quem saiu com a maleta." },
-  { texto: "Queria a maleta de volta", certa: true },
-  { texto: "Me confundiu com outra pessoa", certa: false, contra: "Você saiu com algo da mesa dele. O que ele procuraria?" },
+  { texto: "Rafael levou a maleta.", motivo: "Ele me seguiu pra devolver o que era meu.", contra: "O barista viu Rafael sair. Ele levava alguma coisa?" },
+  { texto: "Eu levei a maleta.", motivo: "Rafael queria recuperar o que deixou na mesa.", certa: true },
+  { texto: "A maleta ficou no café.", motivo: "Rafael me seguiu por causa do crachá.", contra: "Se ficou na mesa, por que a alça subiu no fim da fita?" },
 ];
 
 // ---------- utilidades de desenho ----------
@@ -115,6 +115,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     falouBarista: 0, tempoAnterior: 0, leituraRecibo: 0, instantes: {},
   };
   canvas.dataset.investigacao = "intro";
+  canvas.dataset.errosHipotese = "0";
   const cabeca = new T.Vector3(), cabecaQ = new T.Quaternion(), frenteCab = new T.Vector3();
   const v = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), q = new T.Quaternion();
   const maleta = witness.maleta, { tampa, fechos } = maleta.userData;
@@ -325,7 +326,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
 
   function tempoCurto(t) { return t.toFixed(1).replace(".", ",") + " s"; }
   function podeResponder() {
-    return ["placa4", "comanda", "cracha", "voce"].every(id => estado.pistas.has(id)) && estado.falhas.has("maleta");
+    return ["placa4", "comanda", "cracha", "voce", "fala2"].every(id => estado.pistas.has(id)) && estado.falhas.has("maleta");
   }
 
   function dicasManuais() {
@@ -333,7 +334,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     const alvo = sugestao();
     if (!alvo) return null;
     if (podeResponder() && !estado.respondida)
-      return [alvo.pergunta, "Compare as mãos do rapaz na saída com o último quadro da fita."];
+      return [alvo.pergunta, "De qual mesa veio a mão? Confira o nome na xícara da mesa 7."];
     return [alvo.pergunta, alvo.dica];
   }
   function desenharCaderno() {
@@ -376,13 +377,14 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         linha(carimbo, texto, visto);
       };
       momento("saida", "Na saída", "Ele saiu de mãos vazias.", ficou);
-      momento("pega", "No fim", "Eu ergui a maleta.", levou);
+      momento("pega", "No fim", estado.respondida ? "Eu ergui a maleta." : "A mão veio da mesa 7.", levou);
       y += 14;
       const q3 = podeResponder();
-      titulo("Por que ele estaria atrás de mim?", estado.respondida);
+      titulo("Por que Rafael me seguiu?", estado.respondida);
       if (q3 && !estado.respondida) {
         g.font = "28px sans-serif"; g.fillStyle = "#6b5a45"; g.fillText("Escolha uma resposta na outra página.", 50, y); y += 46;
       } else if (estado.respondida) linha("", "Queria a maleta de volta.", true);
+      else if (ficou && levou && !s.has("fala2")) linha("", "Preciso ouvir o barista sobre a saída.", true);
       else linha("Minha hipótese", "", false);
       y += 14;
       titulo("Meu pedido", s.has("xicaraTeo") && s.has("comandaTeo"));
@@ -418,13 +420,15 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
         yy = quebrar(g, pendente.pergunta ?? pendente.dica, x0, yy, larg, 32, 2) + 20;
       }
       if (q3 && !estado.respondida) {
-        g.font = "bold 30px Georgia"; g.fillStyle = TINTA; g.fillText("Por que ele estaria atrás de mim?", x0, yy); yy += 26;
+        g.font = "bold 32px Georgia"; g.fillStyle = TINTA; g.fillText("Quem levou a maleta?", x0, yy); yy += 26;
         RESPOSTAS.forEach((r, i) => {
           const by = yy + 16 + i * 110;
           const descartada = estado.descartadas.has(i);
           caixa(g, x0, by, larg, 90, 16, descartada ? "#ebd3be" : "#f8df9c", descartada ? "#a54d34" : "#c08a1a", 4);
           g.fillStyle = descartada ? "#84361f" : TINTA; g.font = "bold 32px sans-serif";
-          g.fillText(r.texto, x0 + 24, by + 56, larg - 74);
+          g.fillText(r.texto, x0 + 24, by + 38, larg - 74);
+          g.font = "26px sans-serif";
+          g.fillText(r.motivo, x0 + 24, by + 72, larg - 74);
           if (descartada) g.fillText("×", x0 + larg - 46, by + 56);
           botoesResp.push({ i, u0: x0 / w, u1: (x0 + larg) / w, v0: 1 - (by + 90) / h, v1: 1 - by / h });
         });
@@ -490,13 +494,15 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       cracha: nome ? "O turno de Rafael começava às 16h. Que horas eram?" : "Um crachá da manutenção. De quem era a cadeira?",
       fala1: s.has("comanda") ? "O barista reconheceu o pedido da mesa 4." : "Qual comanda do balcão tem o nome do rapaz?",
       fala2: f.has("maleta") ? "O barista confirma o que você viu na saída." : "“Largou tudo na mesa.” E a maleta que eu mostrei?",
-      voce: f.has("maleta") ? "Ele saiu de mãos vazias. Depois, você pegou a maleta." : "Você ergueu a maleta. Volte à saída do rapaz na fita.",
-      maleta: s.has("voce") ? "Ele saiu de mãos vazias. Depois, você pegou a maleta." : "Ele saiu de mãos vazias. E a alça no fim da fita?",
+      voce: f.has("maleta") ? "A mão veio da mesa 7. Quem estava sentado ali?" : "A alça subiu. Volte à saída do rapaz na fita.",
+      maleta: s.has("voce") ? "Rafael já tinha saído quando a alça subiu." : "Ele saiu de mãos vazias. E a alça no fim da fita?",
       vulto: "O vulto sumiu. Quem você achava que estava ali?",
       relogio: s.has("comanda") ? "15h40. Só dois minutos depois do pedido de Rafael." : "Os ponteiros pararam em 15h40. De onde vieram as 17h?",
       recibo: "Galeria da Estação. Armário 12, às 17h.",
     }[id];
-    if (txt) anotar(txt);
+    if (f.has("maleta") && s.has("voce") && s.has("comanda") && !s.has("fala2"))
+      anotar("O que o barista viu? Volte ao balcão e olhe para ele.");
+    else if (txt) anotar(txt);
     if (podeResponder() && !estado.respondida && !estado.chamouCaderno) {
       estado.chamouCaderno = true;
       voarAteCaderno(posMaleta, "Hipótese no caderno", OURO);
@@ -510,14 +516,20 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     }
     if (estado.respondida || !podeResponder()) return;
     const r = RESPOSTAS[i];
-    if (!r.certa) { estado.descartadas.add(i); sons.erro(); vibrarTodas(.2, 60); anotar(r.contra, { audivel: false }); return; }
+    ajuda.recolher();
+    if (!r.certa) {
+      estado.descartadas.add(i);
+      canvas.dataset.errosHipotese = String(estado.descartadas.size);
+      sons.erro(); vibrarTodas(.2, 60); anotar(r.contra, { audivel: false });
+      return;
+    }
     estado.respondida = true; progresso(); sons.pista(); vibrarTodas(.7, 90);
     anotar("O que havia na maleta? Solte os dois fechos na mesa 4.");
     voarAteCaderno(posMaleta, "RESPOSTA ✓", CIANO);
   }
   function abrirFecho(i) {
     if (!estado.respondida) {
-      anotar(podeResponder() ? "Por que ele te seguiu? Escolha uma hipótese no caderno." : "De quem é essa maleta? Compare dois momentos com a lupa.");
+      anotar(podeResponder() ? "Quem levou a maleta? Escolha uma hipótese no caderno." : sugestao()?.dica ?? "Compare dois momentos com a lupa.");
       sons.erro(); return;
     }
     if (estado.fechos[i]) return;
@@ -864,7 +876,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     estado.instantes[faixa] = estado.tempo;
     if (saiu) ganharFalha("maleta", posOriginal);
     else ganharPista("voce", posFantasma);
-    mostrarSelo(saiu ? "Mãos vazias" : "Minha mão", CIANO);
+    mostrarSelo(saiu ? "Mãos vazias" : "Alça erguida", CIANO);
   }
 
   // ---------- Quadro ----------
@@ -1121,7 +1133,8 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       return { alvo: lupaNaMao() ? alca.position : lupa.position, pergunta,
         dica: faltaSaida ? "Use a lupa na mesa 4 perto dos 3 s da fita." : "Use a lupa na mesa 4 entre 5,5 s e o fim da fita." };
     }
-    if (!estado.respondida) return { alvo: pos(livro), pergunta: "Que motivo ele teria para seguir você?", dica: "Toque na hipótese na página direita do caderno." };
+    if (!s.has("fala2")) return { alvo: posBarista, pergunta: "Quem viu Rafael sair?", dica: "Aproxime-se do balcão e olhe para o barista." };
+    if (!estado.respondida) return { alvo: pos(livro), pergunta: "Quem pegou a maleta depois que Rafael saiu?", dica: "Toque na hipótese na página direita do caderno." };
     if (!estado.aberta) return { alvo: posMaleta, pergunta: "O que ele guardava na maleta?", dica: estado.fechos.every(Boolean) ? "Levante a tampa da maleta." : "Toque nos fechos dourados da maleta e levante a tampa." };
     return { alvo: recibo.visible ? recibo.position : pos(reciboDentro), pergunta: "Tem algo escrito atrás do recibo?", dica: "Pegue o recibo e vire para ler o verso." };
   }

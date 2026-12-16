@@ -3,6 +3,7 @@ import { criarGiroXR, criarPasso } from "./giro-xr.js";
 import { createHandInteraction } from "./cafe-memoria/maos-xr.js";
 import { criarInstabilidade } from "./efeitos-memoria/instabilidade.js";
 import { criarPassagem } from "./galeria/passagem.js";
+import { desenharBalanco } from "./memoria/ajuda.js";
 import { criarKit } from "./memoria/kit.js";
 import { criarArquivo } from "./memoria/arquivo.js";
 import { criarTrilha } from "./trilha/index.js";
@@ -110,7 +111,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     return criarPassagem({scene,etapa,rig,camera,renderer});
   }
   function bloqueada(){
-    return alterando || atual.relogio?.colapsou || atual.passagem.fechando || atual.passagem.recriando;
+    return alterando || Boolean(atual.balanco) || atual.relogio?.colapsou || atual.passagem.fechando || atual.passagem.recriando;
   }
   function mostrarFerramentas(visivel){
     if(atual.visivel===visivel)return;
@@ -121,7 +122,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
   function mudarModo(){
     prepararVista();
     atual.relogio?.suspender();
-    if(!atual.passagem.fechando){
+    if(!atual.balanco&&!atual.passagem.fechando){
       atual.passagem.encerrar();
       atual.passagem=passagem(atual.scene,atual.etapa);
     }
@@ -174,7 +175,18 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
         const preparando=proxima ? fases[proxima][1]().catch(()=>null) : null;
         const continuar=()=>{if(indice===sequencia)abrir(proxima,preparando)};
         mostrarFerramentas(false);
-        if(!atual.passagem.fechar?.(continuar))continuar();
+        function exibirBalanco(){
+          const papel=document.createElement("canvas");
+          const n=controle.memoria.estado().notas.length;
+          desenharBalanco(papel,canvas,{titulo:fases[nome][0],segundos:atual.tempoAtivo,
+            evidencias:n+(n===1?" registro no caderno":" registros no caderno")});
+          const map=new T.CanvasTexture(papel);map.colorSpace=T.SRGBColorSpace;
+          const placa=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));
+          placa.name="Resumo da memória";placa.renderOrder=140;
+          scene.add(placa);
+          atual.balanco={placa,restante:4,continuar};
+        }
+        if(!atual.passagem.fechar?.(controle.memoria?exibirBalanco:continuar))continuar();
       };
       const controle=fabrica({scene,camera,renderer,rig,canvas,aoConcluir,etapa:nome});
       if(!controle?.atualizar) throw new Error("Cena incompleta: "+nome);
@@ -186,7 +198,8 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       }
       removerAnterior();
       scene.add(rig);
-      atual={etapa:nome,scene,controle,passagem:passagem(scene,nome),trilha:criarTrilha({etapa:nome,canvas})};
+      delete canvas.dataset.balanco;
+      atual={tempoAtivo:0,etapa:nome,scene,controle,passagem:passagem(scene,nome),trilha:criarTrilha({etapa:nome,canvas})};
       sequencia=indice;
       prepararVista();
       delete canvas.dataset.segundos;
@@ -361,6 +374,7 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     const livre=!bloqueada();
     mostrarFerramentas(livre);
     if(livre){
+      if(!document.hidden&&!atual.passagem.ativa)atual.tempoAtivo+=dtEfeito;
       const entrada=xr?maos.estados():semMaos;
       const usando=atual.kit?.atualizar(dt,cabeca,direcao,entrada);
       atual.controle.atualizar(dt,cabeca,direcao,usando?semMaos:entrada);
@@ -368,6 +382,16 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     if(fim)return;
     atual.trilha.atualizar(dt,{memoria:atual.controle.memoria,transicao:!livre});
     atual.passagem?.atualizar(dtEfeito,cabeca,direcao);
+    if(atual.balanco){
+      const b=atual.balanco;
+      const w=xr?.79:Math.min(.79,1.05*camera.aspect);
+      b.placa.scale.set(w,w*.375,1);
+      b.placa.position.copy(cabeca).addScaledVector(direcao,1.1);
+      if(!document.hidden&&b.restante>0){
+        b.restante-=dtEfeito;
+        if(b.restante<=0)b.continuar();
+      }
+    }
     if(!atual.passagem.ativa && tela.painel.classList.contains("passagem"))tela.painel.classList.remove("passagem");
     renderer.render(atual.scene,camera);
     if(marca!==atual.etapa){

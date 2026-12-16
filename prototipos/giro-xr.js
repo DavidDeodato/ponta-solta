@@ -40,7 +40,9 @@ export function criarPasso(velocidade) {
     frente.set(0, 0, -1).applyQuaternion(olhar);
     // Ao olhar para os pés o vetor frontal fica vertical. O eixo entre os
     // olhos continua horizontal e fornece o rumo sem perder o comando.
-    if (frente.x ** 2 + frente.z ** 2 < .01) {
+    // Além da vertical, projetar o olhar no chão inverteria o analógico.
+    const acima = 1 - 2 * (olhar.x ** 2 + olhar.z ** 2);
+    if (frente.x ** 2 + frente.z ** 2 < .01 || (sessao && acima < 0)) {
       frente.set(1, 0, 0).applyQuaternion(olhar);
       frente.set(frente.z, 0, -frente.x);
     }
