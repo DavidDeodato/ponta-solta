@@ -98,7 +98,8 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
     const xr=renderer.xr.isPresenting;
     camera.position.set(0,xr?0:1.6,0);
     const bancada=atual.etapa==="poscafe" || atual.etapa==="fim";
-    camera.rotation.set(xr?0:bancada?-.24:-.1,0,0,"YXZ");
+    const epilogo=!xr && atual.etapa==="fim" && innerWidth>1.45*innerHeight;
+    camera.rotation.set(xr?0:epilogo?-.19:bancada?-.24:-.1,epilogo?-.145:0,0,"YXZ");
     rig.updateMatrixWorld(true);
     ajustar();
   }
@@ -199,6 +200,8 @@ export async function iniciarCampanha({etapa="galeria", canvas, renderer, perfis
       removerAnterior();
       scene.add(rig);
       delete canvas.dataset.balanco;
+      delete canvas.dataset.errosHipotese;
+      delete canvas.dataset.tempoMemoria;
       atual={tempoAtivo:0,etapa:nome,scene,controle,passagem:passagem(scene,nome),trilha:criarTrilha({etapa:nome,canvas})};
       sequencia=indice;
       prepararVista();

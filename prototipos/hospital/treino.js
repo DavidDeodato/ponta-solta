@@ -47,7 +47,10 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
   const legenda=placa(grupo,0,.25,-.81,.89,.122);
   const tarefa=placa(grupo,0,-.265,-.55,.49,.054);
   const pular=placa(grupo,.325,-.265,-.55,.131,.049);
-  pular.escrever('Pular treino','#675a77','#ffffff');
+  pular.escrever('Ir ao monitor','#675a77','#ffffff');
+  // A faixa descreve o que está na cena, a instrução abaixo indica a próxima ação.
+  const guia=placa(grupo,0,.201,-.81,.67,.055);
+  guia.visible=false;
   const ferramentas={};
   for(const id of ['fita','lupa','livro']){
     const g=new T.Group();g.position.set(0,-.16,-.52);grupo.add(g);
@@ -59,6 +62,8 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
   for(let i=-12;i<=12;i++)bloco(fita,i*.015,.012,.014,.001,i%4?.004:.012,.002,ouro);
   const alca=bloco(fita,-.18,0,.021,.029,.079,.028,menta);
   bloco(alca,0,0,.015,.008,.047,.003,ameixa);
+  const parada=bloco(fita,0,0,.016,.001,.006,.002,ouro);
+  parada.visible=false;
   const tempo=placa(fita,0,.064,0,.096,.033);
   function aro(r,t,z,c){
     const o=new T.Mesh(new T.TorusGeometry(r,t,8,48),new T.MeshBasicMaterial({color:c}));
@@ -76,8 +81,8 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
   const lampadas=estudio.portas.map((o,i)=>{
     const luz=new T.Mesh(new T.CircleGeometry(.039,32),new T.MeshBasicMaterial({color:i?0x342c49:0xffe166}));
     luz.position.set(i?.24:-.24,.125,-1.128);grupo.add(luz);luz.visible=false;
-    const selo=placa(grupo,luz.position.x*1.64,.125,-1.11,.177,.047);
-    selo.escrever(i?'APAGADA':'ACESA',ameixa,menta);selo.visible=false;
+    const selo=placa(grupo,luz.position.x*1.94,.125,-1.11,.219,.082);
+    selo.escrever('MONTAGEM',ameixa,ouro);selo.visible=false;
     return {luz,selo};
   });
   const capa=placa(livro,0,.018,.008,.205,.103);
@@ -99,8 +104,9 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     const a=voz=new Audio(new URL('./voz/n-t-'+id+'.mp3',import.meta.url));
     a.play().catch(()=>{if(voz===a)manual=true});
     tarefa.visible=!!ferramentas[id];
-    if(id==='fita')tarefa.escrever(xr?'1 / 3    Segure a alça com o botão lateral. Pare na luz.':'1 / 3    Arraste a alça e pare na luz.');
-    if(id==='lupa')tarefa.escrever('2 / 3    Pegue a lupa pelo cabo.    0/2');
+    if(id==='fita')tarefa.escrever(xr?'1 / 3    Botão lateral na alça. Pare na luz.':'1 / 3    Arraste a alça e pare na luz.');
+    if(id==='lupa')for(const {selo} of lampadas)selo.visible=true;
+    if(id==='lupa')tarefa.escrever(xr?'2 / 3    Aperte o botão lateral no cabo.':'2 / 3    Arraste a lupa até uma luz.');
     if(id==='livro')tarefa.escrever('3 / 3    Abra o caderno.');
   }
   iniciar('ouvir');
@@ -116,6 +122,7 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     delete canvas.dataset.rebobinar;delete canvas.dataset.luzesLidas;delete canvas.dataset.treino;delete canvas.dataset.tempoTreino;
     aoSair(ok);
   }
+  let pegadaX=0,pegadaY=0;
   function mover(id,x,y){
     if(dono!==id||proximo||repetindo)return;
     if(fase==='fita'){
@@ -131,7 +138,7 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
         cabo.position.x=sentido*.065;
         cabo.rotation.z=sentido*.785;
         x-=sentido*.065;y+=.065;
-      }
+      }else{x-=pegadaX;y-=pegadaY}
       lupa.position.set(T.MathUtils.clamp(x,-.28,.28),T.MathUtils.clamp(y,-.16,.16),-.52);
     }
   }
@@ -143,9 +150,12 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
       if(!paginas.visible){
         paginas.visible=true;capa.visible=false;tarefa.escrever('Qual porta acendeu na gravação?');
       }else if(x<-.012)concluir('fim','✓    A luz original estava à esquerda.');
-      else if(x>.012)tarefa.escrever('Essa é a montagem. Confira os sinais acima.',ameixa,ouro);
+      else if(x>.012)tarefa.escrever('A direita é a montagem. Confira a gravação.',ameixa,ouro);
     }else if((fase==='fita'&&Math.abs(y+.16)<.057&&Math.abs(x)<.22)||
       (fase==='lupa'&&Math.hypot(x-lupa.position.x,y-lupa.position.y)<.115)){
+      if(fase==='lupa'&&!xr){
+        pegadaX=x-lupa.position.x;pegadaY=y-lupa.position.y;
+      }
       dono=id;mover(id,x,y);
     }
   }
@@ -185,6 +195,12 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
     }
     const linha=fala.linhas.filter(l=>l.inicio<=relogio).at(-1);
     legenda.visible=relogio<fala.duracao&&(!proximo||transicao>.25);
+    guia.visible=!legenda.visible&&!!ferramentas[fase]&&!proximo;
+    if(guia.visible){
+      if(fase==='fita')guia.escrever(rebobinar?'MONTAGEM   /   Observe a luz da direita':'FITA DO TEMPO   /   Encontre o chamado');
+      if(fase==='lupa')guia.escrever('LUPA   /   O que ficou gravado?',ameixa,menta);
+      if(fase==='livro')guia.escrever('CADERNO   /   Compare com a montagem',ameixa,menta);
+    }
     if(legenda.visible){
       let txt=(fala.ator==='teo'?'Téo   ·   ':'Dra.   ·   ')+linha.texto;
       if(txt.length>43){const i=txt.indexOf(' ',txt.length/2-3);txt=txt.slice(0,i)+'|'+txt.slice(i+1)}
@@ -212,7 +228,20 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
       tempo.escrever(tempoFita.toFixed(1).replace('.',',')+' s');
       canvas.dataset.tempoTreino=tempoFita.toFixed(2);
       estavel=tempoFita>=2.4&&tempoFita<=3.6?estavel+dt:0;
+      if(!rebobinar){
+        parada.visible=estavel>0;
+        if(parada.visible){
+          parada.scale.x=360*Math.min(1,estavel/.55);
+          alca.material.color.set(ouro);
+          tarefa.escrever('Luz acesa. Mantenha a alça aqui.',ameixa,ouro);
+        }else{
+          alca.material.color.set(menta);
+          if(tempoFita>3.6)tarefa.escrever('Passou da luz. Volte um pouco.');
+          else if(relogio>5)tarefa.escrever('Mova a alça para a direita até acender.');
+        }
+      }
       if(!rebobinar&&estavel>.55){
+        parada.visible=false;alca.material.color.set(menta);
         rebobinar=true;estavel=0;
         tarefa.escrever('Volte a alça para o início para rever a cena.',ameixa,ouro);
         canvas.dataset.rebobinar='sim';
@@ -241,12 +270,15 @@ export function criarTreino({scene,rig,camera,canvas,renderer,vista,aoSair}){
         if(leitura>=.8){
           const {luz,selo}=lampadas[indice];
           estudio.portas[indice].userData.conferida=true;
-          vistos.add(indice);luz.visible=selo.visible=true;
+          vistos.add(indice);luz.visible=true;
+          selo.escrever(indice?'GRAVAÇÃO|APAGADA':'GRAVAÇÃO|ACESA',ameixa,menta);
           canvas.dataset.luzesLidas=String(vistos.size);
         }
       }
       if(dono!==null||vistos.size){
-        tarefa.escrever('2 / 3    Mire até o anel fechar.    '+vistos.size+'/2');
+        const falta=vistos.has(0)?'direita':'esquerda';
+        const acao=indice>=0?'Segure até o anel fechar.':vistos.size?'Confira a luz da '+falta+'.':'Mire no círculo acima da porta.';
+        tarefa.escrever('2 / 3    '+acao+'    '+vistos.size+'/2');
       }
       if(vistos.size===2)concluir('livro','✓    As luzes mudaram de lado.');
     }

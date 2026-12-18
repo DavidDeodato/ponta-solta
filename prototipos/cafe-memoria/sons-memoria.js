@@ -120,7 +120,12 @@ export function criarSons(opcoes = {}) {
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.5;
       const g = ctx.createGain(); g.gain.value = 0;
       const env2 = ctx.createGain(); env2.gain.value = 0.08; // leve envio p/ reverb = "lembrança"
-      s.connect(lp); lp.connect(g); g.connect(master); g.connect(env2); env2.connect(revIn);
+      // Afasta a fala do salão sem abafar o depoimento nem as pistas sonoras.
+      const fundo = ctx.createBiquadFilter();
+      fundo.type = 'peaking'; fundo.frequency.value = 1550;
+      fundo.Q.value = .68; fundo.gain.value = -8;
+      s.connect(fundo); fundo.connect(lp); lp.connect(g);
+      g.connect(master); g.connect(env2); env2.connect(revIn);
       s.start(agora());
       amb = { s, g, lp };
       aplicarAmbiente();

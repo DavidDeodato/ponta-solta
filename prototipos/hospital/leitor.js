@@ -147,7 +147,7 @@ function montarGuias(leitor){
   function acender(sinal){
     if(anterior===sinal)return;
     anterior=sinal;
-    const erro=sinal==="etiqueta"||sinal==="seta"||sinal==="recuar",pronto=sinal==="soltar"||sinal==="lido";
+    const erro=sinal==="etiqueta"||sinal==="seta"||sinal==="recuar",pronto=sinal==="soltar"||sinal==="lendo"||sinal==="lido";
     const cor=erro?"#ff8466":pronto?"#89ffca":sinal==="repouso"?"#c69b78":"#ffdc91";
     luz.material.color.set(cor);
     g.fillStyle="#503d4a";g.fillRect(0,0,128,160);
@@ -281,7 +281,7 @@ export function montarLeitor(scene,canvas,aoLer,aoRetirar){
   let recuar=false;
   function sinalDoEncaixe(){
     if(carregado)return "lido";
-    if(apoio.acoplando)return "soltar";
+    if(apoio.acoplando)return "lendo";
     if(apoio.estado!=="mao")return "repouso";
     if(recuar)return "recuar";
     const distancia=objeto.position.distanceToSquared(zona);

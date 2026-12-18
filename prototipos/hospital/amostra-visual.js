@@ -56,6 +56,7 @@ export function criarAmostraVisual() {
     seta:["Aponte a seta","para a fenda.","Gire a seta para a fenda."],
     inserir:["Aproxime","da fenda.","Avance até ver o verde."],
     recuar:["Recue um pouco","a mão.","Recue até ver o verde."],
+    lendo:["Cartucho","encaixado.","Lendo o cartucho…"],
     soltar:["Alinhado.","Pode soltar.","Solte o botão lateral."]
   };
   function visorDeEncaixe(sinal){
@@ -67,19 +68,19 @@ export function criarAmostraVisual() {
     // Vista de cima. A linha cobre marca a mesma ponta do cartucho físico.
     ret(570,43,332,94,"#66546b");ret(591,71,290,66,"#362d40");
     for(const x of [591,860])ret(x,83,21,54,cor);
-    const y=sinal==="soltar"?89:145;
+    const y=(sinal==="soltar"||sinal==="lendo")?89:145;
     ret(655,y,157,70,"#e8d1bd");
     ret(655,y,157,8,"#cd9976");
     ctx.strokeStyle="#4a3d53";ctx.lineWidth=5;
     ctx.beginPath();ctx.moveTo(733,y+55);ctx.lineTo(733,y+21);
     ctx.lineTo(718,y+36);ctx.moveTo(733,y+21);ctx.lineTo(748,y+36);ctx.stroke();
-    if(sinal==="soltar"){
+    if((sinal==="soltar"||sinal==="lendo")){
       ctx.strokeStyle=cor;ctx.lineWidth=7;
       ctx.beginPath();ctx.moveTo(827,178);ctx.lineTo(842,192);ctx.lineTo(875,159);ctx.stroke();
     }
   }
   function corDoLeitor(sinal){
-    return sinal==="soltar"?"#89ffca":sinal==="seta"||sinal==="etiqueta"||sinal==="recuar"?"#ff9c81":"#ffdc91";
+    return (sinal==="soltar"||sinal==="lendo")?"#89ffca":sinal==="seta"||sinal==="etiqueta"||sinal==="recuar"?"#ff9c81":"#ffdc91";
   }
   function visorInicial(){
     texto("CIRCUITO DA ALA · POSTO 01",30,48,24,"#edc19b");
