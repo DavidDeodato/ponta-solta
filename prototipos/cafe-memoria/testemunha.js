@@ -582,6 +582,6 @@ export function criarTestemunha(scene, focusZ = -.70) {
   pose(0);
   return {
     actor, chair, maleta, coat: maleta, receipt: recibo, pose, ready: rig.ready, naMesa, qMesa,
-    fantasmaTeo, mostrarFantasma, duracao: DURACAO, DURACAO,
+    fantasmaTeo, focosTeo: [teo.bones.cabeca, teo.bones.peito, teo.bones.pelvis], mostrarFantasma, duracao: DURACAO, DURACAO,
   };
 }

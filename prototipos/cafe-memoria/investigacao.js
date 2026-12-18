@@ -614,10 +614,14 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   function segurado(obj) { return fisica?.segurando?.(obj) ?? null; }
 
   // ---------- Falhas: alvos da lupa ----------
+  const corpoTeo = (witness.focosTeo ?? []).map(osso => ({
+    id: "maleta", ponto: new T.Vector3(), osso, raio: .13
+  }));
   const alvosLupa = () => [
     { id: "maleta", ponto: posOriginal, raio: .3 },
     !estado.corrigido && estado.tempo >= 1.6 && estado.tempo <= CHEGADA && { id: "maleta", ponto: posCarregada, raio: .3 },
     estado.tempo > CHEGADA && { id: "maleta", ponto: posFantasma, raio: .3 },
+    ...(estado.tempo > CHEGADA && !estado.respondida ? corpoTeo : []),
     cena?.pontos?.vulto && { id: "vulto", ponto: cena.pontos.vulto, raio: .5 },
     cena?.pontos?.relogio && { id: "relogio", ponto: cena.pontos.relogio, raio: .3 },
     P.placa4 && { id: "confere", ponto: P.placa4.getWorldPosition(new T.Vector3()), raio: .2 },
@@ -679,27 +683,50 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     for (const [obj, mao] of estado.seguros) if (mao === h) soltarObjeto(obj, h);
     h.ocupada = h.tocouResp = h.avisouFecho = false;
   }
+  // A borda acompanha a opção sob o indicador. A página respeita a mão em VR.
+  const contorno = new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({
+    color: 0x139a87, transparent:true, opacity:.27, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
+  }));
+  contorno.visible=false; contorno.renderOrder=24; contorno.raycast=()=>{};
+  paginas.mesh.add(contorno);
+  const anteriorZ = new WeakMap();
+  function tocarPagina(h, livre) {
+    if (!livre || !comPose(livro) || abertura < .85 || !botoesResp.length || !livro.visible) {
+      anteriorZ.delete(h); return false;
+    }
+    paginas.mesh.worldToLocal(v.copy(h.tip));
+    const {width:w,height:hg}=paginas.mesh.geometry.parameters;
+    const z=anteriorZ.get(h);
+    anteriorZ.set(h,v.z);
+    if (v.z > .065) h.tocouResp=false;
+    if (h.tocouResp) return v.z > -.08 && v.z < .065;
+    const cruzou=z!=null && z>.025 && z<.16 && v.z<-.025 && v.z>-.10;
+    if (v.z>.09 || (v.z<-.025 && !cruzou)) return false;
+    const u=v.x/w+.5, y=v.y/hg+.5;
+    const b=botoesResp.find(b=>u>b.u0 && u<b.u1 && y>b.v0-.007 && y<b.v1+.007);
+    if (!b) return false;
+    contorno.position.set(((b.u0+b.u1)/2-.5)*w,((b.v0+b.v1)/2-.5)*hg,.001);
+    contorno.scale.set((b.u1-b.u0)*w,(b.v1-b.v0)*hg,1);
+    contorno.visible=true;
+    if (v.z<=.025 && (z==null || z>=-.025)) {
+      h.tocouResp=true; contorno.visible=false;
+      vibrar(h.source,.4,30); responder(b.i);
+    }
+    return true;
+  }
   function atualizarMaos() {
+    contorno.visible=false;
     for (const h of maos()) {
       const era = anteriorFechada.get(h) || false;
       anteriorFechada.set(h, h.closed);
       if (!h.frameReady || h.pegadaInterrompida || h.aguardaSoltura) {
+        anteriorZ.delete(h);
         if (!h.closed || h.pegadaInterrompida) liberarMao(h);
         continue;
       }
       const apertou = h.closed && !era, soltou = !h.closed && era;
       const segurando = [...estado.seguros].find(([, m]) => m === h)?.[0];
-      // respostas no caderno: tocar com a ponta do dedo da mão direita
-      if (comPose(livro) && estado.seguros.get(livro) !== h && abertura > .8 && botoesResp.length) {
-        paginas.mesh.worldToLocal(v.copy(h.tip));
-        const pw = paginas.mesh.geometry.parameters.width, ph = paginas.mesh.geometry.parameters.height;
-        if (Math.abs(v.z) < .025) {
-          const u = v.x / pw + .5, vv = v.y / ph + .5;
-          const b = botoesResp.find(b => u > b.u0 && u < b.u1 && vv > b.v0 && vv < b.v1);
-          if (b && !h.tocouResp) { h.tocouResp = true; vibrar(h.source, .4, 30); responder(b.i); }
-          if (!b) h.tocouResp = false;
-        } else h.tocouResp = false;
-      }
+      if (tocarPagina(h, !segurando && !h.ocupada && !h.closed)) continue;
       // Um aviso por contato. Tirar a mão permite tentar de novo depois da resposta.
       const contato = fechos.findIndex((f, i) => !estado.fechos[i] &&
         (h.tip.distanceTo(f.getWorldPosition(v)) < .06 || h.midpoint.distanceTo(v) < .08));
@@ -755,6 +782,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
   const qAberto = new T.Quaternion().setFromEuler(new T.Euler(-1.05, 0, 0));
   function posicionarCaderno(frame, space, dt) {
     let perto = false;
+    paginas.mesh.material.depthTest = renderer.xr.isPresenting;
     abaLivro.mesh.visible = !renderer.xr.isPresenting;
     if (renderer.xr.isPresenting && frame) {
       if (estado.lendoPC) ampliarCaderno(false);
@@ -926,6 +954,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     posOriginal.copy(witness.naMesa); posOriginal.y += .06;
     if (lupaNaMao()) {
       witness.pose(estado.tempo, true);
+      if (estado.tempo > CHEGADA) for (const a of corpoTeo) a.osso.getWorldPosition(a.ponto);
       fantasma.position.copy(maleta.position); fantasma.quaternion.copy(maleta.quaternion);
       posFantasma.copy(maleta.position); posFantasma.y += .06;
       alcaOriginal.set(0, .03, .215).applyQuaternion(maleta.quaternion).add(maleta.position);
@@ -960,10 +989,15 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
     const olhar = estado.olhar;
     const mesmo = alvo && alvo.id === olhar.alvo?.id &&
       (verMaleta ? olhar.faixa === faixa : alvo.ponto.distanceTo(olhar.alvo.ponto) < .3);
-    if (comPose(lupa)) olhar.faixa = faixa;
+    if (alvo && comPose(lupa)) olhar.faixa = faixa;
+    // Uma oscilação curta da mão não apaga a leitura. Sem alvo, não soma tempo.
+    olhar.fora = alvo ? 0 : (olhar.fora ?? 0) + dt;
     if (!comPose(lupa)) {
       // O rastreamento pode voltar com a mesma pegada. O tempo congelado
       // não conta como observação e também não apaga o que já foi visto.
+      selo.mesh.visible = false;
+    } else if (!alvo && lupaNaMao() && olhar.alvo?.id === "maleta" &&
+               olhar.faixa === faixa && olhar.fora < .15) {
       selo.mesh.visible = false;
     } else if (mesmo) {
       olhar.t += dt;
@@ -973,7 +1007,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       olhar.t = 0; olhar.feito = false; selo.mesh.visible = false;
     }
     const movendoPonteiros = alvo?.id === "relogio" && cena.relogio?.minutos > 15 * 60 + 40;
-    const progressoLupa = movendoPonteiros ? Math.min(.96, olhar.t / 1.48) : Math.min(1, olhar.t / TEMPO_LUPA);
+    const progressoLupa = movendoPonteiros ? Math.min(.96, olhar.t / 1.48) : Math.min(1, olhar.t / (verMaleta && ergueu ? .38 : TEMPO_LUPA));
     anel.material.color.set(original ? CIANO : "#ffffff");
     anel.visible = !!alvo && !olhar.feito;
     if (anel.visible) anel.geometry.setDrawRange(0, Math.ceil(progressoLupa * 64) * 6);
@@ -1131,7 +1165,7 @@ export function criarInvestigacao({ scene, rig, camera, witness, hands, canvas, 
       const pergunta = !faltaSaida ? "Quem chegou à mesa depois que ele saiu?" :
         s.has("fala2") ? "O barista viu a saída. A fita confirma o depoimento?" : "O que ele tem nas mãos quando sai?";
       return { alvo: lupaNaMao() ? alca.position : lupa.position, pergunta,
-        dica: faltaSaida ? "Use a lupa na mesa 4 perto dos 3 s da fita." : "Use a lupa na mesa 4 entre 5,5 s e o fim da fita." };
+        dica: faltaSaida ? "Use a lupa na mesa 4 perto dos 3 s da fita." : "Pare a fita em 5,5 s. Mantenha a lupa na figura azul até fechar o anel." };
     }
     if (!s.has("fala2")) return { alvo: posBarista, pergunta: "Quem viu Rafael sair?", dica: "Aproxime-se do balcão e olhe para o barista." };
     if (!estado.respondida) return { alvo: pos(livro), pergunta: "Quem pegou a maleta depois que Rafael saiu?", dica: "Toque na hipótese na página direita do caderno." };
